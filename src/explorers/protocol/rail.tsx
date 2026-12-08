@@ -8,6 +8,7 @@ import { CircleCheckIcon, CircleIcon, ContrastIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useRail, useRailButton } from "@/components/shell/page.tsx";
+import { GlassLayer } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
 import { Label, VisuallyHidden } from "@/components/ui/typography.tsx";
@@ -110,19 +111,21 @@ export function ProtocolRail({
       ref={ref}
       id="lessons"
       data-plate="rail"
+      data-glisse-refraction="off"
       data-progress-version={progressVersion}
       aria-label={translate("INTERNET PROTOCOLS")}
       inert={rail.drawer && !rail.open ? true : undefined}
       className={cn(
-        "flex min-h-0 min-w-0 flex-col rounded-panel glass-md",
+        "isolate flex min-h-0 min-w-0 flex-col rounded-panel",
         "rail-column:relative rail-column:z-[2] rail-column:[grid-area:rail] rail-column:self-stretch",
         "console:rail-column:overflow-hidden console:rail-column:[contain:size]",
         "drawer:fixed drawer:top-2.5 drawer:bottom-2.5 drawer:left-2.5 drawer:z-[60] drawer:w-[min(320px,calc(100vw-40px))]",
-        "drawer:[background:var(--lg-sheen),color-mix(in_srgb,var(--window)_90%,transparent)] drawer:[-webkit-backdrop-filter:blur(30px)_saturate(1.6)] drawer:[backdrop-filter:blur(30px)_saturate(1.6)]! opaque:[backdrop-filter:none]!",
+        "drawer:[--lg-opacity:90%] drawer:[--lg-blur:30px]",
         "drawer:transition-transform drawer:duration-[360ms] drawer:ease-drawer motion-reduce:transition-none",
         rail.open ? "drawer:translate-x-0" : "drawer:-translate-x-[calc(100%+24px)]",
       )}
     >
+      <GlassLayer className="[--lg-radius:var(--radius-panel)]" />
       <div className="flex min-h-9 items-center gap-2.5 pt-3 pr-3 pb-[3px] pl-[18px]">
         <Label vibrant className="min-w-0 flex-auto font-bold">
           {translate("INTERNET PROTOCOLS")}
@@ -192,7 +195,7 @@ export function ProtocolRail({
                 className={cn(
                   "group/row flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-small border-0 bg-transparent px-2 text-left font-sans text-control text-vlabel",
                   "console:min-h-0",
-                  "hover:bg-lg-hover aria-[current=true]:bg-sel-strong",
+                  "hover:bg-glass-hover aria-[current=true]:bg-sel-strong",
                   "focus-visible:outline-3 focus-visible:-outline-offset-1 focus-visible:outline-[color-mix(in_srgb,var(--control-accent)_55%,transparent)]",
                   "phone:min-h-11",
                 )}

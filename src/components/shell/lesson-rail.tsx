@@ -13,6 +13,7 @@ import { Label, VisuallyHidden } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { lessonStatus, type LessonStatus, type Progress } from "@/lib/lesson-kit.ts";
 import { lessonHref, progressIdFor, type RailLesson } from "@/lib/lesson-rail.ts";
+import { GlassLayer } from "./plate.tsx";
 import { useRail, useRailButton } from "./page.tsx";
 
 const STATUS_TEXT: Record<LessonStatus, string> = {
@@ -71,20 +72,22 @@ export function LessonRail({
       ref={ref}
       id="lessons"
       data-plate="rail"
+      data-glisse-refraction="off"
       aria-label={`${title} 레슨`}
       inert={rail.drawer && !rail.open ? true : undefined}
       className={cn(
-        "flex min-h-0 min-w-0 flex-col rounded-panel glass-md",
+        "isolate flex min-h-0 min-w-0 flex-col rounded-panel",
         // Column (≥ 1280px): the first grid column, over the stage backdrop.
         "rail-column:relative rail-column:z-[2] rail-column:[grid-area:rail] rail-column:self-stretch",
         "console:rail-column:overflow-hidden console:rail-column:[contain:size]",
-        // Drawer (< 1280px): fixed at the left edge, slides in; near-opaque glass.
+        // Drawer (< 1280px): fixed at the left edge, slides in; near-opaque, heavier frost.
         "drawer:fixed drawer:top-2.5 drawer:bottom-2.5 drawer:left-2.5 drawer:z-[60] drawer:w-[min(320px,calc(100vw-40px))]",
-        "drawer:[background:var(--lg-sheen),color-mix(in_srgb,var(--window)_90%,transparent)] drawer:[-webkit-backdrop-filter:blur(30px)_saturate(1.6)] drawer:[backdrop-filter:blur(30px)_saturate(1.6)]! opaque:[backdrop-filter:none]!",
+        "drawer:[--lg-opacity:90%] drawer:[--lg-blur:30px]",
         "drawer:transition-transform drawer:duration-[360ms] drawer:ease-drawer motion-reduce:transition-none",
         rail.open ? "drawer:translate-x-0" : "drawer:-translate-x-[calc(100%+24px)]",
       )}
     >
+      <GlassLayer className="[--lg-radius:var(--radius-panel)]" />
       <div className="flex min-h-9 items-center gap-2.5 pt-3 pr-3 pb-[3px] pl-[18px]">
         <Label vibrant className="min-w-0 flex-auto font-bold">
           {title}
@@ -122,7 +125,7 @@ export function LessonRail({
                 title={lesson.sub ? `${lesson.name} · ${lesson.sub}` : lesson.name}
                 className={cn(
                   "group/row flex min-h-8 items-center gap-1.5 rounded-small px-2 text-control text-vlabel no-underline",
-                  "hover:bg-lg-hover aria-[current=page]:bg-sel-strong",
+                  "hover:bg-glass-hover aria-[current=page]:bg-sel-strong",
                   "focus-visible:outline-3 focus-visible:-outline-offset-1 focus-visible:outline-[color-mix(in_srgb,var(--control-accent)_55%,transparent)]",
                   "phone:min-h-11",
                 )}

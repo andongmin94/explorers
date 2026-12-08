@@ -174,12 +174,12 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
         actions={
           <>
             {custom && (
-              <ToolbarKey data-action="custom" className="glass-lens-sm" onClick={openCustom}>
+              <ToolbarKey data-action="custom" onClick={openCustom}>
                 <SlidersHorizontalIcon aria-hidden="true" />
                 <span>조건 바꾸기</span>
               </ToolbarKey>
             )}
-            <ToolbarKey data-action="compare" className="glass-lens-sm" onClick={openComparison}>
+            <ToolbarKey data-action="compare" onClick={openComparison}>
               <ChartColumnIcon aria-hidden="true" />
               <span>{LABELS.compare}</span>
             </ToolbarKey>
@@ -351,7 +351,7 @@ function Stages({ snap }: { snap: PlaybackSnapshot }) {
       aria-label="한 번의 페이지 접근 과정"
       className={cn(
         "m-0 flex min-h-7 min-w-0 flex-[0_1_auto] list-none items-center rounded-full px-3",
-        "glass-sm shadow-[var(--lg-rim),0_4px_16px_rgb(0_0_0/0.08)]",
+        "glass-chip",
         "phone:order-3 phone:basis-full phone:overflow-x-auto phone:[scrollbar-width:none]",
       )}
     >

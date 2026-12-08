@@ -40,10 +40,11 @@ npm run deploy:cloudflare       # dist/를 Cloudflare Workers에 직접 배포(w
 
 ## 구조
 
-- `src/components/ui/`: UI SDK + Tailwind 부품(버튼, 세그먼트, 스위치, 슬라이더, 탭, 표, 시트, 메뉴, 글자 역할, 태그·읽음값·노트 같은 내용 부품)
+- `src/components/liquid-glass/`: Liquid Glass UI 라이브러리 원본(MIT, `glisse` + `@base-ui/react` 위). 출처와 라이선스는 `THIRD_PARTY_NOTICES.md`
+- `src/components/ui/`: Liquid Glass UI 위의 앱 부품(버튼, 세그먼트, 스위치, 슬라이더, 탭, 표, 시트, 메뉴, 글자 역할, 태그·읽음값·노트 같은 내용 부품)
 - `src/components/shell/`: 탐색기 화면의 틀. 페이지(`page.tsx`), 툴바와 탐색기 전환 메뉴·테마 키(`toolbar.tsx`), 레슨 레일(`lesson-rail.tsx`), 콘솔 격자·무대·조작 팔레트·학습 패널·기록·바닥글(`console.tsx`), 그룹 틀(`plate.tsx`)
 - `src/components/learning/`: 공통 학습 부품. 쪽 나눔(`pager.tsx`), 정리·확인 문제·학습 진도(`recap.tsx`), 예측 시트(`prediction.tsx`), 두 방식 비교 시트(`comparison.tsx`)
-- `src/lib/`: 탐색기 목록(`explorers.ts`), 학습 문구와 진도(`lesson-kit.ts`), 레슨 주소와 진도 id(`lesson-rail.ts`), 쪽 나눔·행 창(`fit.ts`), 조사(`josa.ts`), 테마(`theme.ts`), Liquid Glass 굴절 필터(`glass.ts`), `cn()`, 미디어 쿼리
+- `src/lib/`: 탐색기 목록(`explorers.ts`), 학습 문구와 진도(`lesson-kit.ts`), 레슨 주소와 진도 id(`lesson-rail.ts`), 쪽 나눔·행 창(`fit.ts`), 조사(`josa.ts`), 테마(`theme.ts`), `cn()`, 미디어 쿼리
 - `src/lib/iso/`: 모든 장면이 같은 투영·빛·축척으로 그리는 아이소메트릭 도구(`kit.ts`)와 장치 면·재질 그라데이션(`defs.ts`의 `mountIsoDefs()`)
 - `src/styles/`: `tokens.css`(색·유리 재질·장면 토큰, 밝은·어두운 테마, `<html data-explorer>`별 강조색), `app.css`(Tailwind v4 테마, 레이아웃 조건, 유리·콘솔 유틸리티)
 - `src/explorers/<탐색기>/`: 탐색기마다 엔진·레슨·장면·화면·검사(`test/*.test.ts`). 파일 목록은 각 폴더의 README에 있습니다.

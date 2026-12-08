@@ -1,0 +1,650 @@
+[data-lq][data-lq-overlay] {
+  --lq-overlay-enter: cubic-bezier(0.22, 0.83, 0.32, 1.16);
+  --lq-overlay-x: 0px;
+  --lq-overlay-y: -6px;
+  --lq-overlay-origin: center top;
+  --lg-glass-bend: 1.7;
+  --lg-glass-dispersion: 0.64;
+  --lg-rim-shine: 0.34;
+  transform-origin: var(--transform-origin, var(--lq-overlay-origin));
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition:
+    transform calc(var(--lg-motion) * 1.15) var(--lq-overlay-enter),
+    opacity calc(var(--lg-motion) * 0.65) ease-out;
+}
+
+[data-lq][data-lq-overlay][data-side="top"] {
+  --lq-overlay-y: 6px;
+  --lq-overlay-origin: center bottom;
+}
+[data-lq][data-lq-overlay]:is(
+    [data-side="left"],
+    [data-side="inline-start"]:dir(ltr),
+    [data-side="inline-end"]:dir(rtl)
+  ) {
+  --lq-overlay-x: 6px;
+  --lq-overlay-y: 0px;
+  --lq-overlay-origin: right center;
+}
+[data-lq][data-lq-overlay]:is(
+    [data-side="right"],
+    [data-side="inline-end"]:dir(ltr),
+    [data-side="inline-start"]:dir(rtl)
+  ) {
+  --lq-overlay-x: -6px;
+  --lq-overlay-y: 0px;
+  --lq-overlay-origin: left center;
+}
+
+[data-lq][data-lq-overlay]:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: translate3d(var(--lq-overlay-x), var(--lq-overlay-y), 0) scale(0.96, 0.92);
+}
+[data-lq][data-lq-overlay][data-ending-style] {
+  transition-duration: calc(var(--lg-motion) * 0.55);
+  transition-timing-function: cubic-bezier(0.5, 0, 0.85, 0.65);
+}
+[data-lq][data-lq-overlay][data-align-trigger="true"][data-side="none"] {
+  /* Matching the selected option's position depends on its resting geometry. */
+  transform: none;
+  transition-property: opacity;
+}
+
+[data-lq][data-lq-overlay][data-drawn="whole"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-lq][data-lq-overlay]:not([data-slot="popover-content"]) {
+  --lg-rim-shine: 0.48;
+  --lg-glass-dispersion: 0.72;
+}
+
+[data-lq][data-lq-overlay]:is(
+    [data-slot="select-content"],
+    [data-slot="combobox-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"]
+  ) {
+  --lq-menu-glass: color-mix(
+    in srgb,
+    var(--lg-surface) calc(var(--lg-opacity) * 0.87),
+    transparent
+  );
+  --lq-menu-muted: color-mix(in srgb, var(--lg-muted) 29%, var(--lg-foreground));
+  --lg-glass: var(--lq-menu-glass);
+  --lg-glass-bend: 2.1;
+  --lg-glass-dispersion: 0.76;
+  --lg-rim-shine: 0.57;
+  --lg-rim-lit: along;
+  background-color: var(--lq-menu-glass);
+  background-image: var(--lg-rim, none), var(--lq-sheen);
+  border-color: var(--lq-glass-edge);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-lq][data-lq-overlay][data-starting-style]:not(
+      [data-slot="popover-content"],
+      [data-align-trigger="true"][data-side="none"]
+    ) {
+    transform: translate3d(var(--lq-overlay-x), var(--lq-overlay-y), 0) scale(0.96, 0.89);
+  }
+}
+
+[data-lq][data-lq-overlay]
+  :is(
+    [data-slot="popover-description"],
+    [data-slot="dropdown-menu-label"],
+    [data-slot="dropdown-menu-shortcut"],
+    [data-slot="context-menu-label"],
+    [data-slot="context-menu-shortcut"],
+    [data-slot="combobox-empty"],
+    [data-slot="combobox-group-label"],
+    [data-slot="select-label"]
+  ) {
+  color: color-mix(in srgb, var(--lg-muted) 62%, var(--lg-foreground));
+}
+[data-lq][data-lq-overlay]:is(
+    [data-slot="select-content"],
+    [data-slot="combobox-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"]
+  )
+  :is(
+    [data-slot="select-label"],
+    [data-slot="combobox-group-label"],
+    [data-slot="dropdown-menu-label"]
+  ) {
+  color: var(--lg-foreground);
+}
+[data-lq][data-lq-overlay] :is([data-slot="combobox-empty"], [data-slot="dropdown-menu-shortcut"]) {
+  color: var(--lq-menu-muted, var(--lg-muted));
+}
+
+[data-lq][data-lq-option],
+[data-lq]:is(
+  [data-slot="combobox-trigger"],
+  [data-slot="combobox-clear"],
+  [data-slot="menubar-trigger"]
+) {
+  --lq-option-focus: color-mix(in srgb, var(--lg-surface), var(--lg-accent) 13%);
+  --lq-option-checked: color-mix(in srgb, var(--lg-surface), var(--lg-accent) 9%);
+  --lq-option-pressed: color-mix(in srgb, var(--lg-surface), var(--lg-accent) 30%);
+  --lq-option-rim: color-mix(in srgb, var(--lg-accent) 42%, transparent);
+  --lq-overlay-enter: cubic-bezier(0.21, 0.8, 0.3, 1.25);
+  transition:
+    background-color calc(var(--lg-motion) * 0.65) ease-out,
+    border-color calc(var(--lg-motion) * 0.65) ease-out,
+    box-shadow calc(var(--lg-motion) * 0.55) ease-out,
+    scale var(--lg-motion) var(--lq-overlay-enter);
+}
+[data-lq][data-lq-option]:is(
+    [data-selected],
+    [data-checked],
+    [aria-selected="true"],
+    [aria-checked="true"]
+  ) {
+  color: var(--lg-foreground);
+  background-color: var(--lq-option-checked);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lg-accent) 20%, transparent);
+  font-weight: 650;
+}
+[data-lq][data-lq-option]:is([data-highlighted], [data-popup-open]):not([data-disabled]),
+[data-lq]:is(
+    [data-slot="combobox-trigger"],
+    [data-slot="combobox-clear"],
+    [data-slot="menubar-trigger"]
+  ):is(:hover, [data-popup-open]):not(:disabled, [data-disabled]) {
+  background-color: var(--lq-option-focus);
+  background-image: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--lq-rim-light) 48%, transparent),
+    transparent 72%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--lq-option-rim),
+    inset 0 1px var(--lq-rim-light),
+    inset 0 -1px var(--lq-rim-low);
+}
+[data-lq][data-lq-option]:is(:active, [data-lq-touch-pressed]):not([data-disabled]),
+[data-lq]:is(
+    [data-slot="combobox-trigger"],
+    [data-slot="combobox-clear"],
+    [data-slot="menubar-trigger"]
+  ):is(:active, [data-lq-touch-pressed]):not(:disabled, [data-disabled]) {
+  background-color: var(--lq-option-pressed);
+  background-image: linear-gradient(to bottom, var(--lq-rim-low), transparent 78%);
+  box-shadow:
+    inset 0 0 0 1px var(--lq-option-rim),
+    inset 0 2px 6px var(--lq-edge-shadow),
+    inset 0 -1px var(--lq-rim-light);
+  transition-duration: 55ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-lq][data-lq-option]:is(:active, [data-lq-touch-pressed]):not([data-disabled]),
+  [data-lq]:is(
+      [data-slot="combobox-trigger"],
+      [data-slot="combobox-clear"],
+      [data-slot="menubar-trigger"]
+    ):is(:active, [data-lq-touch-pressed]):not(:disabled, [data-disabled]) {
+    scale: 0.97;
+  }
+}
+[data-lq][data-lq-option][data-variant="destructive"] {
+  color: var(--lg-danger);
+}
+
+[data-lq][data-lq-option][data-lq-contact-surface] {
+  --lq-option-focus: color-mix(in srgb, var(--lq-selected) 79%, transparent);
+  --lq-option-checked: color-mix(in srgb, var(--lq-soft) 84%, transparent);
+  --lq-option-pressed: color-mix(in srgb, var(--lg-surface), var(--lg-accent) 20%);
+}
+[data-lq]:is(
+    [data-lq-option],
+    [data-slot="combobox-clear"],
+    [data-slot="combobox-trigger"]
+  )[data-lq-contact-surface]:is(:active, [data-lq-contact]):not(:disabled, [data-disabled]) {
+  background-color: var(--lq-option-pressed);
+  border-color: color-mix(in srgb, var(--lg-accent) 40%, transparent);
+  box-shadow:
+    inset 0 2px 5px var(--lq-edge-shadow),
+    inset 0 -1px var(--lq-rim-light);
+  transition-duration: 36ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-lq]:is(
+      [data-lq-option],
+      [data-slot="combobox-clear"],
+      [data-slot="combobox-trigger"]
+    )[data-lq-contact-surface]:is(:active, [data-lq-contact]):not(:disabled, [data-disabled]) {
+    scale: 0.985 0.955;
+  }
+}
+
+[data-lq][data-slot="select-trigger"].lg-button {
+  --lq-select-glass: color-mix(
+    in srgb,
+    var(--lg-surface) calc(42% + var(--lg-opacity) * 0.56),
+    transparent
+  );
+  --lg-field-glass: var(--lq-select-glass);
+  --lg-field-glass-active: var(--lq-selected);
+  --lg-field-shine: 0.53;
+  --lg-field-outline: var(--lg-border);
+  --lg-field-shade: transparent;
+  --lg-field-inner: transparent;
+  --lg-drop: var(--lg-shadow-color);
+  height: 2.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius);
+  background-color: var(--lq-select-glass);
+  background-image: var(--lg-rim, none), var(--lq-sheen);
+  box-shadow:
+    inset 0 1px var(--lq-rim-light),
+    inset 0 -1px var(--lq-rim-low),
+    var(--lq-glass-depth);
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--lg-foreground);
+  cursor: pointer;
+}
+[data-lq][data-slot="select-trigger"].lg-button[data-size="sm"] {
+  height: 2.25rem;
+}
+[data-lq][data-slot="select-trigger"].lg-button[data-placeholder] {
+  color: var(--lg-muted);
+}
+[data-lq][data-slot="select-trigger"].lg-button:is([data-popup-open], :hover):not(:disabled) {
+  background-color: color-mix(in srgb, var(--lq-soft) 88%, transparent);
+}
+[data-lq][data-slot="select-trigger"].lg-button[data-popup-open]:not(:disabled) {
+  border-color: var(--lg-accent);
+}
+[data-lq][data-slot="select-trigger"].lg-button:is(
+    :active,
+    [data-pressed],
+    [data-lq-touch-pressed]
+  ):not(:disabled) {
+  background-color: var(--lq-selected);
+  box-shadow:
+    inset 0 2px 6px var(--lq-edge-shadow),
+    inset 0 -1px var(--lq-rim-light);
+}
+[data-lq]:is([data-slot="select-trigger"], [data-slot="dropdown-menu-trigger"]).lg-glass::after {
+  background: radial-gradient(
+    ellipse 6rem 2.5rem at var(--lg-x, 50%) var(--lg-y, 50%),
+    var(--lq-rim-light),
+    color-mix(in srgb, var(--lg-accent) 13%, transparent) 46%,
+    transparent
+  );
+}
+[data-lq][data-slot="select-trigger"].lg-button:focus-visible {
+  outline: 2px solid var(--lg-focus);
+  outline-offset: 2px;
+}
+[data-lq][data-slot="select-trigger"] [data-slot="select-icon"] {
+  transition: rotate var(--lg-motion) cubic-bezier(0.22, 0.83, 0.32, 1.16);
+}
+[data-lq][data-slot="select-trigger"][data-popup-open] [data-slot="select-icon"] {
+  rotate: 180deg;
+}
+[data-lq][data-slot="combobox-input"][aria-expanded="true"]:not([aria-invalid="true"]) {
+  border-color: var(--lg-accent);
+}
+
+[data-lq][data-slot="dropdown-menu-trigger"][data-popup-open]:not(:disabled, [data-disabled]) {
+  border-color: var(--lq-glass-edge);
+  box-shadow:
+    inset 0 1px 3px var(--lq-edge-shadow),
+    inset 0 -1px var(--lq-rim-light),
+    var(--lq-glass-depth);
+}
+
+[data-lq][data-slot="context-menu-trigger"]:is(:active, [data-lq-touch-pressed]):not(
+    [data-disabled]
+  ) {
+  box-shadow:
+    inset 0 1px 0 var(--lq-rim-light),
+    inset 0 2px 10px var(--lq-edge-shadow);
+}
+
+[data-lq][data-slot="tooltip-content"] {
+  background-image: var(--lq-sheen);
+  box-shadow: var(--lq-material-depth);
+}
+[data-lq][data-slot="tooltip-trigger"].lq-button:is(:active, [data-lq-touch-pressed]):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  box-shadow:
+    inset 0 2px 6px var(--lq-edge-shadow),
+    inset 0 -1px var(--lq-rim-light);
+}
+
+[data-lq][data-slot="hover-card-trigger"]:is(:active, [data-lq-touch-pressed]):not(
+    [data-disabled]
+  ) {
+  text-decoration-thickness: 0.13em;
+  text-underline-offset: 0.16em;
+}
+
+[data-lq][data-slot="toolbar"].lg-glass {
+  --lg-rim-shine: 0.52;
+  --lg-glass-dispersion: 0.61;
+  box-shadow: var(--lq-material-depth);
+}
+[data-lq][data-slot="toolbar"].lg-glass[data-drawn="whole"] {
+  backdrop-filter: none;
+}
+[data-lq][data-slot="toolbar-button"] {
+  transition:
+    background-color calc(var(--lg-motion) * 0.65) ease-out,
+    box-shadow calc(var(--lg-motion) * 0.55) ease-out,
+    scale var(--lg-motion) cubic-bezier(0.21, 0.8, 0.3, 1.25);
+}
+[data-lq][data-slot="toolbar-button"]:hover:not(:disabled, [data-disabled]) {
+  background-color: var(--lq-soft);
+  background-image: var(--lq-sheen);
+  box-shadow:
+    inset 0 0 0 1px var(--lq-glass-edge),
+    inset 0 1px var(--lq-rim-light);
+}
+[data-lq][data-slot="toolbar-button"][aria-pressed="true"]:not(:disabled, [data-disabled]) {
+  background-color: var(--lq-selected);
+  box-shadow: inset 0 0 0 1px var(--lq-glass-edge);
+}
+[data-lq][data-slot="toolbar-button"]:is(:active, [data-lq-touch-pressed]):not(
+    :disabled,
+    [data-disabled]
+  ),
+[data-lq][data-slot="toolbar-link"]:is(:active, [data-lq-touch-pressed]):not([data-disabled]) {
+  background-color: color-mix(in srgb, var(--lg-surface), var(--lg-accent) 25%);
+  background-image: none;
+  box-shadow:
+    inset 0 1px 6px var(--lq-edge-shadow),
+    inset 0 -1px var(--lq-rim-light);
+  transition-duration: 55ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-lq][data-slot="toolbar-button"]:is(:active, [data-lq-touch-pressed]):not(
+      :disabled,
+      [data-disabled]
+    ) {
+    scale: 0.96;
+  }
+}
+[data-lq][data-slot="toolbar-button"]:focus-visible {
+  outline: 2px solid var(--lg-focus);
+  outline-offset: -2px;
+}
+
+/* Keep the refracting surface at its final size while the foreground enters. */
+[data-lq-popover-lens].lg-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lq-panel-radius);
+  --lg-glass-bend: 1.7;
+  --lg-glass-dispersion: 0.64;
+  --lg-rim-shine: 0.34;
+  --lg-glass: color-mix(in srgb, var(--lg-surface) calc(var(--lg-opacity) * 0.92), transparent);
+  --lg-edge: var(--lg-border);
+  background-color: var(--lg-glass);
+  background-image: var(--lg-rim, none);
+  /* The Glisse rim and painted sheen already provide the inset light. */
+  box-shadow: 0 8px 12px -8px var(--lg-shadow-color);
+  backdrop-filter: blur(calc(var(--lg-blur) * 0.8)) saturate(138%) var(--lg-filter, brightness(1));
+}
+[data-lq-popover-lens]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--lq-popover-sheen, var(--lq-sheen));
+  background-size: 100% 100%;
+}
+[data-lq-popover-lens]::after {
+  content: none;
+}
+[data-lq-popover-lens].lg-glass[data-drawn="whole"] {
+  backdrop-filter: none;
+}
+[data-lq][data-lq-separate-lens] {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-color: transparent;
+}
+[data-lq][data-slot="popover-content"] :is(.lq-switch-track, .lq-switch-lens) {
+  backdrop-filter: none;
+}
+@media (pointer: coarse) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  /* Glisse supplies the fitted filter's color finish. A short frost and a crisp
+     contact shadow keep the live photo visible without a second broad blur. */
+  [data-lq-popover-lens].lg-glass:not([data-drawn="whole"]) {
+    backdrop-filter: blur(calc(var(--lg-blur) * 0.4)) var(--lg-filter, saturate(138%));
+    box-shadow: 0 2px 0 -1px var(--lg-shadow-color);
+  }
+}
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  /* The first frame uses the live backdrop, tint and a lit edge. The fitted
+     rim and reflection become visible after the foreground finishes moving. */
+  [data-lq-first-entry] > [data-lq-popover-lens].lg-glass {
+    backdrop-filter: blur(calc(var(--lg-blur) * 0.2));
+    background-image: none;
+    border-top-color: color-mix(in srgb, var(--lg-border) 45%, var(--lq-rim-light));
+    box-shadow: none;
+  }
+  [data-lq-first-entry] > [data-lq-popover-lens]::before {
+    content: none;
+  }
+  [data-lq-first-entry] > [data-lq-popover-lens] > .lg-drawn {
+    visibility: hidden;
+  }
+  [data-lq][data-slot="popover-content"] .lq-switch-track {
+    box-shadow: 0 1px 0 var(--lq-rim-light);
+  }
+  /* The popup already samples the backdrop. Paint its nested lens only on contact. */
+  [data-lq][data-slot="popover-content"]
+    .lq-switch:not([data-dragging])
+    > .lq-switch-input:not(:active, [data-lq-touch-pressed])
+    + .lq-switch-track
+    .lq-switch-lens {
+    display: none;
+  }
+  [data-lq][data-slot="popover-content"] .lq-switch-face {
+    background: var(--lq-switch-face);
+  }
+  [data-lq][data-slot="popover-content"] .lq-switch-lens {
+    background-image: var(--lq-popover-sheen, none);
+  }
+  [data-lq-separate-lens] .lq-button-outline:not(.lg-glass) {
+    background-image: var(--lq-popover-sheen, var(--lq-sheen));
+    background-size: 100% 100%;
+    box-shadow: inset 0 1px var(--lq-rim-light);
+  }
+}
+
+/* Only the label flexes. The photo beneath a native trigger stays in place. */
+[data-lq-popover-trigger].lq-button:not(.lg-glass) {
+  background-image: var(--lq-sheen);
+  backdrop-filter: blur(var(--lg-blur)) saturate(145%);
+  box-shadow:
+    inset 0 1px var(--lq-rim-light),
+    var(--lq-glass-depth);
+}
+[data-lq-popover-trigger].lq-button:has(> [data-lq-anchor-lens]) {
+  isolation: isolate;
+  background: transparent;
+  backdrop-filter: none;
+}
+[data-lq-anchor-lens].lg-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  --lg-glass: var(--lq-translucent);
+  --lg-edge: var(--lg-border);
+  --lg-glass-bend: 1.95;
+  --lg-glass-dispersion: 0.72;
+  --lg-rim-shine: 0.55;
+  --lg-rim-lit: along;
+}
+[data-lq-popover-trigger]:is(:active, [data-lq-touch-pressed]):not(
+    :disabled,
+    [aria-disabled="true"]
+  )
+  > [data-lq-anchor-lens] {
+  box-shadow:
+    inset 0 2px 3px var(--lq-rim-low),
+    inset 0 -1px var(--lq-rim-light);
+}
+[data-lq-popover-trigger].lq-button:not(.lg-glass) .lq-button-grid,
+[data-slot="popover-content"] .lq-button:not(.lg-glass) .lq-button-grid {
+  transition: scale var(--lg-motion) cubic-bezier(0.22, 0.83, 0.32, 1.16);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The fitted lens stays still. Its reflection and the contents emerge together. */
+  [data-lq-popover-lens].lg-glass,
+  [data-lq][data-slot="popover-content"] {
+    transition: opacity calc(var(--lg-motion) * 0.72) cubic-bezier(0.18, 0.78, 0.32, 1);
+  }
+  [data-lq][data-slot="popover-content"] {
+    transition-property: opacity, transform;
+    transition-duration: calc(var(--lg-motion) * 0.72), var(--lg-motion);
+    transition-timing-function:
+      cubic-bezier(0.18, 0.78, 0.32, 1), cubic-bezier(0.15, 0.8, 0.27, 1.08);
+  }
+  [data-lq-popover-lens]:has(~ [data-slot="popover-content"][data-starting-style]),
+  [data-lq][data-slot="popover-content"][data-starting-style] {
+    opacity: 0.14;
+  }
+  [data-lq][data-slot="popover-content"]:is([data-starting-style], [data-ending-style]) {
+    transform: translate3d(calc(var(--lq-overlay-x) * 0.65), calc(var(--lq-overlay-y) * 0.65), 0)
+      scale(0.985, 0.975);
+  }
+  :is([data-lq-popover-trigger], [data-slot="popover-content"] .lq-button).lq-button:not(
+      .lg-glass,
+      :disabled,
+      [aria-disabled="true"]
+    ):is(:active, [data-lq-touch-pressed])
+    .lq-button-grid {
+    scale: 0.96;
+  }
+  [data-lq-popover-lens]:has(~ [data-slot="popover-content"][data-ending-style]),
+  [data-lq][data-slot="popover-content"][data-ending-style] {
+    opacity: 0;
+    transition-duration: calc(var(--lg-motion) * 0.48);
+    transition-timing-function: ease-in;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  [data-lq-popover-lens].lg-glass {
+    background: var(--lg-surface);
+  }
+  [data-lq-popover-lens].lg-glass,
+  [data-lq-popover-trigger].lq-button:not(.lg-glass) {
+    background-image: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  [data-lq-popover-lens]::before,
+  [data-lq-popover-lens] > .lg-drawn {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lq][data-lq-overlay],
+  [data-lq][data-lq-option],
+  [data-lq][data-slot="select-trigger"] [data-slot="select-icon"] {
+    transition: none;
+  }
+  [data-lq][data-lq-overlay]:is([data-starting-style], [data-ending-style]) {
+    transform: none;
+  }
+  [data-lq][data-slot="select-trigger"].lg-button {
+    --lg-press-stretch: none;
+    scale: none !important;
+    translate: none !important;
+  }
+  [data-lq]:is(
+    [data-slot="combobox-trigger"],
+    [data-slot="combobox-clear"],
+    [data-slot="menubar-trigger"],
+    [data-slot="toolbar-button"]
+  ) {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  [data-lq][data-lq-overlay],
+  [data-lq][data-lq-overlay]:is(
+      [data-slot="select-content"],
+      [data-slot="combobox-content"],
+      [data-slot="dropdown-menu-content"],
+      [data-slot="dropdown-menu-sub-content"]
+    ),
+  [data-lq][data-slot="popover-content"].lg-glass {
+    background: var(--lg-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-lq][data-slot="select-trigger"].lg-button {
+    --lg-field-glass: var(--lg-surface);
+    --lg-field-glass-active: var(--lq-selected);
+    --lq-select-glass: var(--lg-surface);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-lq][data-slot="select-trigger"].lg-button:is([data-popup-open], :hover):not(:disabled) {
+    background-color: var(--lq-soft);
+  }
+  [data-lq]:is([data-slot="select-trigger"], [data-slot="dropdown-menu-trigger"]).lg-glass::after {
+    display: none;
+  }
+  [data-lq][data-lq-option][data-lq-contact-surface] {
+    --lq-option-focus: var(--lq-selected);
+    --lq-option-checked: var(--lq-soft);
+  }
+  [data-lq][data-lq-overlay] > .lg-drawn {
+    display: none;
+  }
+  [data-lq][data-slot="toolbar"].lg-glass {
+    background: var(--lg-surface);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-lq][data-slot="toolbar"] > .lg-drawn {
+    display: none;
+  }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  [data-lq][data-lq-option]:is(
+      [data-highlighted],
+      [data-popup-open],
+      [data-selected],
+      [data-checked],
+      [aria-selected="true"],
+      [aria-checked="true"]
+    ):not([data-disabled]),
+  [data-lq]:is(
+      [data-slot="combobox-trigger"],
+      [data-slot="combobox-clear"],
+      [data-slot="menubar-trigger"],
+      [data-slot="toolbar-button"]
+    ):is([data-popup-open], [aria-pressed="true"]):not(:disabled, [data-disabled]) {
+    background-image: none;
+    outline: 2px solid var(--lg-focus);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+}

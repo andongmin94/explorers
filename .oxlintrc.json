@@ -1,5 +1,16 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "unicorn", "typescript", "oxc", "jsx-a11y"],
-  "ignorePatterns": ["node_modules/**", "dist/**"]
+  "ignorePatterns": ["node_modules/**", "dist/**"],
+  "overrides": [
+    {
+      "files": ["src/components/liquid-glass/**"],
+      "rules": {
+        "react/refs": "off",
+        "react/immutability": "off",
+        "react/set-state-in-effect": "off",
+        "jsx-a11y/role-has-required-aria-props": "off"
+      }
+    }
+  ]
 }

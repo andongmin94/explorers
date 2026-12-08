@@ -182,12 +182,12 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
         actions={
           <>
             {custom && (
-              <ToolbarKey data-action="custom" className="glass-lens-sm" onClick={openCustom}>
+              <ToolbarKey data-action="custom" onClick={openCustom}>
                 <SlidersHorizontalIcon aria-hidden="true" />
                 <span>작업 바꾸기</span>
               </ToolbarKey>
             )}
-            <ToolbarKey data-action="compare" className="glass-lens-sm" onClick={openComparison}>
+            <ToolbarKey data-action="compare" onClick={openComparison}>
               <ChartColumnIcon aria-hidden="true" />
               <span>{LABELS.compare}</span>
             </ToolbarKey>

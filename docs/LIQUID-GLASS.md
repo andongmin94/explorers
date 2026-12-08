@@ -1,6 +1,6 @@
 # Liquid Glass spec (from Apple's macOS 26 and iOS/iPadOS 26 UI kits)
 
-Numbers read with the Figma MCP from Apple's kits: macOS 26 `CFWN1l1xNoavx0pS8LXrLi`, iOS/iPadOS 26 `cNTEmpHVm25v16g9Fhk0vJ`. Node ids are given so every value can be re-checked. Implementation: `src/styles/tokens.css` (tokens), `src/styles/app.css` (glass utilities `glass-sm`, `glass-lens-sm`, `glass-md`, `glass-lg`, `glass-menu`) and the React parts in `src/components/ui/` and `src/components/shell/` (map: `docs/DESIGN.md`). Deviations for the web are marked **web**.
+Numbers read with the Figma MCP from Apple's kits: macOS 26 `CFWN1l1xNoavx0pS8LXrLi`, iOS/iPadOS 26 `cNTEmpHVm25v16g9Fhk0vJ`. Node ids are given so every value can be re-checked. Implementation: `src/styles/tokens.css` (tokens), `src/styles/app.css` (the `--lg-*` tokens of the Liquid Glass UI library in `src/components/liquid-glass/`) and the React parts in `src/components/ui/` and `src/components/shell/` (map: `docs/DESIGN.md`). Deviations for the web are marked **web**.
 
 ## Materials (macOS Materials `483:8848`)
 
@@ -14,7 +14,7 @@ Numbers read with the Figma MCP from Apple's kits: macOS 26 `CFWN1l1xNoavx0pS8LX
 | Menu background | `488:1821` | `#262626` color-dodge + `rgba(245,245,245,.67)` | (dark by tokens) | r 13 · `0 0 2px rgba(0,0,0,.1), 0 0 25px rgba(0,0,0,.16)` |
 | Popover | `121:11348` | white 70% lighten + `#fafafa` 20% darken | — | r ≈16 · `0 4px 20px rgba(0,0,0,.15)` + 1.25px contact |
 
-**web**: color-dodge/burn over the backdrop are approximated with `backdrop-filter: blur() saturate() brightness()`; the Glass Effect layer becomes a specular rim (bright 1px inner edge, stronger top-left) plus, in Chromium, an SVG displacement filter (`#lg-lens` / `#lg-lens-sm`, `mountGlass()` in `src/lib/glass.ts`) that bends the backdrop at the edges. `prefers-reduced-transparency` / `prefers-contrast: more` → opaque fill, no blur, visible border.
+**web**: color-dodge/burn over the backdrop are approximated with `backdrop-filter: blur() saturate() brightness()`; the Glass Effect layer becomes a specular rim (bright 1px inner edge, stronger top-left) plus, in Chromium, glisse's SVG displacement lens that bends the backdrop at the edges of small glass (keys, toggles, the slider thumb); large surfaces only frost. `prefers-reduced-transparency` / `prefers-contrast: more` → opaque fill, no blur, visible border.
 
 ## Window and layout (Examples `2548:2856` Toolbar + Titlebar, `2548:2849` Form)
 

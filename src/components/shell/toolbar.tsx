@@ -85,7 +85,7 @@ function RailButton() {
     <Button
       ref={button}
       size="toolbar"
-      className="flex-none gap-1.5 rail-column:hidden phone:w-[42px] phone:p-0 phone:[&>span]:sr-only"
+      className="flex-none gap-1.5 rail-column:hidden phone:w-[42px] phone:[--lq-button-pad:0px] phone:[&_.lq-button-state>span]:sr-only"
       aria-expanded={rail.open}
       aria-controls="lessons"
       onClick={() => rail.setOpen(!rail.open)}
@@ -101,7 +101,10 @@ export function ToolbarKey({ className, children, ...props }: React.ComponentPro
   return (
     <Button
       size="toolbar"
-      className={cn("phone:w-[42px] phone:p-0 phone:[&>span]:sr-only", className)}
+      className={cn(
+        "phone:w-[42px] phone:[--lq-button-pad:0px] phone:[&_.lq-button-state>span]:sr-only",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -118,14 +121,13 @@ export function ThemeToggle({ explorer }: { explorer: string }) {
       data-action="theme"
       aria-label={`${dark ? "밝은" : "어두운"} 테마로 전환`}
       onClick={toggle}
-      className="glass-lens-sm"
     >
       {dark ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}
     </Button>
   );
 }
 
-/** The explorer switcher: a glass capsule with the app icon that opens a macOS menu. */
+/** The explorer switcher: a glass key (the library's button) with the app icon that opens the menu. */
 export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; caption: string }) {
   const entry = explorers.find((e) => e.slug === current)!;
   const AppIcon = EXPLORER_ICONS[current];
@@ -142,17 +144,16 @@ export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; 
         <MenuTrigger
           aria-label={`탐색기 선택, 현재 ${entry.label}`}
           aria-describedby="explorer-caption"
-          className={cn(
-            "group/switcher flex min-h-10 w-full cursor-pointer items-center gap-[9px] rounded-full border-0 py-1 pr-3 pl-1 text-left",
-            "glass-sm glass-lens-sm font-sans text-vlabel shadow-[var(--lg-rim),0_4px_20px_rgb(0_0_0/0.1)]",
-            "transition-[transform,background-color] duration-150 ease-spring motion-reduce:transition-none",
-            "hover:[background:linear-gradient(var(--lg-hover),var(--lg-hover)),var(--lg-sheen),var(--lg-small)]",
-            "active:scale-[0.98] active:[background:linear-gradient(var(--lg-press),var(--lg-press)),var(--lg-sheen),var(--lg-small)]",
-            "data-open:[background:linear-gradient(var(--lg-press),var(--lg-press)),var(--lg-sheen),var(--lg-small)]",
-            "focus-visible:ring-focus",
-            "console-short:min-h-[38px] console-short:py-[3px]",
-            "phone:min-h-11 phone:gap-2 phone:py-1 phone:pr-2.5 phone:pl-[5px]",
-          )}
+          render={
+            <Button
+              size="toolbar"
+              className={cn(
+                "group/switcher w-full justify-start gap-[9px] ps-1! pe-3! text-left",
+                "[--lq-button-size:40px] console-short:[--lq-button-size:38px]",
+                "phone:[--lq-button-size:44px] phone:gap-2 phone:ps-[5px]! phone:pe-2.5!",
+              )}
+            />
+          }
         >
           <span
             className={cn(
@@ -164,7 +165,7 @@ export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; 
           >
             <AppIcon aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
           </span>
-          <span className="grid min-w-0 flex-1 gap-0">
+          <span className="grid min-w-0 flex-1 gap-0 text-start">
             <span className="truncate font-display text-control leading-4 font-bold">
               {entry.label}
             </span>
@@ -178,7 +179,7 @@ export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; 
           <ChevronDownIcon
             aria-hidden="true"
             strokeWidth={2.2}
-            className="size-3.5 text-vlabel-2 transition-transform duration-150 group-data-open/switcher:rotate-180 motion-reduce:transition-none"
+            className="size-3.5 text-vlabel-2 transition-transform duration-150 group-data-popup-open/switcher:rotate-180 motion-reduce:transition-none"
           />
         </MenuTrigger>
         <MenuContent aria-label="탐색기 목록">

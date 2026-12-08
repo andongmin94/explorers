@@ -35,7 +35,7 @@ function RailKey() {
     <Button
       ref={button}
       size="toolbar"
-      className="flex-none gap-1.5 rail-column:hidden phone:w-[42px] phone:p-0 phone:[&>span]:sr-only"
+      className="flex-none gap-1.5 rail-column:hidden phone:w-[42px] phone:[--lq-button-pad:0px] phone:[&_.lq-button-state>span]:sr-only"
       aria-expanded={rail.open}
       aria-controls="lessons"
       onClick={() => rail.setOpen(!rail.open)}

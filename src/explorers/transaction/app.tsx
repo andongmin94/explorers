@@ -128,7 +128,7 @@ export function App({ page }: { page: TxPage }) {
         lessonNumber={lessonNumber(page.lessonId)}
         lessonTitle={lesson.title}
         actions={
-          <ToolbarKey data-action="compare" className="glass-lens-sm" onClick={openComparison}>
+          <ToolbarKey data-action="compare" onClick={openComparison}>
             <ChartColumnIcon aria-hidden="true" />
             <span>{LABELS.compare}</span>
           </ToolbarKey>

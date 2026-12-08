@@ -1,33 +1,33 @@
 import {
-  Tabs as TabsPrimitive,
-  TabsList as TabsListPrimitive,
-  TabsPanel as TabsPanelPrimitive,
-  TabsTab as TabsTabPrimitive,
-} from "@ui-sdk/react/tabs";
-
+  Tabs as GlassTabs,
+  TabsContent,
+  TabsList as GlassTabsList,
+  TabsTrigger,
+} from "@/components/liquid-glass/tabs.tsx";
 import { cn } from "@/lib/cn.ts";
 
 /**
- * Tabs: drawn as the macOS segmented control (kit 121:11848): a white capsule;
- * the selected tab is a grey pill. Arrow keys move focus, Enter or Space
- * selects (manual activation).
+ * Tabs: the Liquid Glass UI tabs (a glass list with a sliding glass
+ * indicator). Arrow keys move focus, Enter or Space selects (manual
+ * activation); one tab stop.
  */
 export function Tabs({
   className,
-  activation = "manual",
   ...props
-}: Omit<React.ComponentProps<typeof TabsPrimitive>, "className"> & { className?: string }) {
-  return <TabsPrimitive activation={activation} className={cn("contents", className)} {...props} />;
+}: Omit<React.ComponentProps<typeof GlassTabs>, "className"> & { className?: string }) {
+  return <GlassTabs className={cn("contents", className)} {...props} />;
 }
 
 export function TabsList({
   className,
   ...props
-}: Omit<React.ComponentProps<typeof TabsListPrimitive>, "className"> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof GlassTabsList>, "className" | "variant"> & {
+  className?: string;
+}) {
   return (
-    <TabsListPrimitive
+    <GlassTabsList
       className={cn(
-        "flex max-w-full items-center gap-px overflow-x-auto rounded-full p-[3px] capsule [scrollbar-width:none]",
+        "min-h-0 max-w-full gap-px p-0.5 [--lg-radius:15px] [scrollbar-width:none]",
         className,
       )}
       {...props}
@@ -38,16 +38,11 @@ export function TabsList({
 export function TabsTab({
   className,
   ...props
-}: Omit<React.ComponentProps<typeof TabsTabPrimitive>, "className"> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof TabsTrigger>, "className"> & { className?: string }) {
   return (
-    <TabsTabPrimitive
+    <TabsTrigger
       className={cn(
-        "inline-flex min-h-6 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-2.5",
-        "font-sans text-control font-medium whitespace-nowrap text-label keep-all",
-        "transition-[background-color,color] duration-150 motion-reduce:transition-none",
-        "hover:not-data-selected:bg-lg-hover",
-        "data-selected:bg-sel",
-        "focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-[color-mix(in_srgb,var(--control-accent)_55%,transparent)]",
+        "min-h-6 flex-none gap-1.5 px-2.5 py-0 text-control leading-4 whitespace-nowrap keep-all",
         "phone:min-h-[34px]",
         className,
       )}
@@ -59,6 +54,14 @@ export function TabsTab({
 export function TabsPanel({
   className,
   ...props
-}: Omit<React.ComponentProps<typeof TabsPanelPrimitive>, "className"> & { className?: string }) {
-  return <TabsPanelPrimitive className={cn("outline-none", className)} {...props} />;
+}: Omit<React.ComponentProps<typeof TabsContent>, "className"> & { className?: string }) {
+  return (
+    <TabsContent
+      className={cn(
+        "flex-[0_1_auto] rounded-none bg-transparent p-0 text-inherit focus-visible:ring-0",
+        className,
+      )}
+      {...props}
+    />
+  );
 }

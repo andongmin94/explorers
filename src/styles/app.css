@@ -4,8 +4,8 @@
  * shell implements it). Every explorer imports this file once from its
  * main.tsx, then its own small stylesheet for scene SVG classes.
  */
-/* UI SDK adds the little CSS its behaviours need in this layer; declared first so
-   every Tailwind layer wins over it. */
+/* UI SDK (now only its keyboard shortcuts) adds the little CSS it needs in this
+   layer; declared first so every Tailwind layer wins over it. */
 @layer ui-sdk;
 
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
@@ -27,7 +27,6 @@
 @custom-variant console-short (@media (min-width: 1100px) and (min-height: 700px) and (max-height: 820px));
 @custom-variant console-tight (@media (min-width: 1100px) and (max-height: 760px));
 @custom-variant short (@media (min-width: 760px) and (max-height: 820px));
-@custom-variant lens (:root[data-lens="on"] &);
 @custom-variant opaque {
   @media (prefers-reduced-transparency: reduce) {
     @slot;
@@ -111,12 +110,10 @@
   --color-control-press: var(--control-fill-press);
   --color-track: var(--track);
   --color-knob: var(--knob);
-  --color-lg-hover: var(--lg-hover);
-  --color-lg-press: var(--lg-press);
-  --color-lg-selected: var(--lg-selected);
+  --color-glass-hover: var(--glass-hover);
+  --color-glass-selected: var(--glass-selected);
   --color-sel: var(--sel);
   --color-sel-strong: var(--sel-strong);
-  --color-capsule: var(--capsule);
   --color-capsule-divider: var(--capsule-divider);
   --color-sys-red: var(--sys-red);
   --color-sys-orange: var(--sys-orange);
@@ -149,96 +146,119 @@
   }
 }
 
-/* ---------- Liquid Glass materials ---------- */
-
-/* Medium glass: sidebars, palettes (the deck, the lesson rail). */
-@utility glass-md {
-  background: var(--lg-sheen), var(--lg-medium);
-  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
-  backdrop-filter: var(--lg-backdrop);
-  box-shadow: var(--lg-rim), var(--lg-shadow);
-  :root[data-lens="on"] & {
-    backdrop-filter: blur(var(--lg-blur)) url(#lg-lens) saturate(var(--lg-sat))
-      brightness(var(--lg-bright));
-  }
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none !important;
-  }
+/* ---------- Liquid Glass UI (src/components/liquid-glass) ----------
+   The controls and the floating surfaces come from the Liquid Glass UI
+   library (Glisse glass). Its tokens are set here, on the token class
+   ExplorerPage gives <GlassTheme>; GlassTheme puts the same class on its
+   portal host, so sheets and menus read them too. Light and dark follow
+   <html data-theme> through our tokens (GlassTheme's mode is bound to the
+   same toggle). Accent: the macOS system blue, as before. */
+.explorer-glass {
+  --lg-accent: var(--sys-blue);
+  --lg-accent-foreground: #fff;
+  --lg-focus: var(--sys-blue);
+  --lg-bg: var(--window);
+  --lg-surface: #ffffff;
+  --lg-foreground: var(--vlabel);
+  --lg-muted: var(--vlabel-2);
+  --lg-border: #c6c6c8;
+  --lg-danger: var(--sys-red);
+  --lg-success: var(--sys-green);
+  --lg-radius: 14px;
+  --lg-shadow-color: rgb(0 0 0 / 12%);
+  --lg-shadow: 0 8px 32px rgb(0 0 0 / 12%);
+  --lg-overlay: rgb(0 0 0 / 22%);
+  --lq-rim-light: rgb(255 255 255 / 85%);
+  --lq-rim-low: rgb(0 0 0 / 14%);
+}
+:root[data-theme="dark"] .explorer-glass {
+  --lg-surface: #2c2c2e;
+  --lg-border: #545458;
+  --lg-shadow-color: rgb(0 0 0 / 40%);
+  --lg-shadow: 0 8px 32px rgb(0 0 0 / 40%);
+  --lg-overlay: rgb(0 0 0 / 50%);
+  --lq-rim-light: rgb(255 255 255 / 22%);
+  --lq-rim-low: rgb(0 0 0 / 50%);
 }
 
-/* Small glass: one floating control (keys, the switcher, readouts over the scene). */
-@utility glass-sm {
-  background: var(--lg-sheen), var(--lg-small);
-  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
-  backdrop-filter: var(--lg-backdrop);
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none !important;
-  }
+/* Library internals our layouts need (unlayered, like the library's CSS).
+   Glisse and the library style a glass key with unlayered rules, which
+   outrank every Tailwind utility. For layout, hand the say back to the
+   layers: a call site's utility when it has one (hidden, justify-start,
+   h-auto, px-3 …), else the library's own default in its components layer
+   (which reads our sizes from --lq-button-size / -pad / -font). */
+.explorer-glass .lq-button.lg-button[data-lq][data-slot] {
+  display: revert-layer;
+  position: revert-layer;
+  justify-content: revert-layer;
+  align-items: revert-layer;
+  gap: revert-layer;
+  block-size: revert-layer;
+  padding-inline: revert-layer;
+  border-radius: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
 }
-/* Small glass that bends its backdrop (toolbar keys, the switcher, the clock). */
-@utility glass-lens-sm {
-  :root[data-lens="on"] & {
-    backdrop-filter: blur(6px) url(#lg-lens-sm) saturate(var(--lg-sat)) brightness(var(--lg-bright));
-  }
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    :root[data-lens="on"] & {
-      backdrop-filter: none;
-    }
-  }
+/* The label sits in a grid of states the library centres: pass the key's
+   own alignment, direction and gap through to it, and keep our 16px icons
+   (14px on the small sizes, --lq-button-icon) unless one is sized. */
+.lq-button > .lq-button-grid {
+  inline-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: inherit;
+  align-items: inherit;
+  flex-direction: inherit;
+  gap: inherit;
+}
+.lq-button > .lq-button-grid > .lq-button-state {
+  justify-self: stretch;
+  justify-content: inherit;
+  align-items: inherit;
+  flex-direction: inherit;
+  gap: inherit;
+}
+.lq-button .lq-button-state > svg:not([class*="size-"]) {
+  inline-size: var(--lq-button-icon, 16px);
+  block-size: var(--lq-button-icon, 16px);
+}
+/* An answered choice key (aria-disabled, prediction.tsx) stays legible. */
+.explorer-glass .lq-button[data-lq][aria-disabled="true"]:not(:disabled, [aria-busy="true"]) {
+  opacity: 1;
+}
+/* Deck sliders keep their 24px row (the library's control is 44 tall). */
+.explorer-glass [data-lq][data-slot="slider-control"][data-orientation="horizontal"] {
+  height: 24px;
 }
 
-/* Large glass: sheets. Near-opaque so text behind never reads through. */
-@utility glass-lg {
-  background: var(--lg-sheen), color-mix(in srgb, var(--window) 92%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(1.8);
-  backdrop-filter: blur(30px) saturate(1.8) brightness(var(--lg-bright));
+/* A readout or status chip floating over the scene: the library's glass
+   material, without Glisse's refraction. */
+@utility glass-chip {
+  background-color: color-mix(in srgb, var(--lg-surface) var(--lg-opacity), transparent);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(145%);
+  backdrop-filter: blur(var(--lg-blur)) saturate(145%);
   box-shadow:
-    var(--lg-rim),
-    0 24px 70px rgb(0 0 0 / 0.28);
+    inset 0 1px 1px var(--lq-rim-light),
+    inset 0 -1px 1px var(--lq-rim-low),
+    0 2px 10px var(--lg-shadow-color);
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: var(--lg-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 
-/* Menu background (kit 488:1821). */
-@utility glass-menu {
-  background: var(--lg-sheen), var(--lg-medium);
-  -webkit-backdrop-filter: blur(30px) saturate(1.8);
-  backdrop-filter: blur(30px) saturate(1.8) brightness(var(--lg-bright));
-  box-shadow:
-    var(--lg-rim),
-    0 0 2px rgb(0 0 0 / 0.1),
-    0 0 25px rgb(0 0 0 / 0.16);
-  :root[data-theme="dark"] & {
-    box-shadow:
-      var(--lg-rim),
-      0 0 2px rgb(0 0 0 / 0.5),
-      0 0 25px rgb(0 0 0 / 0.4);
-  }
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-/* The capsule a segmented control, tab list or button group sits in (kit
-   121:11848, 647:1886): white over the backdrop, a hairline and a soft drop.
-   Its items select with a grey pill (bg-sel), never the accent. */
+/* A recessed track for a row of keys (the library's toggle-group well). */
 @utility capsule {
-  background: var(--capsule);
-  box-shadow: var(--capsule-shadow);
-  @media (prefers-contrast: more) {
-    box-shadow: 0 0 0 1px var(--label-3);
-  }
+  background: color-mix(in srgb, var(--lg-surface), var(--lg-foreground) 5%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--lg-border) 60%, transparent),
+    inset 0 1px 2px color-mix(in srgb, var(--lg-foreground) 13%, transparent);
 }
 
-/* The focus ring every control uses. */
+/* The focus ring of our own controls, as the library draws it. */
 @utility ring-focus {
-  outline: 3px solid color-mix(in srgb, var(--control-accent) 55%, transparent);
-  outline-offset: 1px;
+  outline: 2px solid var(--lg-focus);
+  outline-offset: 2px;
 }
 
 /* ---------- Console layout (docs/DESIGN.md → Full-screen console) ---------- */

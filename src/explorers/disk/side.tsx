@@ -405,7 +405,7 @@ function Stages({ snap, step }: { snap: PlaybackSnapshot; step: Step }) {
             key={s.kind}
             aria-current={busy && i === at ? "step" : undefined}
             className={cn(
-              "aria-[current=step]:rounded-small aria-[current=step]:border-b-transparent aria-[current=step]:bg-lg-selected aria-[current=step]:font-semibold",
+              "aria-[current=step]:rounded-small aria-[current=step]:border-b-transparent aria-[current=step]:bg-glass-selected aria-[current=step]:font-semibold",
               "[&:has(+[aria-current=step])]:border-b-transparent",
             )}
           >

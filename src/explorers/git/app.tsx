@@ -129,7 +129,7 @@ export function App() {
         lessonNumber={lessonNumber}
         lessonTitle={lesson.title}
         actions={
-          <ToolbarKey data-action="compare" className="glass-lens-sm" onClick={openComparison}>
+          <ToolbarKey data-action="compare" onClick={openComparison}>
             <ChartColumnIcon aria-hidden="true" />
             <span>{lesson.compareLabel}</span>
           </ToolbarKey>

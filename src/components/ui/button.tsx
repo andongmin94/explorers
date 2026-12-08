@@ -1,51 +1,63 @@
-import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
-import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import { createContext, useContext } from "react";
 
+import {
+  Button as GlassButton,
+  buttonVariants as glassButtonClass,
+} from "@/components/liquid-glass/button.tsx";
+import { GlassSurface } from "@/components/liquid-glass/glass-theme.tsx";
+import { Toolbar, ToolbarButton } from "@/components/liquid-glass/toolbar.tsx";
 import { buttonVariants, type ButtonVariants } from "@/components/ui/button-variants.ts";
 import { cn } from "@/lib/cn.ts";
 
 export type ButtonProps = Omit<
-  React.ComponentProps<typeof ButtonPrimitive>,
-  "className" | "onClick" | "children"
+  React.ComponentProps<typeof GlassButton>,
+  "variant" | "size" | "className"
 > &
-  ButtonVariants & {
-    className?: string;
-    children?: React.ReactNode;
-    onClick?: React.MouseEventHandler<HTMLButtonElement>;
-  };
+  ButtonVariants & { className?: string };
 
 // Set by <ButtonGroup toolbar>: its keys become the toolbar's items.
 const InToolbar = createContext(false);
 
-/** A key: glass capsule (chrome), filled (content) or primary (accent). */
-export function Button({ className, variant, size, onClick, ...props }: ButtonProps) {
+/**
+ * A key on the Liquid Glass UI button: glass (chrome), filled (content),
+ * plain (inside a group) or primary (accent). See button-variants.ts.
+ */
+export function Button({ className, variant, size, disabled, children, ...props }: ButtonProps) {
   const inToolbar = useContext(InToolbar);
-  const classes = cn(buttonVariants({ variant, size }), className);
-  // UI SDK keeps a button pending while its handler's Promise runs; ours never are.
-  const press =
-    onClick &&
-    ((event: React.MouseEvent<HTMLElement>) =>
-      void onClick(event as React.MouseEvent<HTMLButtonElement>));
-  if (inToolbar) {
-    const { render, children, disabled, ...rest } = props;
+  const glass = buttonVariants({ variant, size });
+  const classes = cn(glass.className, className);
+  if (inToolbar)
+    // The toolbar item's own metrics (h-9, px-3, text-sm) give way to ours.
     return (
       <ToolbarButton
-        {...(rest as React.ComponentProps<typeof ToolbarButton>)}
-        render={render as React.ComponentProps<typeof ToolbarButton>["render"]}
         disabled={disabled}
         focusableWhenDisabled={false}
-        className={classes}
-        onClick={press}
+        className={cn(
+          "h-(--lq-button-size) min-w-0 gap-1.5 rounded-(--lq-button-radius) px-(--lq-button-pad) text-(length:--lq-button-font)",
+          classes,
+        )}
+        render={<GlassButton variant={glass.variant} size={glass.size} {...props} />}
       >
         {children}
       </ToolbarButton>
     );
-  }
-  return <ButtonPrimitive className={classes} onClick={press} {...props} />;
+  return (
+    <GlassButton
+      variant={glass.variant}
+      size={glass.size}
+      disabled={disabled}
+      className={classes}
+      {...props}
+    >
+      {children}
+    </GlassButton>
+  );
 }
 
-/** A link that looks like a key (e.g. "다음 레슨: … →"). */
+/**
+ * A link that looks like a key (e.g. "다음 레슨: … →"): the library's button
+ * classes on a plain <a>, so it stays a link (no refraction, no button role).
+ */
 export function ButtonLink({
   className,
   variant,
@@ -53,24 +65,39 @@ export function ButtonLink({
   children,
   ...props
 }: React.ComponentProps<"a"> & ButtonVariants) {
+  const glass = buttonVariants({ variant, size });
   return (
-    <a data-slot="button" className={cn(buttonVariants({ variant, size }), className)} {...props}>
-      {children}
+    <a
+      data-lq=""
+      data-slot="button"
+      data-size={glass.size}
+      className={glassButtonClass({
+        variant: glass.variant,
+        size: glass.size,
+        className: cn(glass.className, className),
+      })}
+      {...props}
+    >
+      <span className="lq-button-grid">
+        <span className="lq-button-state" data-current="">
+          {children}
+        </span>
+      </span>
     </a>
   );
 }
 
 const groupClass = cn(
-  "inline-flex items-center gap-0.5 rounded-full p-[3px] capsule",
-  "[&>[data-slot=button]]:min-h-7 [&>[data-slot=toolbar-button]]:min-h-7",
-  "phone:[&>[data-slot=button]]:min-h-[42px] phone:[&>[data-slot=toolbar-button]]:min-h-[42px]",
+  "inline-flex w-auto max-w-none flex-nowrap items-center gap-0.5 rounded-full border-0 p-[3px]",
+  "[&>[data-slot=button]]:[--lq-button-size:28px] [&>[data-slot=toolbar-button]]:[--lq-button-size:28px]",
+  "phone:[&>[data-slot=button]]:[--lq-button-size:42px] phone:[&>[data-slot=toolbar-button]]:[--lq-button-size:42px]",
 );
 
 /**
- * Button group (kit Window/Button Group 647:1886): one capsule holding
- * borderless items (`variant="plain"`), 4px padding, items 28 tall. With
- * `toolbar` (the deck's transport) it is a UI SDK toolbar: one tab stop,
- * arrow keys between its keys. Otherwise a plain group (one key in a capsule).
+ * Button group: one glass capsule holding borderless items (`variant="plain"`).
+ * With `toolbar` (the deck's transport) it is the library's toolbar: one tab
+ * stop, arrow keys between its keys. Otherwise a plain group on the library's
+ * glass surface.
  */
 export function ButtonGroup({
   className,
@@ -84,7 +111,12 @@ export function ButtonGroup({
       </InToolbar.Provider>
     );
   return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of buttons, not a form fieldset
-    <div role="group" data-slot="button-group" className={cn(groupClass, className)} {...props} />
+    <GlassSurface
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of buttons, not a form fieldset
+      role="group"
+      data-slot="button-group"
+      className={cn(groupClass, "[--lg-radius:999px]", className)}
+      {...props}
+    />
   );
 }

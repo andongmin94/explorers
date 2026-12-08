@@ -1,19 +1,14 @@
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from "@ui-sdk/react/dialog";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 
+import { Dialog, DialogClose, DialogContent } from "@/components/liquid-glass/dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/cn.ts";
 
 /**
- * A sheet (Liquid Glass Large, r 26) over a light dim: predictions,
- * comparisons. A modal UI SDK dialog: focus is trapped, Escape and the close
- * key close it, focus returns to what opened it.
+ * A sheet: the Liquid Glass UI dialog (centred, over the library's dim) for
+ * predictions, comparisons and the input editors. Modal: focus is trapped,
+ * Escape and the close key close it, focus returns to what opened it.
  * Use <SheetHead>, <SheetBody>, <SheetFoot> inside.
  */
 export function Sheet(props: React.ComponentProps<typeof Dialog>) {
@@ -24,21 +19,23 @@ export function SheetContent({
   className,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof DialogContent>, "className"> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof DialogContent>, "className" | "showCloseButton"> & {
+  className?: string;
+}) {
   return (
-    <>
-      <DialogBackdrop className="fixed inset-0 z-50 bg-black/18 dark:bg-black/45" />
-      <DialogContent
-        className={cn(
-          "fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-40px)] w-[min(720px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden",
-          "rounded-window glass-lg font-sans text-control leading-[1.45] text-label outline-none",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </DialogContent>
-    </>
+    <DialogContent
+      showCloseButton={false}
+      // Base UI makes the page behind inert but does not say so: say it.
+      aria-modal="true"
+      className={cn(
+        "flex max-h-[calc(100dvh-40px)] w-[min(720px,calc(100vw-24px))] max-w-none flex-col gap-0 overflow-hidden p-0",
+        "font-sans text-control leading-[1.45]",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </DialogContent>
   );
 }
 
@@ -90,5 +87,6 @@ export function SheetSection({ className, ...props }: React.ComponentProps<"div"
   );
 }
 
-export const SheetTitle = DialogTitle;
+/** The sheet's title: the dialog primitive's, so it keeps our <Title> type. */
+export const SheetTitle = DialogPrimitive.Title;
 export const SheetClose = DialogClose;

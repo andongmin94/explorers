@@ -6,7 +6,6 @@ import "./transaction.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { mountGlass } from "@/lib/glass.ts";
 import { mountIsoDefs } from "@/lib/iso/index.ts";
 import { currentLesson, lessonHref } from "@/lib/lesson-rail.ts";
 import { App } from "./app.tsx";
@@ -23,8 +22,7 @@ else {
       : isolationPage(lesson.id as "repeatable-read" | "write-skew");
   if (lesson.id !== "lost-update") document.title = `${lesson.name} · 트랜잭션 탐색기`;
 
-  // The Liquid Glass lens filters and the iso gradients are document-level SVG defs.
-  mountGlass();
+  // The iso gradients are document-level SVG defs.
   mountIsoDefs();
 
   createRoot(document.getElementById("app")!).render(

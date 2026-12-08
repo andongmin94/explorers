@@ -29,14 +29,14 @@ Before you hand back: `npm run format && npm run lint && npm run typecheck && np
 src/
   styles/app.css, tokens.css      Tailwind v4 + Liquid Glass tokens (do not redefine tokens in an explorer)
   lib/                            cn, theme, explorers, josa, lesson-kit (progress, LABELS, EXPERIMENTS), lesson-rail (currentLesson, nextLesson, progressIdFor),
-                                  fit (PagerStore, useRowWindow), use-media-query, glass (mountGlass), iso/ (kit.ts drawing kit, defs.ts mountIsoDefs)
+                                  fit (PagerStore, useRowWindow), use-media-query, iso/ (kit.ts drawing kit, defs.ts mountIsoDefs)
   components/ui/                  UI SDK + Tailwind parts (shadcn style, one per file)
   components/shell/               page.tsx (ExplorerPage, rail drawer state), toolbar.tsx (Toolbar, ExplorerSwitcher, ThemeToggle, ToolbarKey),
                                   lesson-rail.tsx, console.tsx (Console, Stage, sceneBoxClass, Deck, Field, SidePanel, Records, Footer, Kbd), plate.tsx
   components/learning/            pager.tsx (PagedList, Pager, usePager), recap.tsx (recapItems, ProgressLine, Recall*), prediction.tsx (PredictionSheet,
                                   ChoiceKey, Feedback, SheetSection), comparison.tsx (ComparisonSheet)
   explorers/<slug>/
-    main.tsx                      imports app.css + <slug>.css, mountGlass(), mountIsoDefs(), renders <App/> in StrictMode
+    main.tsx                      imports app.css + <slug>.css, mountIsoDefs(), renders <App/> in StrictMode
     app.tsx                       wires shell + panels + sheets + keyboard
     types.ts                      engine/lesson types
     engine.ts, lessons.ts, …      pure logic: simulation, lesson list and content
@@ -153,8 +153,8 @@ const pager = usePager();
 - Tokens (`--label`, `--fill-3`, `--accent`, `--lg-*`, `--iso-*` …) are in `src/styles/tokens.css`. Tailwind reads them through `@theme inline`: `bg-window`, `bg-group`, `text-label`, `text-label-2`, `text-vlabel-2`, `bg-fill-1…5`, `border-separator-soft`, `bg-accent`, `text-accent-text`, `bg-accent-fill`, `text-on-accent`, `bg-control-fill`, `bg-lg-hover|press|selected`, `bg-sel`, `bg-sel-strong`, `bg-capsule`, `bg-track`, `bg-knob`, `shadow-knob`. Explorer colours (job/page/transaction colours) go on `:root` in `<slug>.css` (light) and `:root[data-theme="dark"]`.
 - Type scale: `text-caption` 12, `text-control` 13, `text-body` 14/1.6, `text-headline` 15/20, `text-title` 17/22, `text-large` 22/26. `text-caption`/`text-control` set only the size (line height comes from the context); `<Label>` adds 15px. Weights: `font-medium` 510, `font-semibold` 590, `font-bold` 700. Fonts: `font-sans`, `font-display`, `font-mono` (code/bytes only — use `tabular-nums` for numbers).
 - Radii: `rounded-window` 26, `rounded-panel` 18, `rounded-group` 12, `rounded-note` 10, `rounded-small` 8, `rounded-menu` 13.
-- Glass: utilities `glass-md` (rail, deck), `glass-sm` (+ `glass-lens-sm` for toolbar keys/readouts over the scene), `glass-lg` (sheets), `glass-menu`. Each handles the Chromium lens (`data-lens="on"`) and reduced transparency / increased contrast.
-- Layout variants (app.css): `phone:` ≤ 759, `stacked:` ≤ 1099, `drawer:` ≤ 1279, `rail-column:` ≥ 1280, `console:` ≥ 1100 × 700, `console-short:` console with height ≤ 820, `console-tight:` ≥ 1100 wide and ≤ 760 tall, `short:` ≥ 760 wide and ≤ 820 tall, `opaque:` reduced transparency or more contrast, `dark:`, `lens:`. A rule for ≥ 1100px wide without a height condition uses `min-[1100px]:`; a lone height query uses `[@media(max-height:699px)]:`.
+- Glass: Liquid Glass UI (`src/components/liquid-glass/`, glisse). Keys, toggles, tabs, slider, switch, dialog and menu are the library's; the rail, deck and side panel sit on a `<GlassLayer>` (a `GlassSurface` behind the content, `data-glisse-refraction="off"`, frost only); `glass-chip` for readouts. glisse handles refraction (Chromium), reduced transparency and increased contrast.
+- Layout variants (app.css): `phone:` ≤ 759, `stacked:` ≤ 1099, `drawer:` ≤ 1279, `rail-column:` ≥ 1280, `console:` ≥ 1100 × 700, `console-short:` console with height ≤ 820, `console-tight:` ≥ 1100 wide and ≤ 760 tall, `short:` ≥ 760 wide and ≤ 820 tall, `opaque:` reduced transparency or more contrast, `dark:`. A rule for ≥ 1100px wide without a height condition uses `min-[1100px]:`; a lone height query uses `[@media(max-height:699px)]:`.
 - **Multi-layer backgrounds must be `[background:…]`**, never `bg-[a,b]`: Tailwind types `bg-[linear-gradient(…),var(--accent)]` as an image and drops the colour layer. Same for stripes that must replace a base colour: `[background:repeating-linear-gradient(…)_padding-box]`.
 - **`cn()` knows the theme names** (`src/lib/cn.ts` extends tailwind-merge with text sizes, radii, eases, `font-display`, `shadow-knob`). If you add a theme token that shares a prefix with colours (`text-*`, `bg-*`, `shadow-*`), add it there too, or `cn("text-caption text-label-2")` silently drops one class. There is a test (`src/lib/test/cn.test.ts`).
 - Never name a colour like a font size: `--color-control` would make `text-control` also set the colour (hence `--color-control-fill`).

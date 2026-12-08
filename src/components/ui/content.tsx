@@ -23,7 +23,8 @@ export function Tag({ className, ...props }: React.ComponentProps<"span">) {
 
 /**
  * A number that changes: tabular digits on a quiet capsule. `glass` floats it
- * over the scene (stage head). The unit goes in <small>.
+ * over the scene (stage head) on the library's glass material (glass-chip).
+ * The unit goes in <small>.
  */
 export function Readout({
   className,
@@ -35,11 +36,11 @@ export function Readout({
     <span
       data-slot="readout"
       className={cn(
-        "inline-flex min-h-7 items-baseline gap-1 rounded-full bg-fill-3 px-2.5 py-[6px]",
+        "inline-flex min-h-7 items-baseline gap-1 rounded-full px-2.5 py-[6px]",
+        glass ? "glass-chip" : "bg-fill-3",
         "font-sans text-control leading-4 font-semibold whitespace-nowrap text-label tabular-nums",
         "[&_small]:text-caption [&_small]:font-medium [&_small]:text-label-2",
         large && "min-h-9 px-3.5 py-[7px] text-title leading-[22px] font-bold",
-        glass && "glass-sm glass-lens-sm shadow-[var(--lg-rim),0_4px_16px_rgb(0_0_0/0.08)]",
         className,
       )}
       {...props}

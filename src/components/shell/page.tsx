@@ -13,7 +13,10 @@ import {
 } from "react";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 
+import { GlassTheme } from "@/components/liquid-glass/glass-theme.tsx";
 import { cn } from "@/lib/cn.ts";
+import { useThemeValue } from "@/lib/theme.ts";
+import { watchUnderstudies } from "@/lib/understudy.ts";
 import { useMediaQuery } from "@/lib/use-media-query.ts";
 
 interface RailState {
@@ -50,8 +53,13 @@ if (
 )
   document.documentElement.dataset.backdrop = "on";
 
-/** The page: toolbar, console, footer and sheets go inside. */
+/**
+ * The page: toolbar, console, footer and sheets go inside. It is the Liquid
+ * Glass UI theme scope (tokens: .explorer-glass in app.css); its mode follows
+ * the app's light/dark toggle (<html data-theme>).
+ */
 export function ExplorerPage({ className, children }: { className?: string; children: ReactNode }) {
+  const theme = useThemeValue();
   const drawer = useMediaQuery(DRAWER_QUERY);
   const [open, setOpenState] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -59,6 +67,9 @@ export function ExplorerPage({ className, children }: { className?: string; chil
     (next: boolean) => setOpenState(next && window.matchMedia(DRAWER_QUERY).matches),
     [],
   );
+
+  // glisse press warm-up copies must not answer to the app's data-* hooks.
+  useEffect(() => watchUnderstudies(), []);
 
   // The drawer closes when the window crosses the breakpoint either way.
   useEffect(() => {
@@ -83,23 +94,25 @@ export function ExplorerPage({ className, children }: { className?: string; chil
   return (
     <RailButtonContext.Provider value={button}>
       <RailContext.Provider value={rail}>
-        <div
-          data-rail-open={rail.open || undefined}
-          className={cn(
-            "explorer-page backdrop-wash bg-window font-sans text-label [font-synthesis-weight:none]",
-            className,
-          )}
-        >
-          {children}
+        <GlassTheme mode={theme} className="explorer-glass">
           <div
-            aria-hidden="true"
-            onClick={() => setOpen(false)}
+            data-rail-open={rail.open || undefined}
             className={cn(
-              "fixed inset-0 z-[55] bg-black/16 opacity-0 transition-opacity duration-250 motion-reduce:transition-none rail-column:hidden",
-              rail.open ? "pointer-events-auto opacity-100" : "pointer-events-none",
+              "explorer-page backdrop-wash bg-window font-sans text-label [font-synthesis-weight:none]",
+              className,
             )}
-          />
-        </div>
+          >
+            {children}
+            <div
+              aria-hidden="true"
+              onClick={() => setOpen(false)}
+              className={cn(
+                "fixed inset-0 z-[55] bg-black/16 opacity-0 transition-opacity duration-250 motion-reduce:transition-none rail-column:hidden",
+                rail.open ? "pointer-events-auto opacity-100" : "pointer-events-none",
+              )}
+            />
+          </div>
+        </GlassTheme>
       </RailContext.Provider>
     </RailButtonContext.Provider>
   );

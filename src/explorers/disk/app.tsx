@@ -134,12 +134,12 @@ export function App() {
         actions={
           <>
             {lesson.custom && (
-              <ToolbarKey data-action="edit-input" className="glass-lens-sm" onClick={openInput}>
+              <ToolbarKey data-action="edit-input" onClick={openInput}>
                 <SlidersHorizontalIcon aria-hidden="true" />
                 <span>입력 바꾸기</span>
               </ToolbarKey>
             )}
-            <ToolbarKey data-action="compare" className="glass-lens-sm" onClick={openComparison}>
+            <ToolbarKey data-action="compare" onClick={openComparison}>
               <ChartColumnIcon aria-hidden="true" />
               <span>{LABELS.compare}</span>
             </ToolbarKey>

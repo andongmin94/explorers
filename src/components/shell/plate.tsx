@@ -1,5 +1,6 @@
 // Plates: content groups (kit Form Group 2302:6716) — a quiet fill on the
 // window background, r 12, never glass, never a box inside a box.
+import { GlassSurface } from "@/components/liquid-glass/glass-theme.tsx";
 import { cn } from "@/lib/cn.ts";
 
 export function Plate({
@@ -39,6 +40,25 @@ export function PlateFoot({ className, ...props }: React.ComponentProps<"div">) 
         className,
       )}
       {...props}
+    />
+  );
+}
+
+/**
+ * The library's glass surface (GlassSurface) under a floating shell part —
+ * the deck, the lesson rail, the side panel card. It is a layer behind the
+ * part's content, so the part keeps its own element and landmark; the part
+ * needs `relative isolate` (or another stacking context), and the layer its
+ * radius in `--lg-radius`. Refraction is off: these panes float over the plain window,
+ * where the frost is what shows, and a bent backdrop would cost frames.
+ */
+export function GlassLayer({ className }: { className?: string }) {
+  return (
+    <GlassSurface
+      aria-hidden="true"
+      data-glisse-refraction="off"
+      // absolute! : Glisse's unlayered .lg-glass sets position: relative.
+      className={cn("pointer-events-none absolute! inset-0 -z-10", className)}
     />
   );
 }

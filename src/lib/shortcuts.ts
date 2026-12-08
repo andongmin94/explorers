@@ -1,6 +1,6 @@
 // The explorers' playback keys (Space, ←/→, R, protocol's V and Esc) on UI SDK's
-// shortcuts: one key listener for the page, paused while a modal sheet is
-// open, never run while typing in a field or when a press already handled
+// shortcuts: one key listener for the page, paused while a modal sheet (a
+// Liquid Glass UI dialog, aria-modal) is open, never run while typing in a field or when a press already handled
 // the key (a tab's or a slider's arrows, a menu's Escape).
 import { shortcuts } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef } from "react";
@@ -40,7 +40,11 @@ export function useExplorerShortcuts(
     const when = () => {
       const { enabled, ignore } = latest.current;
       const on = typeof enabled === "function" ? enabled() : enabled;
-      return on && !document.activeElement?.closest(ignore);
+      return (
+        on &&
+        !document.activeElement?.closest(ignore) &&
+        !document.querySelector('[role="dialog"][aria-modal="true"]')
+      );
     };
     const offs = latest.current.bindings.flatMap((binding, i) => {
       const run = () => latest.current.bindings[i]?.run();

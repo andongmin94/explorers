@@ -99,39 +99,15 @@
   --sys-gray: #8e8e93;
 
   /* ---- Liquid Glass ----
-     Fill = the kit's tint layer. The colour-dodge pass over the backdrop is
-     approximated by brightness/saturate in the backdrop filter. The kit's
-     "Glass Effect" layer becomes the rim: a bright 1px inner edge, strongest
-     at the top left, a soft sheen, and (Chromium) the #lg-lens refraction
-     from glass.js. */
-  --lg-blur: 14px;
-  --lg-sat: 1.8;
-  --lg-bright: 1.06;
-  --lg-backdrop: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
-  --lg-shadow: 0 8px 40px rgb(0 0 0 / 0.12);
-  --lg-rim:
-    inset 1px 1px 0 rgb(255 255 255 / 0.95), inset -1px -1px 0 rgb(255 255 255 / 0.5),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(0 0 0 / 0.08);
-  --lg-sheen: radial-gradient(130% 100% at 0% 0%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 55%);
-  /* Small (controls): #f7f7f7 over white 50% */
-  --lg-small: rgb(247 247 247 / 0.7);
-  /* Medium (sidebar, palette): rgba(245,245,245,.67) */
-  --lg-medium: rgb(245 245 245 / 0.67);
-  /* Large (sheets): rgba(250,250,250,.8) */
-  --lg-large: rgb(250 250 250 / 0.8);
-  --lg-solid: #f2f2f2; /* reduced transparency */
-  --lg-hover: rgb(0 0 0 / 0.05);
-  --lg-press: rgb(0 0 0 / 0.11);
-  --lg-selected: rgb(0 0 0 / 0.11);
+     The glass materials themselves come from Liquid Glass UI (glisse), tuned
+     by the --lg-* tokens in app.css. These are the row tints inside them. */
+  --glass-hover: rgb(0 0 0 / 0.05);
+  --glass-selected: rgb(0 0 0 / 0.11);
   /* Grey selection (kit: selected segment / button / sidebar row / inactive
      table row). Accent is not a selection colour on macOS. */
   --sel: rgb(0 0 0 / 0.1);
   --sel-strong: rgb(0 0 0 / 0.11);
-  /* The white capsule a segmented control, tab list or button group sits in
-     (kit 121:11848 / 647:1886: Liquid Glass Small, 36 or 24 tall). */
-  --capsule: rgb(255 255 255 / 0.72);
-  --capsule-shadow:
-    inset 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.06), 0 3px 12px rgb(0 0 0 / 0.06);
+  /* The divider between keys in a capsule row. */
   --capsule-divider: rgb(0 0 0 / 0.1);
 
   /* Controls */
@@ -160,13 +136,6 @@
   --hw-plate: #f7f7f7;
   --hw-panel: var(--group);
   --hw-panel-shadow: none;
-  --hw-key: var(--lg-small);
-  --hw-key-drop: var(--lg-shadow);
-  --hw-key-shadow: var(--lg-rim), 0 2px 8px rgb(0 0 0 / 0.08);
-  --hw-key-accent: var(--accent);
-  --hw-key-accent-shadow:
-    inset 1px 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 0.5px rgb(255 255 255 / 0.25),
-    0 1px 3px rgb(0 0 0 / 0.12);
   /* No recessed wells or LCDs any more: a well is a quiet fill. */
   --hw-well: var(--fill-3);
   --hw-well-shadow: none;
@@ -367,31 +336,10 @@
   --sys-brown: #b78a66;
   --sys-gray: #98989f;
 
-  /* Dark glass: opacity .67 of (#ccc colour-burn + white 3% over black). */
-  --lg-bright: 0.8;
-  --lg-sat: 1.6;
-  --lg-rim:
-    inset 1px 1px 0 rgb(255 255 255 / 0.24), inset -1px -1px 0 rgb(255 255 255 / 0.08),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.5);
-  --lg-sheen: radial-gradient(
-    130% 100% at 0% 0%,
-    rgb(255 255 255 / 0.08),
-    rgb(255 255 255 / 0) 55%
-  );
-  --lg-small: rgb(64 64 66 / 0.6);
-  --lg-medium: rgb(44 44 46 / 0.62);
-  --lg-large: rgb(34 34 36 / 0.8);
-  --lg-solid: #2c2c2e;
-  --lg-shadow: 0 8px 40px rgb(0 0 0 / 0.35);
-  --lg-hover: rgb(255 255 255 / 0.07);
-  --lg-press: rgb(255 255 255 / 0.14);
-  --lg-selected: rgb(255 255 255 / 0.12);
+  --glass-hover: rgb(255 255 255 / 0.07);
+  --glass-selected: rgb(255 255 255 / 0.12);
   --sel: rgb(255 255 255 / 0.14);
   --sel-strong: rgb(255 255 255 / 0.14);
-  --capsule: rgb(255 255 255 / 0.08);
-  --capsule-shadow:
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.3),
-    0 3px 12px rgb(0 0 0 / 0.2);
   --capsule-divider: rgb(255 255 255 / 0.12);
 
   --control-fill: rgb(255 255 255 / 0.1);
@@ -409,10 +357,6 @@
   --inverse: #262626;
   --grid: #2a2a2a;
   --hw-plate: #252525;
-  --hw-key-shadow: var(--lg-rim), 0 2px 8px rgb(0 0 0 / 0.3);
-  --hw-key-accent-shadow:
-    inset 1px 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 0.5px rgb(255 255 255 / 0.15),
-    0 1px 3px rgb(0 0 0 / 0.35);
   --accent-text: var(--accent);
 
   --iso-top: #4b4a46;
@@ -506,23 +450,9 @@
 
 /* Reduced transparency / increased contrast: glass becomes an opaque
    material with a visible edge (the system accessibility settings). */
-@media (prefers-reduced-transparency: reduce) {
-  :root,
-  :root[data-theme] {
-    --lg-small: var(--lg-solid);
-    --lg-medium: var(--lg-solid);
-    --lg-large: var(--lg-solid);
-    --lg-backdrop: none;
-  }
-}
 @media (prefers-contrast: more) {
   :root,
   :root[data-theme] {
-    --lg-small: var(--lg-solid);
-    --lg-medium: var(--lg-solid);
-    --lg-large: var(--lg-solid);
-    --lg-backdrop: none;
-    --lg-rim: 0 0 0 1px var(--label-2);
     --separator: var(--label-3);
     --label-2: rgb(0 0 0 / 0.7);
   }

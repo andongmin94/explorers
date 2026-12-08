@@ -87,7 +87,7 @@ export function MemoryDeck({ playback, snap }: { playback: Playback; snap: Playb
               onClick={() => void playback.seek(i + 1)}
               className={cn(
                 "flex min-h-[42px] cursor-pointer flex-col items-center justify-center rounded-full border-0 bg-transparent px-1 py-[2px] leading-[1.15] phone:px-0",
-                "hover:not-aria-pressed:bg-lg-hover aria-pressed:bg-sel focus-visible:ring-focus",
+                "hover:not-aria-pressed:bg-glass-hover aria-pressed:bg-sel focus-visible:ring-focus",
                 "relative not-first:before:absolute not-first:before:top-1/2 not-first:before:left-0 not-first:before:-mt-[7px] not-first:before:h-3.5 not-first:before:w-px not-first:before:bg-capsule-divider not-first:before:content-[''] aria-pressed:before:opacity-0 [[aria-pressed=true]+&]:before:opacity-0",
               )}
             >

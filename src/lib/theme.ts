@@ -21,9 +21,14 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+/** The current theme, following every toggle (e.g. for GlassTheme's mode). */
+export function useThemeValue(): Theme {
+  return useSyncExternalStore(subscribe, read, () => "light" as Theme);
+}
+
 /** [theme, toggle]: toggle flips the theme and remembers it for this explorer. */
 export function useTheme(explorer: string): [Theme, () => void] {
-  const theme = useSyncExternalStore(subscribe, read, () => "light" as Theme);
+  const theme = useThemeValue();
   const toggle = useCallback(() => {
     const next: Theme = read() === "dark" ? "light" : "dark";
     applyTheme(next);

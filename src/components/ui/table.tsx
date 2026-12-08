@@ -1,19 +1,22 @@
+import { Table as GlassTable, TableCell, TableHead } from "@/components/liquid-glass/table.tsx";
 import { cn } from "@/lib/cn.ts";
 
 /*
- * Table (kit Lists and Tables 121:12606): a 28px column header (12 semibold
- * secondary), alternating rows, the current row (aria-current="true") in the
- * kit's grey (unfocused) selection with rounded ends. Rows with data-time or
- * data-clickable get a pointer. Pair with useRowWindow (src/lib/fit.ts) so the
- * body shows only the rows that fit.
+ * Table on the Liquid Glass UI table parts: a 28px column header (12
+ * semibold secondary), alternating rows, the current row
+ * (aria-current="true") in the grey selection with rounded ends. Rows with
+ * data-time or data-clickable get a pointer. The library's scroll container
+ * is laid out as `contents`: our tables never scroll sideways, and the
+ * sticky header keeps its scroller. Pair with useRowWindow (src/lib/fit.ts)
+ * so the body shows only the rows that fit.
  */
 
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <table
-      data-slot="table"
+    <GlassTable
+      containerProps={{ className: "contents" }}
       className={cn(
-        "w-full border-separate border-spacing-0 bg-transparent p-0 font-sans text-control text-label tabular-nums",
+        "w-full border-separate border-spacing-0 bg-transparent p-0 font-sans text-control leading-[inherit] text-label tabular-nums",
         className,
       )}
       {...props}
@@ -23,9 +26,9 @@ export function Table({ className, ...props }: React.ComponentProps<"table">) {
 
 export function Th({ className, ...props }: React.ComponentProps<"th">) {
   return (
-    <th
+    <TableHead
       className={cn(
-        "sticky top-0 z-[2] h-7 border-b border-separator-soft px-2.5 pt-[5px] pb-1 text-left whitespace-nowrap",
+        "sticky top-0 z-[2] h-7 border-b border-separator-soft px-2.5 pt-[5px] pb-1 text-left align-baseline whitespace-nowrap",
         "[background:linear-gradient(var(--group),var(--group)),var(--window)] font-sans text-caption font-semibold text-label-2",
         "console-short:h-[26px] console-short:pt-1 console-short:pb-[3px]",
         className,
@@ -44,9 +47,9 @@ export const rowClass = cn(
 
 export function Td({ className, ...props }: React.ComponentProps<"td">) {
   return (
-    <td
+    <TableCell
       className={cn(
-        "relative border-b-0 px-2.5 py-[5px] align-top keep-all console-short:py-1",
+        "relative border-b-0 px-2.5 py-[5px] align-top text-inherit keep-all console-short:py-1",
         className,
       )}
       {...props}

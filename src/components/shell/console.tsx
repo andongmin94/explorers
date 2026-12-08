@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Label, Index } from "@/components/ui/typography.tsx";
 import { Kbd } from "@/components/ui/content.tsx";
 import { cn } from "@/lib/cn.ts";
-import { Plate, PlateHead } from "./plate.tsx";
+import { GlassLayer, Plate, PlateHead } from "./plate.tsx";
 
 /**
  * The grid. Children: <LessonRail>, <Stage>, <Deck>, <SidePanel>, <Records>
@@ -125,13 +125,14 @@ export const sceneBoxClass = cn(
   "console:[&>svg:first-child]:absolute console:[&>svg:first-child]:inset-0 console:[&>svg:first-child]:size-full console:[&>svg:first-child]:max-h-none",
 );
 
-/** The deck: the floating control palette (Medium glass) in the side column. */
-export function Deck({ className, ...props }: React.ComponentProps<"section">) {
+/** The deck: the floating control palette on the library's glass surface, in the side column. */
+export function Deck({ className, children, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       data-plate="deck"
+      data-glisse-refraction="off"
       className={cn(
-        "relative z-[1] flex flex-wrap items-end gap-x-5 gap-y-3.5 rounded-panel glass-md px-4 pt-3.5 pb-4 [grid-area:deck]",
+        "relative isolate z-[1] flex flex-wrap items-end gap-x-5 gap-y-3.5 rounded-panel px-4 pt-3.5 pb-4 [grid-area:deck]",
         "[&_[data-slot=label]]:text-vlabel-2",
         "phone:gap-3 phone:p-3",
         "console:min-w-0 console:content-start console:items-start console:gap-x-3.5 console:gap-y-2.5 console:overflow-hidden console:px-3.5 console:pt-3 console:pb-3.5",
@@ -139,7 +140,10 @@ export function Deck({ className, ...props }: React.ComponentProps<"section">) {
         className,
       )}
       {...props}
-    />
+    >
+      <GlassLayer className="[--lg-radius:var(--radius-panel)]" />
+      {children}
+    </section>
   );
 }
 
@@ -157,21 +161,25 @@ export function Field({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * The lesson column (content group). Put <Tabs> inside with the list in a
+ * The lesson column: a card on the library's glass surface. Put <Tabs> inside with the list in a
  * <PlateHead>; each panel is a fit column (see fit-column / PagedList).
  */
-export function SidePanel({ className, ...props }: React.ComponentProps<"aside">) {
+export function SidePanel({ className, children, ...props }: React.ComponentProps<"aside">) {
   return (
     <Plate
       as="aside"
       data-plate="side"
+      data-glisse-refraction="off"
       className={cn(
-        "side-panel self-stretch [grid-area:side]",
+        "side-panel relative isolate self-stretch bg-transparent [grid-area:side]",
         "console:flex console:min-h-0 console:flex-col console:overflow-hidden console:[contain:size]",
         className,
       )}
       {...props}
-    />
+    >
+      <GlassLayer className="[--lg-radius:var(--radius-group)]" />
+      {children}
+    </Plate>
   );
 }
 

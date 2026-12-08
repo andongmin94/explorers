@@ -33,18 +33,18 @@ test("segmented control: a radio group, arrows check the next segment", async ({
   const group = page.getByRole("radiogroup").filter({ has: page.locator("[data-algorithm]") });
   await expect(group.getByRole("radio")).toHaveCount(2);
   await expect(group.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
-  await group.locator('[aria-checked="true"]').focus();
+  await group.locator('[role="radio"][aria-checked="true"]').focus();
   const first = await focused(page);
   await page.keyboard.press("ArrowRight");
   const second = await focused(page);
   expect(second).not.toBe(first);
-  await expect(group.locator(`[data-algorithm="${second}"]`)).toHaveAttribute(
+  await expect(group.locator(`[role="radio"][data-algorithm="${second}"]`)).toHaveAttribute(
     "aria-checked",
     "true",
   );
   await expect(page.locator("#algo-tag")).toContainText(second.toUpperCase());
   await page.keyboard.press("ArrowLeft");
-  await expect(group.locator(`[data-algorithm="${first}"]`)).toHaveAttribute(
+  await expect(group.locator(`[role="radio"][data-algorithm="${first}"]`)).toHaveAttribute(
     "aria-checked",
     "true",
   );
@@ -72,9 +72,10 @@ test("sheet: focus is trapped, Escape closes it and returns focus", async ({ pag
   await expect(sheet).toHaveAccessibleName(/다음 CPU/);
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press(i % 3 === 2 ? "Shift+Tab" : "Tab");
-    expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(
-      true,
-    );
+    // Base UI's focus guard hands focus back a frame later: poll for it.
+    await expect
+      .poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')))
+      .toBe(true);
   }
   // Playback keys are paused while it is open (opening it seeks to the question).
   const clock = page.locator("#clock");
@@ -147,7 +148,7 @@ test("playback shortcuts are ignored while typing or on a focused button", async
 test("protocol: Escape closes the lesson drawer before anything else", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto("/protocol/");
-  const key = page.locator('button[aria-controls="lessons"]');
+  const key = page.locator('button[aria-controls="lessons"]:not([inert])');
   await key.click();
   await expect(key).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
