@@ -124,7 +124,10 @@ export function ProtocolRecords({
       >
         <div
           ref={box}
-          className="pe-packet-box max-h-[420px] min-h-0 overflow-auto [scrollbar-width:thin] stacked:max-h-[300px] console:max-h-none"
+          className={cn(
+            "pe-packet-box flex max-h-[420px] min-h-0 flex-col overflow-auto px-3.5 pt-1 pb-3.5 [scrollbar-width:thin] phone:px-3 stacked:max-h-[300px]",
+            "console:m-[4px_10px_10px] console:max-h-none console:p-0",
+          )}
         >
           <Table className="pe-packet-table">
             <colgroup>
@@ -144,13 +147,6 @@ export function ProtocolRecords({
               </tr>
             </thead>
             <tbody>
-              {shown.length === 0 && (
-                <tr className="pe-fade-in">
-                  <Td colSpan={7} className="text-label-2">
-                    {translate("No packets on the wire yet.")}
-                  </Td>
-                </tr>
-              )}
               {shown.map(({ packet, index, status }) => {
                 const row = packet.row!;
                 const info = translate(row.info);
@@ -199,6 +195,11 @@ export function ProtocolRecords({
               })}
             </tbody>
           </Table>
+          {shown.length === 0 && (
+            <p className="pe-fade-in m-0 grid min-h-24 flex-auto place-items-center text-center text-body text-label-2">
+              {translate("No packets on the wire yet.")}
+            </p>
+          )}
         </div>
         {inspected !== null && (
           <PacketInspector

@@ -184,17 +184,21 @@ export function SidePanel({ className, children, ...props }: React.ComponentProp
 }
 
 /** The records group under the stage: tabs in the head, one record per panel. */
-export function Records({ className, ...props }: React.ComponentProps<"section">) {
+export function Records({ className, children, ...props }: React.ComponentProps<"section">) {
   return (
     <Plate
       data-plate="records"
+      data-glisse-refraction="off"
       className={cn(
-        "[grid-area:records]",
+        "relative isolate bg-transparent [grid-area:records]",
         "console:flex console:min-h-0 console:flex-col console:overflow-hidden console:[contain:size] console:scroll-mt-[var(--records-h)]",
         className,
       )}
       {...props}
-    />
+    >
+      <GlassLayer className="[--lg-radius:var(--radius-group)]" />
+      {children}
+    </Plate>
   );
 }
 
