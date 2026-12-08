@@ -183,22 +183,27 @@
 
 /* Shell panes (GlassLayer): a crisp hairline edge and a short shadow.
    The library's material depth (0 2px 5px + 0 8px 32px, no edge) suits a
-   popover, but on panes 12px apart it smears every edge into the gutter. */
-.explorer-glass .shell-glass {
-  --lq-material-depth:
-    inset 0 1px 0 var(--lq-rim-light), 0 0 0 1px var(--shell-edge), 0 1px 2px var(--shell-drop),
-    0 4px 12px -6px var(--shell-drop-far);
-  --shell-edge: rgb(0 0 0 / 7%);
+   popover, but on panes 12px apart it smears every edge into the gutter.
+   The panes clip their content (overflow: hidden), which would clip any
+   outer shadow on the layer too, so the edge is drawn inset on the layer
+   and the drop shadow sits on the pane itself. */
+.explorer-glass {
+  --shell-edge: rgb(0 0 0 / 11%);
   --shell-drop: rgb(0 0 0 / 5%);
-  --shell-drop-far: rgb(0 0 0 / 10%);
+  --shell-drop-far: rgb(0 0 0 / 9%);
 }
-:root[data-theme="dark"] .explorer-glass .shell-glass {
-  --lq-material-depth:
-    inset 0 1px 0 var(--lq-rim-light), inset 0 0 0 1px rgb(255 255 255 / 5%),
-    0 0 0 1px var(--shell-edge), 0 1px 2px var(--shell-drop), 0 4px 12px -6px var(--shell-drop-far);
-  --shell-edge: rgb(0 0 0 / 55%);
-  --shell-drop: rgb(0 0 0 / 30%);
-  --shell-drop-far: rgb(0 0 0 / 40%);
+:root[data-theme="dark"] .explorer-glass {
+  --shell-edge: rgb(255 255 255 / 9%);
+  --shell-drop: rgb(0 0 0 / 35%);
+  --shell-drop-far: rgb(0 0 0 / 45%);
+}
+.explorer-glass .shell-glass {
+  --lq-material-depth: inset 0 1px 0 var(--lq-rim-light), inset 0 0 0 1px var(--shell-edge);
+}
+.explorer-glass :has(> .shell-glass) {
+  box-shadow:
+    0 1px 2px var(--shell-drop),
+    0 4px 12px -6px var(--shell-drop-far);
 }
 
 /* Library internals our layouts need (unlayered, like the library's CSS).
