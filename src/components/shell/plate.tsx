@@ -58,7 +58,7 @@ export function GlassLayer({ className }: { className?: string }) {
       aria-hidden="true"
       data-glisse-refraction="off"
       // absolute! : Glisse's unlayered .lg-glass sets position: relative.
-      className={cn("pointer-events-none absolute! inset-0 -z-10", className)}
+      className={cn("shell-glass pointer-events-none absolute! inset-0 -z-10", className)}
     />
   );
 }
