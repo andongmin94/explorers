@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Led, listButtonRow, List, Note } from "@/components/ui/content.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs.tsx";
-import { Index, Label, Muted, Text, Title, VisuallyHidden } from "@/components/ui/typography.tsx";
+import { Index, Label, Muted, Text, Title } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import {
   LABELS,
@@ -180,8 +180,7 @@ export function CpuSide({
       <Tabs value={tab} onValueChange={(value) => onTab(value as SideTab)}>
         <PlateHead className="pe-3.5">
           <Label id="side-label">
-            <Index>B</Index>
-            <VisuallyHidden>학습 패널</VisuallyHidden>
+            <Index>B</Index> 학습
           </Label>
           <TabsList aria-labelledby="side-label">
             <TabsTab value="now" data-tab="now">

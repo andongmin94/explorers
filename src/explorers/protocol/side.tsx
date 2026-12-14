@@ -48,7 +48,7 @@ const nodeName = (lesson: Lesson, nodeId: string) =>
 
 function Facts({ facts }: { facts: [string, string][] }) {
   return (
-    <dl className="m-0 grid">
+    <dl data-flow="" className="m-0 grid">
       {facts.map(([label, value]) => (
         <div
           key={label}
@@ -218,7 +218,7 @@ function lessonItems(
       node: (
         <div>
           <Label>{LABELS.recapPoints}</Label>
-          <ul className="m-0 grid list-none p-0">
+          <ul data-flow="" className="m-0 grid list-none p-0">
             {r.points.map((point) => (
               <li
                 key={point}

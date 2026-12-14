@@ -399,7 +399,7 @@ function Stages({ snap, step }: { snap: PlaybackSnapshot; step: Step }) {
   return (
     <div className="grid gap-1.5">
       <Label>한 요청의 네 단계</Label>
-      <List as="ol" id="stages" className="[&>li]:min-h-9 [&>li]:px-2 [&>li]:py-1.5">
+      <List as="ol" id="stages" data-flow="" className="[&>li]:min-h-9 [&>li]:px-2 [&>li]:py-1.5">
         {STAGES.map((s, i) => (
           <li
             key={s.kind}

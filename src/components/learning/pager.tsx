@@ -23,7 +23,14 @@ import {
 
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/cn.ts";
-import { layoutPages, sentences, usePagerState, type PagerStore } from "@/lib/fit.ts";
+import {
+  layoutPages,
+  pageItem,
+  sentences,
+  showPage,
+  usePagerState,
+  type PagerStore,
+} from "@/lib/fit.ts";
 
 export { usePager } from "@/lib/fit.ts";
 
@@ -95,10 +102,14 @@ export function PagedList({
       const pages = layoutPages(list);
       pager.keys.clear();
       pages.forEach((group, i) =>
-        group.forEach((el) => el.dataset.key && pager.keys.set(el.dataset.key, i)),
+        group.forEach((el) => {
+          // A row of a split block stands for the block (on its first page).
+          const key = pageItem(list, el)?.dataset.key;
+          if (key && !pager.keys.has(key)) pager.keys.set(key, i);
+        }),
       );
       const current = Math.max(0, Math.min(want, pages.length - 1));
-      pages.forEach((group, i) => group.forEach((el) => (el.hidden = i !== current)));
+      showPage(list, pages, current);
       pager.set(current, pages.length);
       lastReset.current = resetKey;
     };

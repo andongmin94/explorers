@@ -206,6 +206,56 @@
     0 4px 12px -6px var(--shell-drop-far);
 }
 
+/* Slider thumb: the library's lens is 61% see-through with no edge, so at
+   rest it shows the accent fill magnified under it and loses its outline on
+   a white pane. At rest it is a near-solid knob with a hairline; while
+   dragged it turns back into the clear lens. */
+.explorer-glass .lq-slider-lens.lg-glass {
+  --lg-glass: color-mix(in srgb, var(--lg-surface) 94%, transparent);
+  box-shadow:
+    inset 0 1px 1px var(--lq-rim-light),
+    0 0 0 0.5px rgb(0 0 0 / 14%),
+    0 1px 2px rgb(0 0 0 / 10%),
+    0 3px 8px -2px rgb(0 0 0 / 14%);
+}
+:root[data-theme="dark"] .explorer-glass .lq-slider-lens.lg-glass {
+  --lg-glass: color-mix(in srgb, #636366 94%, transparent);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 25%),
+    inset 0 0 0 0.5px rgb(255 255 255 / 12%),
+    0 0 0 0.5px rgb(0 0 0 / 60%),
+    0 2px 6px rgb(0 0 0 / 45%);
+}
+.explorer-glass .lq-slider-thumb:active .lq-slider-lens.lg-glass,
+.explorer-glass
+  [data-slot="slider"][data-dragging]
+  .lq-slider-thumb:focus-within
+  .lq-slider-lens.lg-glass {
+  --lg-glass: color-mix(in srgb, var(--lg-surface) 27%, transparent);
+}
+
+/* Section names (A 통신 장면, B 학습, C 패킷 흐름): the first label of a plate
+   head reads as the group's name, in primary text, with its letter in a small
+   key so the three groups are told apart at a glance. */
+[data-slot="plate-head"] > [data-slot="label"]:first-child {
+  gap: 7px;
+  color: var(--label);
+  font-size: 13px;
+  line-height: 18px;
+}
+[data-slot="plate-head"] > [data-slot="label"]:first-child > [data-slot="index"]:first-child {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 4px;
+  border-radius: 5px;
+  background: var(--fill-2);
+  color: var(--label-2);
+  font-size: 11px;
+  line-height: 1;
+}
+
 /* Library internals our layouts need (unlayered, like the library's CSS).
    Glisse and the library style a glass key with unlayered rules, which
    outrank every Tailwind utility. For layout, hand the say back to the

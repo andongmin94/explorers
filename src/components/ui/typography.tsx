@@ -33,6 +33,7 @@ export function Label({
 export function Index({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
+      data-slot="index"
       className={cn("font-sans font-semibold text-label-2 tabular-nums", className)}
       {...props}
     />

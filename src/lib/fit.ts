@@ -63,17 +63,23 @@ export function usePagerState(store: PagerStore) {
  * page of its own). Items are measured with their border box plus the list's
  * row-gap; margins between items are not counted, so space paged blocks with
  * `gap`, never `margin-top`.
+ *
+ * A block holding a `[data-flow]` element (a list of rows: facts, steps,
+ * points) does not jump whole to the next page when it does not fit: its rows
+ * fill the rest of the page and the others carry on over. Whatever stands
+ * before the rows (a label) stays with the first row. Such a page then holds
+ * rows, not the block; `showPage` shows the block wherever one of its rows is.
  */
 export function layoutPages(list: HTMLElement): HTMLElement[][] {
   const items = [...list.children] as HTMLElement[];
   for (const el of items) el.hidden = false;
+  for (const row of flowRowsIn(list)) row.hidden = false;
   const box = list.clientHeight;
   if (!box) return [items];
   const pages: HTMLElement[][] = [[]];
   let used = 0;
   const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-  for (const el of items) {
-    const h = el.getBoundingClientRect().height;
+  const place = (el: HTMLElement, h: number) => {
     const cur = pages.at(-1)!;
     const need = (cur.length ? gap : 0) + h;
     if (cur.length && used + need > box + 0.5) {
@@ -83,8 +89,61 @@ export function layoutPages(list: HTMLElement): HTMLElement[][] {
       cur.push(el);
       used += need;
     }
+  };
+  for (const el of items) {
+    const rect = el.getBoundingClientRect();
+    const cur = pages.at(-1)!;
+    const fits = used + (cur.length ? gap : 0) + rect.height <= box + 0.5;
+    const rows = fits ? [] : flowRows(el);
+    if (rows.length < 2) {
+      place(el, rect.height);
+      continue;
+    }
+    // Rows: the first carries what stands above it, the last what is below it.
+    const tops = rows.map((row) => row.getBoundingClientRect());
+    rows.forEach((row, i) => {
+      const top = i ? tops[i].top : rect.top;
+      const bottom = i === rows.length - 1 ? rect.bottom : tops[i + 1].top;
+      const page = pages.at(-1)!;
+      // A row that starts a new page sits right under the page top (no head).
+      if (i && page.length && used + (bottom - tops[i].top) > box + 0.5) {
+        pages.push([row]);
+        used = bottom - tops[i].top;
+        return;
+      }
+      if (i) {
+        page.push(row);
+        used += bottom - top;
+      } else place(row, bottom - top);
+    });
   }
   return pages;
+}
+
+/** Show one page of `layoutPages`: its items, and the blocks its rows belong to. */
+export function showPage(list: HTMLElement, pages: HTMLElement[][], current: number) {
+  pages.forEach((group, i) => group.forEach((el) => (el.hidden = i !== current)));
+  for (const el of [...list.children] as HTMLElement[]) {
+    const rows = flowRows(el);
+    if (rows.length && !pages.some((group) => group.includes(el)))
+      el.hidden = rows.every((row) => row.hidden);
+  }
+}
+
+/** The page item (a direct child of the list) an element belongs to. */
+export function pageItem(list: HTMLElement, el: HTMLElement) {
+  let item: HTMLElement | null = el;
+  while (item && item.parentElement !== list) item = item.parentElement;
+  return item;
+}
+
+function flowRows(el: HTMLElement): HTMLElement[] {
+  const flow = el.matches("[data-flow]") ? el : el.querySelector<HTMLElement>("[data-flow]");
+  return flow ? ([...flow.children] as HTMLElement[]) : [];
+}
+
+function flowRowsIn(list: HTMLElement): HTMLElement[] {
+  return [...list.querySelectorAll<HTMLElement>("[data-flow] > *")];
 }
 
 /** Sentences of a paragraph, for splitting a tall text block into pages. */

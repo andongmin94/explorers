@@ -15,6 +15,7 @@ export function Plate({
 export function PlateHead({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
+      data-slot="plate-head"
       className={cn(
         "flex min-h-11 items-center gap-2.5 px-3.5 pt-2.5 pb-1",
         "[&>[data-slot=label]:first-child]:min-w-0 [&>[data-slot=label]:first-child]:flex-auto",
