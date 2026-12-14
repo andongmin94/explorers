@@ -1,6 +1,7 @@
 // The window toolbar: the shared switcher and theme toggle, the "프로토콜"
-// drawer key, the lesson being learned, the OSI layer as a row of LEDs and
-// learning progress (a percentage and one status dot per protocol). Built
+// drawer key, the lesson being learned, the OSI layer (name and a 7-cell
+// meter) and learning progress (a percentage and a bar; the rail shows each
+// protocol's own status). Built
 // from the shared parts because the shared <Toolbar> has no slot for the two
 // contexts that sit beside the lesson title (vanilla .hw-context).
 import { MenuIcon } from "lucide-react";
@@ -8,13 +9,11 @@ import { MenuIcon } from "lucide-react";
 import { useRail, useRailButton } from "@/components/shell/page.tsx";
 import { ExplorerSwitcher, ThemeToggle } from "@/components/shell/toolbar.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Readout } from "@/components/ui/content.tsx";
 import { Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { translate } from "./i18n.ts";
 import { lessonsById, protocolCatalog } from "./lessons/index.ts";
 import { getLessonCompletion, getLessonStatus } from "./progress.ts";
-import { StatusDot } from "./rail.tsx";
 import type { Lesson } from "./types.ts";
 
 const OSI_LAYER_NAMES = [
@@ -110,72 +109,62 @@ export function ProtocolToolbar({
           {lesson.name} · {translate(lesson.title)}
         </strong>
       </Context>
-      <Context
-        label={
-          <>
-            {translate("OSI LAYER")}{" "}
-            <span className="text-label">
-              L{lesson.layer} {layerName}
-            </span>
-          </>
-        }
-      >
-        <div
-          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of status dots, read as one image
-          role="img"
-          aria-label={translate("Layer {n}: {name}", { n: lesson.layer, name: layerName })}
-          className="flex h-[18px] items-center gap-1"
-        >
-          {OSI_LAYER_NAMES.map((name, index) => {
-            const here = index + 1 === lesson.layer;
-            return (
+      <Context label={translate("OSI LAYER")} className="ps-4">
+        <span className="flex h-[18px] items-center gap-2">
+          <strong className="text-control leading-[18px] font-semibold whitespace-nowrap">
+            L{lesson.layer} {layerName}
+          </strong>
+          {/* Seven cells, layer 1 to 7: where this lesson sits in the stack. */}
+          <span
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of cells, read as one image
+            role="img"
+            aria-label={translate("Layer {n}: {name}", { n: lesson.layer, name: layerName })}
+            className="flex items-center gap-[2px] drawer:hidden"
+          >
+            {OSI_LAYER_NAMES.map((name, index) => (
               <span
                 key={name}
                 title={translate("Layer {n}: {name}", { n: index + 1, name: translate(name) })}
                 className={cn(
-                  "inline-flex items-center gap-[3px] px-[3px] py-0.5 text-caption font-medium text-label-2 tabular-nums",
-                  here && "font-semibold text-label",
+                  "h-1.5 w-2 rounded-[2px] bg-fill-1",
+                  index + 1 === lesson.layer && "bg-accent",
                 )}
-              >
-                <span
-                  className={cn("inline-block size-2 rounded-full bg-label-4", here && "bg-accent")}
-                />
-                <span className="drawer:hidden">{index + 1}</span>
-              </span>
-            );
-          })}
-        </div>
-      </Context>
-      <Context
-        label={
-          <>
-            {translate("LEARNING PROGRESS")}{" "}
-            <span className="min-[1440px]:inline hidden">
-              {done}/{protocolCatalog.length} 완료 · {active} 진행 중
-            </span>
-          </>
-        }
-      >
-        <div className="flex items-center gap-2.5">
-          <Readout className="min-h-6 gap-px px-2.5 py-[3px] text-control leading-[18px]">
-            {percent}
-            <small>%</small>
-          </Readout>
-          <span
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a grid of status dots, read as one image
-            role="img"
-            aria-label={translate("{pct}% complete", { pct: percent })}
-            className="grid grid-cols-[repeat(7,8px)] gap-x-1 gap-y-[3px]"
-          >
-            {progress.map((item) => (
-              <StatusDot
-                key={item.id}
-                status={item.status}
-                title={`${item.name}: ${Math.round(item.value * 100)}%`}
               />
             ))}
           </span>
-        </div>
+        </span>
+      </Context>
+      <Context
+        className="ps-4"
+        label={
+          <span>
+            {`${translate("LEARNING PROGRESS")} · ${done}/${protocolCatalog.length} 완료`}
+            {active > 0 && (
+              <span className="hidden min-[1440px]:inline">{` · ${active} 진행 중`}</span>
+            )}
+          </span>
+        }
+      >
+        <span className="flex h-[18px] items-center gap-2">
+          <strong className="min-w-[4ch] text-control leading-[18px] font-semibold tabular-nums">
+            {percent}%
+          </strong>
+          <span
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled bar; a native <progress> cannot take the glass tokens
+            role="progressbar"
+            aria-label={translate("LEARNING PROGRESS")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-valuetext={translate("{pct}% complete", { pct: percent })}
+            className="h-1.5 w-[72px] overflow-hidden rounded-full bg-fill-1"
+          >
+            <span
+              className="block h-full rounded-full bg-accent transition-[width] duration-300"
+              style={{ width: `${percent}%` }}
+            />
+          </span>
+        </span>
       </Context>
       <div className="ms-auto flex flex-none items-center gap-2 phone:gap-1.5">
         <ThemeToggle explorer="protocol" />
