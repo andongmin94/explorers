@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Keyboard and focus of the UI SDK parts (tabs, segmented control, toolbar,
-// sheet, switcher menu) and of the playback shortcuts built on its shortcuts.
-test.skip(({ isMobile }) => isMobile, "desktop layout");
+// Keyboard and focus of the Liquid Glass parts (tabs, segmented control,
+// toolbar, sheet, switcher menu) and of the playback shortcuts (lib/shortcuts).
+// Desktop only: the phone project runs only the @phone tests.
 
 const focused = (page: Page) =>
   page.evaluate(() => {

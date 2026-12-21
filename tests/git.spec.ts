@@ -16,7 +16,7 @@ for (const path of [
   "/git/?lesson=conflict",
   "/git/?lesson=rebase",
 ]) {
-  test(`${path} loads without errors and fits the window`, async ({ page }) => {
+  test(`${path} loads without errors and fits the window`, { tag: "@phone" }, async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(path);
     await expect(page.locator("#lesson-title")).toHaveText(/\?$/);

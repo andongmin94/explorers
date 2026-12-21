@@ -14,15 +14,19 @@ function watchErrors(page: Page) {
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 for (const path of ["/cpu/", "/cpu/?lesson=sjf", "/cpu/?lesson=srtf", "/cpu/?lesson=custom"]) {
-  test(`${path} runs to the end with misconceptions in 정리`, async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(path);
-    const event = page.locator('[data-action="event"]');
-    while (await event.isEnabled()) await event.click();
-    await expect(page.locator("[data-conclusion]")).toBeVisible();
-    await expect(page.locator("#now-pages")).toContainText("핵심 정리");
-    expect(errors).toEqual([]);
-  });
+  test(
+    `${path} runs to the end with misconceptions in 정리`,
+    { tag: "@phone" },
+    async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.goto(path);
+      const event = page.locator('[data-action="event"]');
+      while (await event.isEnabled()) await event.click();
+      await expect(page.locator("[data-conclusion]")).toBeVisible();
+      await expect(page.locator("#now-pages")).toContainText("핵심 정리");
+      expect(errors).toEqual([]);
+    },
+  );
 }
 
 test("a misconception shows at its 핵심 장면", async ({ page }) => {

@@ -11,10 +11,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 
 import { GlassTheme } from "@/components/liquid-glass/glass-theme.tsx";
 import { cn } from "@/lib/cn.ts";
+import { useShortcut } from "@/lib/shortcuts.ts";
 import { useThemeValue } from "@/lib/theme.ts";
 import { watchUnderstudies } from "@/lib/understudy.ts";
 import { useMediaQuery } from "@/lib/use-media-query.ts";

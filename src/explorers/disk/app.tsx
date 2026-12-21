@@ -95,6 +95,7 @@ export function App() {
   // Deep links that play or open something, once.
   useEffect(() => {
     if (query.get("play") === "next") playback.next();
+    // oxlint-disable-next-line react/set-state-in-effect -- a deep link opens its sheet once, on load
     if (query.get("dialog") === "compare") openComparison();
     if (query.get("dialog") === "predict") openPrediction();
     if (query.get("dialog") === "input" && lesson.custom) openInput();

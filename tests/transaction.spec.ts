@@ -33,7 +33,7 @@ for (const path of [
   "/transaction/?lesson=repeatable-read",
   "/transaction/?lesson=write-skew",
 ]) {
-  test(`${path} plays to the end without errors`, async ({ page }) => {
+  test(`${path} plays to the end without errors`, { tag: "@phone" }, async ({ page }) => {
     // A whole lesson at full speed; a busy machine needs longer than the default.
     test.setTimeout(90_000);
     const errors = watchErrors(page);

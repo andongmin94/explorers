@@ -1,16 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = [
-  "/protocol/",
-  "/cpu/",
-  "/cpu/?lesson=sjf",
-  "/cpu/?lesson=srtf",
-  "/memory/",
-  "/transaction/",
-  "/transaction/deadlock.html",
-  "/disk/",
-  "/git/",
-];
+// Every other page loads (and plays through) in its explorer's own spec.
+const PAGES = ["/protocol/"];
 
 /** Collect page errors and console errors while the test runs. */
 function watchErrors(page: Page) {
@@ -23,7 +14,7 @@ function watchErrors(page: Page) {
 }
 
 for (const path of PAGES) {
-  test(`${path} loads without errors`, async ({ page }) => {
+  test(`${path} loads without errors`, { tag: "@phone" }, async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
@@ -33,33 +24,35 @@ for (const path of PAGES) {
   });
 }
 
-test("protocol: the start screen shows the lesson's network at rest, and reset returns to it", async ({
-  page,
-}) => {
-  await page.goto("/protocol/");
-  const shown = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll<SVGGElement>("svg.network .node")]
-        .filter((node) => getComputedStyle(node).opacity === "1")
-        .map((node) => node.dataset.node)
-        .sort(),
-    );
-  const cables = () =>
-    page.evaluate(
-      () =>
-        [...document.querySelectorAll<SVGGElement>("svg.network .link")].filter(
-          (link) => link.style.visibility !== "hidden",
-        ).length,
-    );
-  const lesson = ["client", "dns", "internet", "router", "web"];
-  await expect.poll(shown).toEqual(lesson);
-  await expect.poll(cables).toBeGreaterThanOrEqual(4);
-  await page.locator('[data-action="toggle"]').click();
-  await page.waitForTimeout(600);
-  await page.locator('[data-action="reset"]').click();
-  await expect.poll(shown, { timeout: 5_000 }).toEqual(lesson);
-  await expect.poll(cables).toBeGreaterThanOrEqual(4);
-});
+test(
+  "protocol: the start screen shows the lesson's network at rest, and reset returns to it",
+  { tag: "@phone" },
+  async ({ page }) => {
+    await page.goto("/protocol/");
+    const shown = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<SVGGElement>("svg.network .node")]
+          .filter((node) => getComputedStyle(node).opacity === "1")
+          .map((node) => node.dataset.node)
+          .sort(),
+      );
+    const cables = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll<SVGGElement>("svg.network .link")].filter(
+            (link) => link.style.visibility !== "hidden",
+          ).length,
+      );
+    const lesson = ["client", "dns", "internet", "router", "web"];
+    await expect.poll(shown).toEqual(lesson);
+    await expect.poll(cables).toBeGreaterThanOrEqual(4);
+    await page.locator('[data-action="toggle"]').click();
+    await page.waitForTimeout(600);
+    await page.locator('[data-action="reset"]').click();
+    await expect.poll(shown, { timeout: 5_000 }).toEqual(lesson);
+    await expect.poll(cables).toBeGreaterThanOrEqual(4);
+  },
+);
 
 test.describe("CPU lesson", () => {
   test("steps, plays a move and pauses at a guided stop", async ({ page }) => {

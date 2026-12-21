@@ -21,7 +21,7 @@ function watchErrors(page: Page) {
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 for (const path of LESSONS) {
-  test(`${path} steps to the end without errors`, async ({ page }) => {
+  test(`${path} steps to the end without errors`, { tag: "@phone" }, async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(path);
     await expect(page.locator("#lcd-step")).toContainText("0");

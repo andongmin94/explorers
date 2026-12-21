@@ -38,11 +38,10 @@ export default defineConfig({
         "transaction-deadlock": page("./transaction/deadlock.html"),
       },
       output: {
-        // React and UI SDK in shared chunks, cached across the explorer pages.
+        // React in a shared chunk, cached across the explorer pages.
         codeSplitting: {
           groups: [
             { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
-            { name: "ui-sdk", test: /[\\/]node_modules[\\/]@ui-sdk[\\/]/ },
           ],
         },
       },

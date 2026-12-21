@@ -2,7 +2,7 @@
 
 프로토콜, CPU 스케줄링, 메모리, 트랜잭션, 디스크 스케줄링, Git 탐색기를 하나의 Vite 프로젝트로 묶었습니다. 화면 왼쪽 위의 탐색기 이름을 눌러 주제를 바꿀 수 있습니다.
 
-바로 보기: <https://explorers.andongmin.com/>. 여섯 탐색기 모두 React 19 + TypeScript + Tailwind CSS v4 + UI SDK(`@ui-sdk/react`) 페이지입니다. 탐색기를 추가하거나 고치는 방법은 [docs/REACT-PORT.md](docs/REACT-PORT.md)에 있습니다.
+바로 보기: <https://explorers.andongmin.com/>. 여섯 탐색기 모두 React 19 + TypeScript + Tailwind CSS v4 + Liquid Glass UI 페이지입니다. 탐색기를 추가하거나 고치는 방법은 [docs/REACT-PORT.md](docs/REACT-PORT.md)에 있습니다.
 
 | 탐색기 | 주소 | 폴더 |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 
 ## 실행
 
-Node.js 24 이상이 필요합니다.
+Node.js 26 이상이 필요합니다.
 
 ```sh
 npm install

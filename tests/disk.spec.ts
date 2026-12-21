@@ -11,7 +11,7 @@ function watchErrors(page: Page) {
 }
 
 for (const path of ["/disk/", "/disk/?lesson=scan-look", "/disk/?lesson=cscan"]) {
-  test(`${path} loads without errors`, async ({ page }) => {
+  test(`${path} loads without errors`, { tag: "@phone" }, async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
