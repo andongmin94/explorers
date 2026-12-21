@@ -44,10 +44,23 @@ function translate(text: unknown, values?: Values): unknown {
   return interpolateTranslation(translated, values);
 }
 
+/** A lesson's own strings join the dictionary when its chunk loads (lessons/load.ts). */
+function addStrings(strings: Record<string, string>) {
+  for (const [key, value] of Object.entries(strings)) korean.strings[key] ??= value;
+}
+
 // Korean and technical packet values both use left-to-right presentation.
 const isRtl = () => false;
 const isolateLtrText = (text: string) => text;
 const needsLtrDirection = () => false;
 const localizedUpperCase = (text: string) => text.toLocaleUpperCase("ko");
 
-export { escapeHtml, isRtl, isolateLtrText, localizedUpperCase, needsLtrDirection, translate };
+export {
+  addStrings,
+  escapeHtml,
+  isRtl,
+  isolateLtrText,
+  localizedUpperCase,
+  needsLtrDirection,
+  translate,
+};

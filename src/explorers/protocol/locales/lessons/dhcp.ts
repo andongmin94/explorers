@@ -1,0 +1,66 @@
+// Korean for strings only the dhcp lesson uses (see locales/ko.ts).
+const strings: Record<string, string> = {
+  "86,400 s (24 h)": "86,400초(24시간)",
+  "Getting an Address": "주소 받기",
+  "From the laptop": "노트북에서",
+  "From the DHCP server": "DHCP 서버에서",
+  "Dynamic Host Configuration Protocol": "동적 호스트 구성 프로토콜",
+  "DHCP hands a device everything it needs to use a network: an IP address, the subnet mask, the router to send traffic through and the DNS servers to ask. Addresses are leased for a set time and renewed while the device stays on the network.":
+    "DHCP는 장치가 네트워크를 쓰는 데 필요한 모든 것을 건네줍니다. IP 주소, 서브넷 마스크, 트래픽을 내보낼 라우터, 물어볼 DNS 서버입니다. 주소는 정해진 기간 동안 임대되며, 장치가 네트워크에 머무는 동안 갱신됩니다.",
+  "UDP 67 (server), 68 (client)": "UDP 67(서버), 68(클라이언트)",
+  "Hands out": "나눠 주는 것",
+  "IP, mask, gateway, DNS": "IP, 마스크, 게이트웨이, DNS",
+  "Renewed at half its time": "기간의 절반에 갱신",
+  "On the network": "네트워크에 연결됨",
+  "Leased, and kept up to date": "임대받고 최신 상태로 유지",
+  "Four messages took the laptop from no address to a working configuration, and halfway through the 24-hour lease it renewed it with a direct request to the router. Press REPLAY to watch it again.":
+    "메시지 네 개로 노트북은 주소가 없는 상태에서 쓸 수 있는 설정을 갖춘 상태가 되었고, 24시간 임대의 절반이 지났을 때 라우터에 직접 요청해 임대를 갱신했습니다. 다시 보려면 ‘다시 보기’를 누르세요.",
+  "4 to join, 2 per renewal": "참여에 4개, 갱신마다 2개",
+  "No Address Yet": "아직 주소 없음",
+  "Router (DHCP server)": "라우터 (DHCP 서버)",
+  "Unassigned (0.0.0.0)": "미할당 (0.0.0.0)",
+  "The laptop joins the network": "노트북이 네트워크에 참여",
+  "The laptop has just connected. It has a MAC address built in, but no IP address, no gateway and no DNS server, so it can’t talk to anything beyond its own network yet. It asks for them with DHCP.":
+    "노트북이 방금 연결되었습니다. MAC 주소는 내장되어 있지만 IP 주소도, 게이트웨이도, DNS 서버도 없어서 아직 자기 네트워크 밖의 어떤 것과도 통신할 수 없습니다. 노트북은 DHCP로 이것들을 요청합니다.",
+  "None (uses 0.0.0.0)": "없음(0.0.0.0 사용)",
+  Needs: "필요한 것",
+  "Shout to the whole network": "네트워크 전체에 외치기",
+  "Without an address of its own, the laptop sends from 0.0.0.0 to the broadcast address 255.255.255.255, so every device on the local network receives it. Only DHCP servers answer. Its broadcast flag is left at 0.":
+    "자기 주소가 없으므로 노트북은 0.0.0.0에서 브로드캐스트 주소 255.255.255.255로 보냅니다. 그래서 로컬 네트워크의 모든 장치가 받지만, 답하는 것은 DHCP 서버뿐입니다. 브로드캐스트 플래그는 0으로 둡니다.",
+  "0.0.0.0, UDP port 68": "0.0.0.0, UDP 포트 68",
+  "255.255.255.255, port 67": "255.255.255.255, 포트 67",
+  Carries: "담은 것",
+  "MAC, transaction ID": "MAC, 트랜잭션 ID",
+  "any DHCP server out there?": "DHCP 서버 있나요?",
+  "The router proposes an address": "라우터가 주소를 제안",
+  "The router’s DHCP server picks a free address and offers it with the rest of the settings. The laptop can’t use an IP address yet, so the offer goes straight to its MAC address (some clients ask for a broadcast instead).":
+    "라우터의 DHCP 서버는 비어 있는 주소를 골라 나머지 설정과 함께 제안합니다. 노트북은 아직 IP 주소를 쓸 수 없으므로 제안은 노트북의 MAC 주소로 바로 갑니다(대신 브로드캐스트를 요청하는 클라이언트도 있습니다).",
+  Offered: "제안된 것",
+  "Gateway, DNS": "게이트웨이, DNS",
+  "offer: 192.168.1.10/24": "제안: 192.168.1.10/24",
+  "gateway, DNS, lease 24 h": "게이트웨이, DNS, 임대 24시간",
+  "Accept, out loud": "브로드캐스트로 수락",
+  "The laptop asks for the offered address, naming the server it chose. It still broadcasts, so any other DHCP server that made an offer learns it wasn’t picked and can release its address.":
+    "노트북은 제안받은 주소를 요청하면서 자신이 고른 서버를 지목합니다. 여전히 브로드캐스트로 보내므로, 제안했던 다른 DHCP 서버는 선택되지 않았음을 알고 그 주소를 풀어 줄 수 있습니다.",
+  "Chosen server": "고른 서버",
+  "I’ll take 192.168.1.10": "192.168.1.10을 받겠습니다",
+  "from server 192.168.1.1": "서버 192.168.1.1에서",
+  Acknowledge: "승인",
+  "The address is the laptop’s": "주소는 노트북의 것",
+  "The server confirms, and the laptop configures its address, mask, gateway and DNS server. Many systems first check with ARP that no other device is already using the address.":
+    "서버가 확인해 주면 노트북은 주소, 마스크, 게이트웨이, DNS 서버를 설정합니다. 많은 시스템은 먼저 ARP로 다른 장치가 이미 그 주소를 쓰고 있지 않은지 확인합니다.",
+  "192.168.1.10 is yours": "192.168.1.10은 노트북의 것",
+  "for 24 hours": "24시간 동안",
+  "Halfway through the lease": "임대 기간의 절반에",
+  "Twelve hours later, half the lease has passed. The laptop now has an address, so it asks the router directly to extend the lease, and the router resets it to 24 hours. If the router didn’t answer, it would broadcast at 87.5%.":
+    "12시간 뒤, 임대 기간의 절반이 지났습니다. 노트북은 이제 주소가 있으므로 라우터에 직접 임대 연장을 요청하고, 라우터는 임대를 24시간으로 되돌립니다. 라우터가 답하지 않으면 87.5% 시점에 브로드캐스트합니다.",
+  "50% of lease (T1 = 12 h)": "임대의 50%(T1 = 12시간)",
+  "The router (unicast)": "라우터(유니캐스트)",
+  "If unanswered": "답이 없으면",
+  "Broadcast at 87.5% (T2)": "87.5%에 브로드캐스트(T2)",
+  "renew 192.168.1.10": "192.168.1.10 갱신",
+  "sent straight to 192.168.1.1": "192.168.1.1로 바로 보냄",
+  "lease renewed": "임대 갱신됨",
+  "another 24 hours": "24시간 더",
+};
+export default strings;

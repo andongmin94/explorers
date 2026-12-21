@@ -15,7 +15,7 @@ import { Label, VisuallyHidden } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import type { LessonStatus } from "@/lib/lesson-kit.ts";
 import { translate } from "./i18n.ts";
-import { lessonsById, protocolCatalog, type ProtocolEntry } from "./lessons/index.ts";
+import { protocolCatalog, type ProtocolEntry } from "./lessons/catalog.ts";
 import { getLessonCompletion, getLessonStatus } from "./progress.ts";
 
 const FILTERS: [ProtocolEntry["group"] | "all", string][] = [
@@ -178,7 +178,7 @@ export function ProtocolRail({
           )}
         >
           {protocolCatalog.map((protocol, index) => {
-            const lesson = lessonsById[protocol.id];
+            const lesson = protocol;
             const status = getLessonStatus(lesson);
             const here = protocol.id === current;
             const hidden = shownFilter !== "all" && protocol.group !== shownFilter;

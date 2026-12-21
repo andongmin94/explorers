@@ -63,7 +63,9 @@ function recordLessonProgress(lesson: Lesson, playback: PlaybackState) {
   }
   return changed;
 }
-function getLessonCompletion(lesson: Lesson) {
+/** What progress needs of a lesson: a catalog entry or the lesson itself. */
+type LessonRef = { id: string; steps: { length: number } };
+function getLessonCompletion(lesson: LessonRef) {
   const progress = lessonProgress[lesson.id];
   if (!progress) {
     return 0;
@@ -73,7 +75,7 @@ function getLessonCompletion(lesson: Lesson) {
   }
   return Math.min(progress.seen.length, lesson.steps.length - 1) / lesson.steps.length;
 }
-function getLessonStatus(lesson: Lesson): LessonStatus {
+function getLessonStatus(lesson: LessonRef): LessonStatus {
   const progress = lessonProgress[lesson.id];
   if (progress?.done) {
     return "done";

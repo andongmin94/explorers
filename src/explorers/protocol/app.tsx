@@ -19,7 +19,7 @@ import { ProtocolRecords } from "./records.tsx";
 import { ProtocolScenes } from "./scenes.tsx";
 import { ProtocolSide, type SideTab } from "./side.tsx";
 import { ProtocolToolbar } from "./toolbar.tsx";
-import type { ViewMode } from "./types.ts";
+import type { Lesson, ViewMode } from "./types.ts";
 
 const VIEWS: [ViewMode, string][] = [
   ["network", "NETWORK"],
@@ -42,8 +42,8 @@ function stageStatus({ playback, lesson, pending }: Snapshot) {
         : `${playback.playing ? "재생 중" : "일시정지"} · 패킷 ${sent}/${total}`;
 }
 
-export function App() {
-  const [controller] = useState(() => new ProtocolController());
+export function App({ lesson: first }: { lesson: Lesson }) {
+  const [controller] = useState(() => new ProtocolController(first));
   const snap = useController(controller);
   const version = useSyncExternalStore(subscribeProgress, progressVersion, progressVersion);
   const [sideTab, setSideTab] = useState<SideTab>("lesson");

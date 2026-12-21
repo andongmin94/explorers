@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { translate } from "./i18n.ts";
-import { lessonsById, protocolCatalog } from "./lessons/index.ts";
+import { protocolCatalog } from "./lessons/catalog.ts";
 import { getLessonCompletion, getLessonStatus } from "./progress.ts";
 import type { Lesson } from "./types.ts";
 
@@ -77,7 +77,7 @@ export function ProtocolToolbar({
 }) {
   const layerName = translate(OSI_LAYER_NAMES[lesson.layer - 1]);
   const progress = protocolCatalog.map((protocol) => {
-    const entry = lessonsById[protocol.id];
+    const entry = protocol;
     return {
       id: protocol.id,
       name: protocol.name,

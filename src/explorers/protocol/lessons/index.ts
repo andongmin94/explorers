@@ -1,4 +1,19 @@
 // Reconstructed from the distributed Protocol Explorer JavaScript.
+import { addStrings } from "../i18n.ts";
+import httpStrings from "../locales/lessons/http.ts";
+import httpsStrings from "../locales/lessons/https.ts";
+import tcpStrings from "../locales/lessons/tcp.ts";
+import udpStrings from "../locales/lessons/udp.ts";
+import ipStrings from "../locales/lessons/ip.ts";
+import dnsStrings from "../locales/lessons/dns.ts";
+import dhcpStrings from "../locales/lessons/dhcp.ts";
+import icmpStrings from "../locales/lessons/icmp.ts";
+import smtpStrings from "../locales/lessons/smtp.ts";
+import pop3Strings from "../locales/lessons/pop3.ts";
+import imapStrings from "../locales/lessons/imap.ts";
+import ftpStrings from "../locales/lessons/ftp.ts";
+import sshStrings from "../locales/lessons/ssh.ts";
+import tlsStrings from "../locales/lessons/tls.ts";
 import type { Lesson } from "../types.ts";
 import { httpLesson } from "./http.ts";
 import { httpsLesson } from "./https.ts";
@@ -14,6 +29,24 @@ import { imapLesson } from "./imap.ts";
 import { ftpLesson } from "./ftp.ts";
 import { sshLesson } from "./ssh.ts";
 import { tlsLesson } from "./tls.ts";
+// Every lesson at once, with its strings: for tests and tools (the page uses load.ts).
+for (const strings of [
+  httpStrings,
+  httpsStrings,
+  tcpStrings,
+  udpStrings,
+  ipStrings,
+  dnsStrings,
+  dhcpStrings,
+  icmpStrings,
+  smtpStrings,
+  pop3Strings,
+  imapStrings,
+  ftpStrings,
+  sshStrings,
+  tlsStrings,
+])
+  addStrings(strings);
 const lessonsById: Record<string, Lesson> = {
   http: httpLesson,
   https: httpsLesson,
@@ -30,96 +63,6 @@ const lessonsById: Record<string, Lesson> = {
   ssh: sshLesson,
   tls: tlsLesson,
 };
-export interface ProtocolEntry {
-  id: string;
-  name: string;
-  full: string;
-  group: "core" | "application" | "security";
-}
-const protocolCatalog: ProtocolEntry[] = [
-  {
-    id: "http",
-    name: "HTTP",
-    full: "Hypertext Transfer Protocol",
-    group: "application",
-  },
-  {
-    id: "https",
-    name: "HTTPS",
-    full: "HTTP Secure",
-    group: "security",
-  },
-  {
-    id: "tcp",
-    name: "TCP",
-    full: "Transmission Control Protocol",
-    group: "core",
-  },
-  {
-    id: "udp",
-    name: "UDP",
-    full: "User Datagram Protocol",
-    group: "core",
-  },
-  {
-    id: "ip",
-    name: "IP",
-    full: "Internet Protocol",
-    group: "core",
-  },
-  {
-    id: "dns",
-    name: "DNS",
-    full: "Domain Name System",
-    group: "application",
-  },
-  {
-    id: "dhcp",
-    name: "DHCP",
-    full: "Dynamic Host Configuration",
-    group: "application",
-  },
-  {
-    id: "icmp",
-    name: "ICMP",
-    full: "Internet Control Message",
-    group: "core",
-  },
-  {
-    id: "smtp",
-    name: "SMTP",
-    full: "Simple Mail Transfer Protocol",
-    group: "application",
-  },
-  {
-    id: "pop3",
-    name: "POP3",
-    full: "Post Office Protocol v3",
-    group: "application",
-  },
-  {
-    id: "imap",
-    name: "IMAP",
-    full: "Internet Message Access",
-    group: "application",
-  },
-  {
-    id: "ftp",
-    name: "FTP",
-    full: "File Transfer Protocol",
-    group: "application",
-  },
-  {
-    id: "ssh",
-    name: "SSH",
-    full: "Secure Shell",
-    group: "security",
-  },
-  {
-    id: "tls",
-    name: "TLS/SSL",
-    full: "Transport Layer Security",
-    group: "security",
-  },
-];
-export { lessonsById, protocolCatalog };
+
+export { lessonsById };
+export { protocolCatalog, type ProtocolEntry } from "./catalog.ts";

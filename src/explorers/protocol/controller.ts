@@ -6,7 +6,8 @@
 // same moments the vanilla page updated them.
 import { useSyncExternalStore } from "react";
 
-import { lessonsById, protocolCatalog } from "./lessons/index.ts";
+import { protocolCatalog } from "./lessons/catalog.ts";
+import { isLessonId, loadedLesson, loadLesson } from "./lessons/load.ts";
 import { getLessonPackets } from "./packets/encode.ts";
 import { markKeyScene, markPrediction, recordLessonProgress } from "./progress.ts";
 import {
@@ -81,7 +82,7 @@ export interface Snapshot {
 /** The lesson named by ?lesson=…, else HTTP (the vanilla page always opened HTTP). */
 export function initialLessonId(search: string = globalThis.location?.search ?? "") {
   const id = new URLSearchParams(search).get("lesson");
-  return id && lessonsById[id] ? id : "http";
+  return isLessonId(id) ? id : "http";
 }
 
 export class ProtocolController {
@@ -118,8 +119,12 @@ export class ProtocolController {
       this.network ? this.network.run(event, token, landed, setPacketState, mode) : undefined,
   };
 
-  constructor(lessonId = initialLessonId()) {
-    this.lesson = lessonsById[lessonId];
+  /** The lesson asked for last; an older one that arrives later is dropped. */
+  private wanted = "";
+
+  /** Opens on a loaded lesson (main.tsx awaits its chunk before the first render). */
+  constructor(lesson: Lesson) {
+    this.lesson = lesson;
     const savedSpeed = Number(read(SPEED_STORAGE_KEY));
     if (SPEEDS.includes(savedSpeed)) this.speed = savedSpeed;
     playbackClock.setSpeed(this.speed);
@@ -208,11 +213,18 @@ export class ProtocolController {
 
   /** Open a protocol; the open one starts over. */
   selectLesson(lessonId: string, first = false) {
+    this.wanted = lessonId;
     if (!first && this.lesson.id === lessonId && this.player) return this.resetLesson();
+    const lesson = loadedLesson(lessonId);
+    if (!lesson) {
+      void loadLesson(lessonId).then(() => {
+        if (this.wanted === lessonId) this.selectLesson(lessonId, first);
+      });
+      return;
+    }
     this.cancelQuiz();
     this.inspected = null;
     this.player?.dispose();
-    const lesson = lessonsById[lessonId];
     this.lesson = lesson;
     this.answered.delete(lesson.id);
     this.heldInStream = -1;

@@ -23,7 +23,7 @@ import { useMediaQuery, STACKED } from "@/lib/use-media-query.ts";
 import type { ProtocolController, Snapshot } from "./controller.ts";
 import { translate } from "./i18n.ts";
 import { buildOverviewState, stepListTitle, type OverviewState } from "./lesson-view.ts";
-import { protocolCatalog } from "./lessons/index.ts";
+import { protocolCatalog } from "./lessons/catalog.ts";
 import { learning } from "./lessons/learning.ts";
 import {
   getLearningSummary,

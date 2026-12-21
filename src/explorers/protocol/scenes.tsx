@@ -74,7 +74,7 @@ export function ProtocolScenes({
         sceneBoxClass,
         "pe-scene simulation overflow-hidden",
         // Stacked: a fixed height (phones: a square); the console: the remaining height.
-        "h-[clamp(380px,calc(100dvh-400px),640px)] min-h-0 phone:aspect-square phone:h-auto phone:max-h-[72vh]",
+        "h-[clamp(380px,calc(100dvh-400px),640px)] min-h-0 phone:aspect-[4/3] phone:h-auto phone:max-h-[72vh]",
         "console:h-auto console:overflow-visible",
         view === "sequence" && "is-sequence",
       )}

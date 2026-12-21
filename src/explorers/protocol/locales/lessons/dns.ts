@@ -1,0 +1,61 @@
+// Korean for strings only the dns lesson uses (see locales/ko.ts).
+const strings: Record<string, string> = {
+  "Query flags": "질의 플래그",
+  "0.094 s": "0.094초",
+  "3600 s (TTL)": "3600초(TTL)",
+  "Name Resolution": "이름 해석",
+  Referral: "리퍼럴",
+  "DNSSEC not requested here": "여기서는 DNSSEC를 요청하지 않음",
+  "DNS turns names like www.example.com into the IP addresses computers use to reach each other. No single server knows every name: the system is a hierarchy of servers, and answers are cached along the way so most lookups never have to go far.":
+    "DNS는 www.example.com 같은 이름을 컴퓨터가 서로 찾아갈 때 쓰는 IP 주소로 바꿉니다. 모든 이름을 아는 서버는 하나도 없습니다. 이 시스템은 서버의 계층 구조이고, 답은 도중에 캐시되므로 대부분의 조회는 멀리 갈 필요가 없습니다.",
+  "53, UDP (TCP if large)": "53, UDP(크면 TCP)",
+  Turns: "바꾸는 것",
+  "Names into IP addresses": "이름을 IP 주소로",
+  Hierarchy: "계층 구조",
+  "Root → TLD → authoritative": "루트 → TLD → 권한 있는 서버",
+  Caching: "캐싱",
+  "For each record’s TTL": "각 레코드의 TTL 동안",
+  "Name resolved": "이름 해석 완료",
+  "And remembered for an hour": "그리고 한 시간 동안 기억함",
+  "Starting from an empty cache, the resolver walked from the root to .com to example.com’s own server, then answered the laptop. Until the TTL runs out, the next lookup for this name is answered straight from a cache. Press REPLAY to watch it again.":
+    "빈 캐시에서 출발한 리졸버는 루트에서 .com으로, 다시 example.com 자체의 서버로 찾아간 뒤 노트북에 답했습니다. TTL이 다할 때까지 이 이름에 대한 다음 조회는 캐시에서 바로 답합니다. 다시 보려면 ‘다시 보기’를 누르세요.",
+  "4 (laptop 1, resolver 3)": "4(노트북 1, 리졸버 3)",
+  "Cached for": "캐시 기간",
+  "Ask the Resolver": "리졸버에게 묻기",
+  "The laptop hands the question off": "노트북이 질문을 맡김",
+  "The browser needs the IP address of www.example.com and neither it nor Windows has one cached. The laptop sends one question to the recursive resolver it was given, 8.8.8.8, and asks it to do the whole lookup (recursion desired).":
+    "브라우저는 www.example.com의 IP 주소가 필요한데, 브라우저에도 Windows에도 캐시가 없습니다. 노트북은 할당받은 재귀 리졸버 8.8.8.8에 질문 하나를 보내 조회 전체를 맡깁니다(재귀 요청).",
+  "www.example.com, type A": "www.example.com, 유형 A",
+  "8.8.8.8 (recursive)": "8.8.8.8(재귀)",
+  "Points the way to .com": ".com으로 가는 길을 알려 줌",
+  "The resolver’s cache is empty (it has just started), so it begins at the top. A root server doesn’t know the address, but it knows which servers handle .com and replies with a referral. This example sends the full name; many resolvers send each server only the part it needs, here just “com” (QNAME minimisation, RFC 9156).":
+    "리졸버의 캐시는 비어 있으므로(방금 시작했습니다) 꼭대기부터 시작합니다. 노트북→리졸버 질의는 ‘끝까지 찾아 달라’는 재귀 질의(RD=1)였지만, 리졸버→루트·TLD·권한 서버 질의는 ‘아는 만큼만 알려 달라’는 반복 질의(RD=0)입니다. 루트 서버는 주소를 모르지만 .com을 맡은 서버는 알고 있어서 리퍼럴로 답합니다. 이 예시는 전체 이름을 보내지만, 많은 리졸버는 각 서버에 필요한 부분(여기서는 ‘com’)만 보냅니다(QNAME 최소화, RFC 9156).",
+  "Root servers": "루트 서버",
+  "13 names, 1,000+ anycast sites": "이름 13개, 애니캐스트 지점 1,000곳 이상",
+  "Referral (13 .com servers)": "리퍼럴(.com 서버 13대)",
+  "no answer: ask .com": "답 없음: .com에 물어보라",
+  "Points the way to example.com": "example.com으로 가는 길을 알려 줌",
+  "The resolver asks one of the .com servers. They don’t store addresses for every site either, but they know which name servers each .com domain uses, so this reply is another referral, with those servers’ addresses (glue) attached.":
+    "리졸버는 .com 서버 중 하나에 묻습니다. 이 서버들도 모든 사이트의 주소를 저장하지는 않지만, 각 .com 도메인이 어떤 네임 서버를 쓰는지는 알고 있습니다. 그래서 이 응답도 리퍼럴이며, 그 서버들의 주소가 붙어 있습니다. 이렇게 함께 실린 주소를 글루라고 합니다. ns1.example.com의 주소를 얻으려고 다시 example.com에 물어야 하는 순환을 막아 줍니다.",
+  Knows: "아는 것",
+  "Name servers of .com domains": ".com 도메인의 네임 서버",
+  "Referral + glue addresses": "리퍼럴 + 글루 주소",
+  "no answer: ask example.com": "답 없음: example.com에 물어보라",
+  "Gives the actual answer": "진짜 답을 줌",
+  "Finally the resolver asks example.com’s own name server, which holds the domain’s records. It answers with the A record and marks the reply authoritative. The domain owner sets how long it may be cached: here, 3600 seconds.":
+    "마지막으로 리졸버는 도메인의 레코드를 가진 example.com 자체의 네임 서버에 묻습니다. 그 서버는 A 레코드로 답하고 응답에 권한 있음을 표시합니다. 얼마나 오래 캐시해도 되는지는 도메인 소유자가 정하며, 여기서는 3600초입니다.",
+  "AA (authoritative), TTL 3600": "AA(권한 있음), TTL 3600",
+  "TTL 3600 · flag AA": "TTL 3600 · AA 플래그",
+  "Answer & Cache": "응답과 캐시",
+  "The laptop gets its address": "노트북이 주소를 얻음",
+  "The resolver sends the answer back to the laptop and keeps a copy. For the next hour it can answer this name straight away, which is why the lookup in the HTTP lesson took only 24 ms. The laptop caches it too.":
+    "리졸버는 답을 노트북에 돌려보내고 사본을 보관합니다. 그 뒤 한 시간 동안은 이 이름에 바로 답할 수 있으며, 그래서 HTTP 레슨의 조회가 24 ms밖에 걸리지 않았던 것입니다. 노트북도 이를 캐시합니다.",
+  "RD, RA (recursion available)": "RD, RA(재귀 가능)",
+  "Cached by": "캐시한 곳",
+  "Resolver and laptop": "리졸버와 노트북",
+  "flags: RD RA": "플래그: RD RA",
+  "Referral: com. NS ×13 (with glue)": "리퍼럴: com. NS ×13(글루 포함)",
+  "Referral: example.com. NS ×2 (with glue)": "리퍼럴: example.com. NS ×2(글루 포함)",
+  "Response A 203.0.113.10 (authoritative)": "응답 A 203.0.113.10(권한 있음)",
+};
+export default strings;
