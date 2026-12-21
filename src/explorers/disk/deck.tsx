@@ -1,22 +1,14 @@
 // The control palette, in two tiers:
 //   primary   — which rule (segmented control) and the transport
 //               [처음] [이전] [▶ 학습 시작 ────] [다음 요청 ›]
-//   secondary — quieter, below a hairline: the seek bar with its own
-//               "진행 3 / 8" line, then [다시 보기 · 속도 1×] and the guided switch.
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  PauseIcon,
-  PlayIcon,
-  RotateCcwIcon,
-  SkipBackIcon,
-} from "lucide-react";
+//   secondary — the shared rows (shell/deck-secondary.tsx): seek with
+//               "3 / 8 요청", then the guided switch, replay and speed.
+import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon, SkipBackIcon } from "lucide-react";
 
+import { DeckSecondary, PlayRow, SeekRow } from "@/components/shell/deck-secondary.tsx";
 import { Deck, Field } from "@/components/shell/console.tsx";
 import { Button, ButtonGroup } from "@/components/ui/button.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
-import { Slider } from "@/components/ui/slider.tsx";
-import { Switch } from "@/components/ui/switch.tsx";
 import { Label, Muted } from "@/components/ui/typography.tsx";
 import { LABELS } from "@/lib/lesson-kit.ts";
 import { fix } from "./format.ts";
@@ -97,64 +89,27 @@ export function DiskDeck({ playback, snap }: { playback: Playback; snap: Playbac
         </Button>
       </ButtonGroup>
 
-      <div
-        data-deck="secondary"
-        className="grid w-full min-w-0 gap-2 border-t border-separator-soft pt-2.5 console-short:gap-1.5 console-short:pt-2"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <Label id="seek-label">진행</Label>
-          <span
-            id="seek-value"
-            aria-hidden="true"
-            className="ms-auto text-caption font-medium text-vlabel-2 tabular-nums"
-          >
-            {index} / {N} 요청
-          </span>
-        </div>
-        <Slider
-          id="seek"
-          min={0}
-          max={N}
-          step={1}
+      <DeckSecondary>
+        <SeekRow
+          readout={`${index} / ${N} 요청`}
           value={index}
+          max={N}
           thumbLabel="처리한 요청 수"
-          thumbProps={{ "aria-valuetext": `${index} / ${N} 요청${busy ? " 처리 중" : " 완료"}` }}
-          onValueChange={(value) => playback.jump(value as number)}
+          valueText={`${index} / ${N} 요청${busy ? " 처리 중" : " 완료"}`}
+          onSeek={(value) => playback.jump(value)}
         />
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <ButtonGroup aria-label="보기 설정">
-            <Button
-              variant="plain"
-              size="sm"
-              data-action="replay"
-              aria-label={`${LABELS.now} 요청 다시 보기`}
-              disabled={index === 0 || busy}
-              onClick={() => void playback.replay()}
-            >
-              <RotateCcwIcon aria-hidden="true" />
-              <span className="phone:sr-only">다시 보기</span>
-            </Button>
-            <Button
-              variant="plain"
-              size="sm"
-              data-action="speed"
-              aria-label={`재생 속도 ${snap.speed}배, 바꾸기`}
-              className="tabular-nums"
-              onClick={() => playback.cycleSpeed()}
-            >
-              <span className="text-vlabel-2">속도</span> {snap.speed}×
-            </Button>
-          </ButtonGroup>
-          <Switch
-            data-action="guided"
-            className="ms-auto text-caption"
-            checked={snap.guided}
-            onCheckedChange={(on) => playback.setGuided(on)}
-          >
-            {LABELS.guided}
-          </Switch>
-        </div>
-      </div>
+        <PlayRow
+          guided={snap.guided}
+          onGuided={(on) => playback.setGuided(on)}
+          replay={{
+            label: `${LABELS.now} 요청 다시 보기`,
+            disabled: index === 0 || busy,
+            onClick: () => void playback.replay(),
+          }}
+          speed={snap.speed}
+          onSpeed={(speed) => playback.setSpeed(speed)}
+        />
+      </DeckSecondary>
     </Deck>
   );
 }

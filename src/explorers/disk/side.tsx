@@ -6,6 +6,7 @@ import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misco
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
+import { withNextScene } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Led, List, listButtonRow, Note } from "@/components/ui/content.tsx";
@@ -77,6 +78,8 @@ export function DiskSide({
   const target = run.steps[index];
   const end = committed === N && !busy;
   const scenes = lesson.scenes[algorithm];
+  const nextNo = scenes.findIndex((m) => m.n > index);
+  const next = scenes[nextNo];
 
   /* ----- 해설 (+ 정리 at the end) ----- */
   // Rebuilt only when the moment changes, so recall answers stay put.
@@ -289,7 +292,15 @@ export function DiskSide({
             id="lesson-pages"
             pager={lessonPager}
             resetKey={resetKey}
-            items={items}
+            items={withNextScene(
+              items,
+              next && {
+                number: nextNo + 1,
+                total: scenes.length,
+                title: fix(`${next.n}번째 요청 · ${next.preview}`),
+                onGo: () => playback.jump(next.n),
+              },
+            )}
             className={pagesClass}
           />
           <Pager pager={lessonPager} label="쪽" />

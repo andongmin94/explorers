@@ -12,8 +12,6 @@ import { extrasFor, runsFor } from "./lessons.ts";
 import type { MemoryScene, Phase } from "./scene.ts";
 import type { Extras, Lesson, Milestone, Mode, Run, Runs } from "./types.ts";
 
-const SPEEDS: Record<number, number> = { 1: 2, 2: 0.5, 0.5: 1 };
-
 export interface PlaybackSnapshot {
   mode: Mode;
   run: Run;
@@ -232,9 +230,6 @@ export class Playback {
   setGuided(on: boolean) {
     this.guided = on;
     this.emit();
-  }
-  cycleSpeed() {
-    this.setSpeed(SPEEDS[this.speed] ?? 1);
   }
   /** Playback speed: 0.5, 1 or 2 (the deck's speed segments). */
   setSpeed(speed: number) {

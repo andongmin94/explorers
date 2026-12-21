@@ -44,7 +44,7 @@ test("the deck: primary transport, quiet speed and seek", async ({ page }) => {
     "aria-checked",
     "true",
   );
-  await expect(page.locator('[data-slot="deck-secondary"] #seek')).toBeAttached();
+  await expect(page.locator('[data-deck="secondary"] #seek')).toBeAttached();
 });
 
 test("직접 실험: edit jobs, validate, run and share", async ({ page }) => {

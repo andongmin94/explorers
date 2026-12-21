@@ -10,8 +10,6 @@ import type { Lesson } from "./lesson-model.ts";
 import type { GitScene, ScenePhase } from "./scene.ts";
 import type { GitState, Run } from "./types.ts";
 
-const SPEEDS: Record<number, number> = { 1: 2, 2: 0.5, 0.5: 1 };
-
 export interface PlaybackSnapshot {
   choice: string | null;
   run: Run;
@@ -277,8 +275,8 @@ export class Playback {
     this.jump(this.gate);
     this.show("resolution");
   }
-  cycleSpeed() {
-    this.speed = SPEEDS[this.speed] ?? 1;
+  setSpeed(speed: number) {
+    this.speed = speed;
     this.scene?.setSpeed(this.speed);
     this.emit();
     this.schedule();

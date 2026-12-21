@@ -7,6 +7,7 @@ import { PagedList, Pager, usePager, type PagedItem } from "@/components/learnin
 import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misconception.tsx";
 import { recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
+import { withNextScene } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { List, listButtonRow, Note } from "@/components/ui/content.tsx";
@@ -115,6 +116,8 @@ export function TxSide({
 
   /* ----- 장면 ----- */
   const active = milestones.findLastIndex((m) => m.index <= snap.index);
+  const nextNo = conclusion ? -1 : milestones.findIndex((m) => m.index > snap.index);
+  const next = milestones[nextNo];
   const milestoneItems: PagedItem[] = milestones.map((m, i) => {
     const seen = snap.done >= m.index;
     return {
@@ -223,7 +226,15 @@ export function TxSide({
             id="lesson-pages"
             pager={lessonPager}
             resetKey={resetKey}
-            items={items}
+            items={withNextScene(
+              items,
+              next && {
+                number: nextNo + 1,
+                total: milestones.length,
+                title: page.hideUnseenMilestones ? `${next.index}번째 사건에서 확인` : next.label,
+                onGo: () => void player.jump(next.index),
+              },
+            )}
             className="paged-blocks"
           />
           {(quiz || conclusion) && (

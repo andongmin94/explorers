@@ -28,7 +28,7 @@ import type { Lesson, LessonEvent, PlaybackState, Quiz, Renderer, ViewMode } fro
 type NetworkScene = ReturnType<typeof createNetworkAnimation>;
 type Player = ReturnType<typeof createLessonPlayer>;
 
-export const SPEEDS = [0.5, 1, 1.5, 2];
+export const SPEEDS = [0.5, 1, 2];
 const GUIDED_STORAGE_KEY = "protocol-explorer:guided";
 const SPEED_STORAGE_KEY = "protocol-explorer:speed";
 const VIEW_STORAGE_KEY = "protocol-explorer:view";

@@ -11,8 +11,6 @@ import type { Lesson } from "./lessons.ts";
 import type { DiskScene } from "./scene.ts";
 import type { Algorithm, Phase, Run, Step } from "./types.ts";
 
-const SPEEDS: Record<number, number> = { 1: 2, 2: 0.5, 0.5: 1 };
-
 export interface PlaybackSnapshot {
   algorithm: Algorithm;
   /** Number of requests (the last step's index). */
@@ -281,8 +279,8 @@ export class Playback {
     this.guided = on;
     this.emit();
   }
-  cycleSpeed() {
-    this.speed = SPEEDS[this.speed] ?? 1;
+  setSpeed(speed: number) {
+    this.speed = speed;
     this.scene?.setSpeed(this.speed);
     this.emit();
     this.schedule();

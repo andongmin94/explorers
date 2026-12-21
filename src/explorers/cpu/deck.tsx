@@ -13,18 +13,16 @@ import {
   SkipForwardIcon,
 } from "lucide-react";
 
+import { DeckSecondary, PlayRow, SeekRow } from "@/components/shell/deck-secondary.tsx";
 import { Deck, Field } from "@/components/shell/console.tsx";
 import { Button, ButtonGroup } from "@/components/ui/button.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
 import { Slider } from "@/components/ui/slider.tsx";
-import { Switch } from "@/components/ui/switch.tsx";
 import { Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { LABELS } from "@/lib/lesson-kit.ts";
 import { METHODS } from "./lessons.ts";
 import type { Playback, PlaybackSnapshot } from "./playback.ts";
-
-const SPEEDS = ["0.5", "1", "2"] as const;
 
 export function CpuDeck({ playback, snap }: { playback: Playback; snap: PlaybackSnapshot }) {
   const lesson = playback.lesson;
@@ -157,56 +155,23 @@ export function CpuDeck({ playback, snap }: { playback: Playback; snap: Playback
         </Button>
       </ButtonGroup>
 
-      {/* Secondary: where we are, and how it plays. Quieter, under a hairline. */}
-      <div
-        data-slot="deck-secondary"
-        className="grid w-full min-w-0 gap-2 border-t border-separator-soft pt-2.5 console-short:gap-1.5 console-short:pt-2"
-      >
-        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
-          <Label>시각</Label>
-          <Slider
-            id="seek"
-            min={0}
-            max={makespan}
-            step={1}
-            value={clock}
-            thumbLabel="시뮬레이션 시각"
-            thumbProps={{ "aria-valuetext": `${clock}밀리초, 전체 ${makespan}밀리초` }}
-            onValueChange={(value) => playback.seek(value as number)}
-          />
-          <Label className="min-w-[64px] justify-end tabular-nums">
-            {clock} / {makespan} ms
-          </Label>
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <Switch
-            data-action="guided"
-            checked={snap.guided}
-            onCheckedChange={(on) => playback.setGuided(on)}
-            className="text-caption"
-          >
-            {LABELS.guided}
-          </Switch>
-          <SegmentedControl
-            aria-label="재생 속도"
-            data-action="speed"
-            value={String(snap.speed) as (typeof SPEEDS)[number]}
-            onValueChange={(value) => playback.setSpeed(Number(value))}
-            className="ms-auto"
-          >
-            {SPEEDS.map((speed) => (
-              <Segment
-                key={speed}
-                value={speed}
-                aria-label={`${speed}배속`}
-                className="min-h-[22px] px-2 text-caption tabular-nums"
-              >
-                {speed}×
-              </Segment>
-            ))}
-          </SegmentedControl>
-        </div>
-      </div>
+      <DeckSecondary>
+        <SeekRow
+          label="시각"
+          readout={`${clock} / ${makespan} ms`}
+          value={clock}
+          max={makespan}
+          thumbLabel="시뮬레이션 시각"
+          valueText={`${clock}밀리초, 전체 ${makespan}밀리초`}
+          onSeek={(value) => playback.seek(value)}
+        />
+        <PlayRow
+          guided={snap.guided}
+          onGuided={(on) => playback.setGuided(on)}
+          speed={snap.speed}
+          onSpeed={(speed) => playback.setSpeed(speed)}
+        />
+      </DeckSecondary>
     </Deck>
   );
 }

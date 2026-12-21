@@ -13,7 +13,6 @@ import type { Algorithm, Frame, SceneView, SimEvent, SimResult } from "./types.t
 
 /** One simulated millisecond at 1× speed. */
 export const STEP_DURATION = 1600;
-const SPEEDS: Record<number, number> = { 1: 2, 2: 0.5, 0.5: 1 };
 
 export interface PlaybackSnapshot {
   algorithm: Algorithm;
@@ -269,9 +268,6 @@ export class Playback {
   setGuided(on: boolean) {
     this.guided = on;
     this.emit();
-  }
-  cycleSpeed() {
-    this.setSpeed(SPEEDS[this.speed] ?? 1);
   }
   /** Playback speed: 0.5, 1 or 2 (the deck's speed segments). */
   setSpeed(speed: number) {

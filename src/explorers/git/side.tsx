@@ -8,6 +8,7 @@ import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misco
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
+import { withNextScene } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Led, listButtonRow, Note } from "@/components/ui/content.tsx";
@@ -91,7 +92,7 @@ export function GitSide({
   const scenePager = usePager();
   const scopePager = usePager();
   const { run, index, busy, choice } = snap;
-  const { last, step, text, ended, prediction, pendingAt, pending } = stepView(lesson, snap);
+  const { step, text, ended, prediction, pendingAt, pending } = stepView(lesson, snap);
   const gate = playback.gate;
 
   /* ----- the gate: show the resolution choices (tab, page, focus) ----- */
@@ -378,6 +379,8 @@ export function GitSide({
   /* ----- 장면 ----- */
   const milestones = lesson.milestones(choice);
   const reached = milestones.filter((m) => m.index <= index).at(-1)?.index;
+  const nextNo = milestones.findIndex((m) => m.index > index);
+  const next = milestones[nextNo];
   const sceneItems: PagedItem[] = milestones.map((m, i) => ({
     key: `m${i}`,
     element: (
@@ -412,8 +415,6 @@ export function GitSide({
     ),
   }));
 
-  const counter = index ? `${pad(index)} / ${pad(last)}${busy ? " · 처리 중" : ""}` : "시작 전";
-
   const panels: Record<SideTab, React.ReactNode> = {
     now: (
       <>
@@ -422,7 +423,15 @@ export function GitSide({
           aria-label="이번 사건 해설"
           pager={nowPager}
           resetKey={index}
-          items={items}
+          items={withNextScene(
+            items,
+            next && {
+              number: nextNo + 1,
+              total: milestones.length,
+              title: next.label,
+              onGo: () => playback.jump(next.index),
+            },
+          )}
           className="paged-blocks"
         />
         <Pager pager={nowPager} label="해설 쪽" />
@@ -480,7 +489,7 @@ export function GitSide({
   };
   const head = (
     <Label id="side-label">
-      <Index>B</Index> <span id="lesson-counter">{counter}</span>
+      <Index>B</Index> 학습
     </Label>
   );
 

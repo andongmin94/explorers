@@ -6,6 +6,7 @@ import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misco
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { ProgressLine, recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
+import { withNextScene } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { listButtonRow, Note } from "@/components/ui/content.tsx";
@@ -182,6 +183,8 @@ export function MemorySide({
   /* ----- 장면 ----- */
   const milestones = playback.milestones;
   const chapter = milestones.findIndex((m) => m.index === d.chapterId);
+  const nextNo = finished ? -1 : milestones.findIndex((m) => m.index > index);
+  const next = milestones[nextNo];
   const milestoneItems: PagedItem[] = milestones.map((m, i) => ({
     key: `m${i}`,
     element: (
@@ -276,7 +279,15 @@ export function MemorySide({
             id="now-pages"
             pager={nowPager}
             resetKey={resetKey}
-            items={items}
+            items={withNextScene(
+              items,
+              next && {
+                number: nextNo + 1,
+                total: milestones.length,
+                title: next.title,
+                onGo: () => void playback.seek(next.index),
+              },
+            )}
             className="paged-blocks"
           />
           {(nextQuiz || finished || (onCustom && index === 0)) && (

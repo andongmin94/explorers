@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
+import { withNextScene } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Led, listButtonRow, List, Note } from "@/components/ui/content.tsx";
@@ -131,6 +132,8 @@ export function CpuSide({
     0,
     milestones.findLastIndex((m) => m.time <= time),
   );
+  const nextNo = snap.finished ? -1 : milestones.findIndex((m) => m.time > time);
+  const next = milestones[nextNo];
   const milestoneItems: PagedItem[] = milestones.map((m, i) => ({
     key: `m${i}`,
     element: (
@@ -203,7 +206,15 @@ export function CpuSide({
             id="now-pages"
             pager={nowPager}
             resetKey={resetKey}
-            items={items}
+            items={withNextScene(
+              items,
+              next && {
+                number: nextNo + 1,
+                total: milestones.length,
+                title: next.title,
+                onGo: () => playback.seek(next.time),
+              },
+            )}
             className={pagesClass}
           />
           <div className="flex items-center gap-2.5 pt-3">

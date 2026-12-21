@@ -2,20 +2,12 @@
 // (reset · back · play · next). Secondary, under a hairline and quieter:
 // the seek slider with where the run is, the guided switch and the small
 // replay · speed keys.
-import {
-  ChevronFirstIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  PauseIcon,
-  PlayIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+import { SkipBackIcon, ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from "lucide-react";
 
+import { DeckSecondary, PlayRow, SeekRow } from "@/components/shell/deck-secondary.tsx";
 import { Deck, Field } from "@/components/shell/console.tsx";
 import { Button, ButtonGroup } from "@/components/ui/button.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
-import { Slider } from "@/components/ui/slider.tsx";
-import { Switch } from "@/components/ui/switch.tsx";
 import { Label } from "@/components/ui/typography.tsx";
 import { LABELS } from "@/lib/lesson-kit.ts";
 import type { TxPage } from "./page.ts";
@@ -74,7 +66,7 @@ export function TxDeck({
           title="처음으로 (R)"
           onClick={() => void player.jump(0)}
         >
-          <ChevronFirstIcon aria-hidden="true" />
+          <SkipBackIcon aria-hidden="true" />
         </Button>
         <Button
           variant="plain"
@@ -108,60 +100,27 @@ export function TxDeck({
         </Button>
       </ButtonGroup>
 
-      {/* Secondary: where in the run, how it plays. Quieter than the row above. */}
-      <div
-        data-deck="secondary"
-        className="grid w-full min-w-0 gap-2 border-t border-separator-soft pt-2.5 console-short:gap-1.5 console-short:pt-2 min-[760px]:max-[1099px]:flex min-[760px]:max-[1099px]:flex-wrap min-[760px]:max-[1099px]:items-center min-[760px]:max-[1099px]:gap-x-8"
-      >
-        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 min-[760px]:max-[1099px]:basis-full">
-          <Label id="seek-label">사건 이동</Label>
-          <Slider
-            id="seek"
-            min={0}
-            max={snap.last}
-            step={1}
-            value={snap.index}
-            thumbLabel="처리한 사건 수"
-            thumbProps={{
-              "aria-valuetext": `${snap.index} / ${snap.last}번째 사건${snap.busy ? " 처리 중" : " 처리 완료"}`,
-            }}
-            onValueChange={(value) => void player.jump(value as number)}
-          />
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[760px]:max-[1099px]:gap-x-4">
-          <Switch
-            data-action="guided"
-            checked={snap.guided}
-            onCheckedChange={(on) => player.setGuided(on)}
-          >
-            {LABELS.guided}
-          </Switch>
-          <ButtonGroup aria-label="재생 설정" className="flex-none">
-            <Button
-              variant="plain"
-              size="icon-sm"
-              data-action="replay"
-              aria-label="이번 사건 다시 보기"
-              title="이번 사건 다시 보기"
-              disabled={snap.index === 0 || snap.busy}
-              onClick={() => void player.replay()}
-            >
-              <RotateCcwIcon aria-hidden="true" />
-            </Button>
-            <Button
-              variant="plain"
-              size="sm"
-              data-action="speed"
-              aria-label={`재생 속도 ${snap.speed}배, 눌러서 변경`}
-              title="재생 속도"
-              className="min-w-11 tabular-nums"
-              onClick={() => player.cycleSpeed()}
-            >
-              {snap.speed}×
-            </Button>
-          </ButtonGroup>
-        </div>
-      </div>
+      <DeckSecondary>
+        <SeekRow
+          readout={`${snap.index} / ${snap.last} 사건`}
+          value={snap.index}
+          max={snap.last}
+          thumbLabel="처리한 사건 수"
+          valueText={`${snap.index} / ${snap.last}번째 사건${snap.busy ? " 처리 중" : " 처리 완료"}`}
+          onSeek={(value) => void player.jump(value)}
+        />
+        <PlayRow
+          guided={snap.guided}
+          onGuided={(on) => player.setGuided(on)}
+          replay={{
+            label: "이번 사건 다시 보기",
+            disabled: snap.index === 0 || snap.busy,
+            onClick: () => void player.replay(),
+          }}
+          speed={snap.speed}
+          onSpeed={(speed) => player.setSpeed(speed)}
+        />
+      </DeckSecondary>
     </Deck>
   );
 }

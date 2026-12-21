@@ -227,9 +227,9 @@ export class Player {
     this.pause();
     return this.move(this.s.index + 1, true);
   };
-  cycleSpeed = () => {
+  setSpeed = (speed: number) => {
     const s = this.s;
-    s.speed = s.speed === 1 ? 2 : s.speed === 2 ? 0.5 : 1;
+    s.speed = speed;
     this.scene?.setSpeed(s.speed);
     this.schedule();
     this.render();
