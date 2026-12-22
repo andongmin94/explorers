@@ -137,9 +137,11 @@ const rrLesson: LessonContent = {
     const summary = comparisonSummary(runs.rr, runs.fcfs);
     const sweep = quantumSweep(simulate, processes);
     const mark = (q: number, value: number) => (q === quantum ? `<b>${value}</b>` : value);
+    // The first sentence says which run ends first: the other half of the question.
+    const [end, ...rest] = summary.finish.split(/(?<=다\.) /);
     return {
-      head: summary.response,
-      body: `${summary.finish} ${summary.cause}`,
+      head: `${summary.response} ${end}`,
+      body: `${rest.join(" ")} ${summary.cause}`,
       caveat: summary.caveat,
       extra: sweepSummary(sweep, Math.max(...processes.flatMap((p) => p.cpu)), mark),
     };

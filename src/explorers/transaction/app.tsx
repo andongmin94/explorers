@@ -223,6 +223,10 @@ export function App({ page }: { page: TxPage }) {
         open={compareOpen}
         onOpenChange={setCompareOpen}
         onMode={switchMode}
+        onJump={(index) => {
+          setCompareOpen(false);
+          void player.jump(index);
+        }}
       />
     </ExplorerPage>
   );

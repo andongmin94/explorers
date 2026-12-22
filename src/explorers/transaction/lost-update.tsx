@@ -314,6 +314,7 @@ export const lostUpdatePage: TxPage = {
   Results,
   comparison: {
     title: "잠금은 언제 시작해야 할까?",
+    conclusion: "읽을 때부터 잠가야 합니다. 쓸 때만 잠그면 감소 1번이 사라집니다.",
     lead: "두 방식 모두 UPDATE가 행을 잠급니다. 차이는 T2가 계산에 사용할 값을 언제 읽는지입니다.",
     columns: () =>
       (["naive", "locked"] as Mode[]).map((m) => {

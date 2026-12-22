@@ -1,20 +1,13 @@
 // 비교: lesson 03 compares its three resolutions (해결안 비교); 01 and 04 put
 // their two methods in two columns; 02 sets two tips alone against a
 // comparison with the common ancestor C0, line by line.
+import { ComparisonSheet, SheetSection } from "@/components/learning/comparison.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Note } from "@/components/ui/content.tsx";
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetHead,
-  SheetSection,
-  SheetTitle,
-} from "@/components/ui/sheet.tsx";
 import { rowClass, Table, Td, Th } from "@/components/ui/table.tsx";
-import { Index, Label, Text, Title } from "@/components/ui/typography.tsx";
+import { Text } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
-import { LABELS } from "@/lib/lesson-kit.ts";
+import { ro } from "@/lib/josa.ts";
 import { RESOLUTIONS } from "./engine.ts";
 import { keepFlags, titleOf } from "./format.ts";
 import type { BasesComparison, Lesson, MethodsComparison } from "./lesson-model.ts";
@@ -34,37 +27,39 @@ export function GitComparison({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   choice: string | null;
-  /** "이 방식으로 다시 보기" / "이 해결안으로": play that variant from the fork. */
+  /** "merge로 다시 보기" / "이 해결안으로": play that variant from the fork. */
   onPlay: (variant: string) => void;
   /** "갈림길로 돌아가기". */
   onFork: () => void;
 }) {
   const c = lesson.comparison;
-  const eyebrow = lesson.gate ? "해결안 비교" : `${LABELS.compare} · ${LABELS.compareSub}`;
-  const title = lesson.gate ? "세 해결안의 병합 결과" : c!.title;
+  const shown = choice ?? lesson.defaultVariant;
+  const other = c && "columns" in c ? c.columns.find((col) => col.variant !== shown) : undefined;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent aria-labelledby="compare-title" className="git-compare">
-        <SheetHead>
-          <div className="grid gap-1 py-1">
-            <Label>
-              <Index>C</Index> {eyebrow}
-            </Label>
-            <SheetTitle render={<Title id="compare-title" />}>{keepFlags(title)}</SheetTitle>
-          </div>
-        </SheetHead>
-        <SheetBody>
-          {open &&
-            (lesson.gate ? (
-              <Resolutions lesson={lesson} choice={choice} onPlay={onPlay} />
-            ) : "lines" in c! ? (
-              <Bases lesson={lesson} c={c} onPlay={onPlay} onFork={onFork} />
-            ) : (
-              <Methods c={c!} choice={choice} onPlay={onPlay} onFork={onFork} />
-            ))}
-        </SheetBody>
-      </SheetContent>
-    </Sheet>
+    <ComparisonSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      eyebrow={lesson.gate ? "해결안 비교" : undefined}
+      title={lesson.gate ? "세 해결안의 병합 결과" : keepFlags(c!.title)}
+      conclusion={
+        lesson.gate
+          ? "세 해결안 모두 C2와 C1을 부모로 갖는 C3를 만듭니다. C3에 담기는 제목 줄만 다릅니다."
+          : keepFlags(c!.conclusion)
+      }
+      otherLabel={other && <>{keepFlags(ro(other.label))} 다시 보기</>}
+      onTryOther={() => onPlay(other!.variant)}
+      onFork={lesson.gate ? undefined : onFork}
+      className="git-compare"
+    >
+      {open &&
+        (lesson.gate ? (
+          <Resolutions lesson={lesson} choice={choice} onPlay={onPlay} />
+        ) : "lines" in c! ? (
+          <Bases c={c} />
+        ) : (
+          <Methods c={c!} choice={choice} />
+        ))}
+    </ComparisonSheet>
   );
 }
 
@@ -82,17 +77,11 @@ function Resolutions({
   const head = lesson.simulate("both").steps[8].state.commits.find((c) => c.id === "C2")!;
   return (
     <>
-      <SheetSection>
-        <Text>
-          세 해결안 모두 C2와 C1을 부모로 갖는 C3를 만듭니다. 달라지는 것은 C3에 담기는 제목
-          줄입니다.
-        </Text>
-      </SheetSection>
       <SheetSection className="overflow-x-auto">
         <Table>
           <thead>
             <tr>
-              <Th>해결안</Th>
+              <Th className="phone:w-[42%]">해결안</Th>
               <Th>C3의 제목 줄</Th>
               <Th className="phone:hidden">C2와 다른 줄</Th>
               <Th />
@@ -136,17 +125,7 @@ function Resolutions({
 }
 
 /** Lessons 01 and 04: the two methods as two columns, one row per aspect. */
-function Methods({
-  c,
-  choice,
-  onPlay,
-  onFork,
-}: {
-  c: MethodsComparison;
-  choice: string | null;
-  onPlay: (variant: string) => void;
-  onFork: () => void;
-}) {
+function Methods({ c, choice }: { c: MethodsComparison; choice: string | null }) {
   return (
     <>
       <SheetSection>
@@ -179,47 +158,15 @@ function Methods({
                 ))}
               </tr>
             ))}
-            <tr>
-              <RowTh />
-              {c.columns.map((col) => (
-                <Td key={col.variant}>
-                  <Button
-                    variant={col.variant === choice ? "primary" : "filled"}
-                    size="sm"
-                    data-compare={col.variant}
-                    className="phone:[--lq-button-pad:6px]"
-                    onClick={() => onPlay(col.variant)}
-                  >
-                    {/* The column names the method; a phone's column is too narrow to repeat it. */}
-                    <span>
-                      <span className="phone:sr-only">이 방식으로 </span>다시 보기
-                    </span>
-                  </Button>
-                </Td>
-              ))}
-            </tr>
           </tbody>
         </Table>
-        <Button variant="filled" size="sm" data-action="fork" className="mt-4" onClick={onFork}>
-          {LABELS.backToFork}
-        </Button>
       </SheetSection>
     </>
   );
 }
 
 /** Lesson 02: per line, what two tips alone decide vs what C0 lets Git decide. */
-function Bases({
-  lesson,
-  c,
-  onPlay,
-  onFork,
-}: {
-  lesson: Lesson;
-  c: BasesComparison;
-  onPlay: (variant: string) => void;
-  onFork: () => void;
-}) {
+function Bases({ c }: { c: BasesComparison }) {
   const value = (line: string | null) => line?.split(": ")[1] ?? line ?? "";
   const changed = c.lines.filter((l) => l.ours !== l.theirs || l.base !== l.ours);
   return (
@@ -266,19 +213,6 @@ function Bases({
         <Note as="p" className="mt-2.5">
           {keepFlags(c.note)}
         </Note>
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          <Button
-            variant="filled"
-            size="sm"
-            data-compare={lesson.defaultVariant!}
-            onClick={() => onPlay(lesson.defaultVariant!)}
-          >
-            {LABELS.replayMode}
-          </Button>
-          <Button variant="filled" size="sm" data-action="fork" onClick={onFork}>
-            {LABELS.backToFork}
-          </Button>
-        </div>
       </SheetSection>
     </>
   );

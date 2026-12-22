@@ -99,12 +99,14 @@ export interface SceneLayout {
 
 export interface MethodsComparison {
   title: string;
+  conclusion: string;
   fork: string;
   rows: string[];
   columns: { variant: string; label: string; values: string[] }[];
 }
 export interface BasesComparison {
   title: string;
+  conclusion: string;
   fork: string;
   note: string;
   lines: CompareLine[];

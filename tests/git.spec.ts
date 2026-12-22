@@ -86,7 +86,7 @@ test.describe("Git lessons", () => {
     await page.locator('[data-action="compare"]').first().click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toContainText("rebase와 merge");
-    await sheet.locator('[data-compare="merge"]').click();
+    await sheet.locator('[data-action="try-other"]').click();
     await expect(sheet).toBeHidden();
     await expect(page.locator("#chosen-label")).toHaveText("merge (병합 커밋)", {
       timeout: 15_000,

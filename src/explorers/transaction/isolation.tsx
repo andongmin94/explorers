@@ -327,6 +327,7 @@ export function isolationPage(lessonId: ScenarioId): TxPage {
     Results,
     comparison: {
       title: L.compare.title,
+      conclusion: L.compare.conclusion,
       lead: L.compare.lead,
       columns: () =>
         modes.map((m) => {

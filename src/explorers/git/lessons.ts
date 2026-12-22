@@ -324,6 +324,7 @@ const fastForward = makeLesson({
   commitColumn: changedColumn,
   comparison: {
     title: "fast-forward와 --no-ff",
+    conclusion: "파일 내용은 같고, 병합 커밋이 남는지만 다릅니다.",
     fork: "갈림길: main이 움직이지 않았다면 Git은 기본으로 포인터만 옮기고, --no-ff는 그래도 병합 커밋을 남깁니다.",
     rows: ["명령", "새 커밋", "main의 위치", "이력 모양", "파일 내용"],
     columns: [
@@ -540,6 +541,7 @@ const autoMerge = makeLesson({
   commitColumn: changedColumn,
   comparison: {
     title: "두 끝만 비교 vs 공통 조상과 비교",
+    conclusion: "공통 조상 C0를 함께 보면 Git이 스스로 병합할 수 있습니다.",
     fork: "갈림길: 같은 C2와 C1이라도 C0를 함께 보면 줄마다 누가 바꿨는지 알 수 있습니다. 두 끝만 보면 다른 줄은 모두 사람이 정해야 합니다.",
     note: "두 끝만 비교하는 방식은 생각 실험입니다. Git은 언제나 공통 조상을 찾아 3-way로 병합합니다.",
     lines: compareMergeBases(),
@@ -770,6 +772,7 @@ const rebase = makeLesson({
   commitColumn: changedColumn,
   comparison: {
     title: "rebase와 merge",
+    conclusion: "최종 파일은 같고, 이력의 모양과 커밋이 새로 만들어지는지가 다릅니다.",
     fork: "갈림길: 같은 두 커밋을 합치되, rebase는 커밋을 다시 만들어 한 줄로, merge는 커밋을 그대로 두고 병합 커밋으로 잇습니다.",
     rows: ["새로 생긴 커밋", "이력 모양", "원래 C1", "최종 파일", "공유한 커밋에"],
     columns: [

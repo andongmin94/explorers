@@ -562,6 +562,8 @@ export function setStatus(svg: SVGSVGElement, id: ClientId, text: string) {
 export interface Verdict {
   ok: boolean;
   text: string;
+  /** The data is right, but the database had to abort a transaction. */
+  aborted?: boolean;
 }
 
 /**
@@ -573,7 +575,7 @@ export function setVerdict(svg: SVGSVGElement, verdict: Verdict | null) {
   sub.dataset.own ??= sub.textContent ?? "";
   const text = verdict?.text ?? sub.dataset.own;
   if (sub.textContent !== text) sub.textContent = text;
-  if (verdict) svg.dataset.verdict = verdict.ok ? "ok" : "bad";
+  if (verdict) svg.dataset.verdict = verdict.aborted ? "aborted" : verdict.ok ? "ok" : "bad";
   else delete svg.dataset.verdict;
 }
 

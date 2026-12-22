@@ -96,6 +96,8 @@ export interface TxPage {
   Results: (props: RecordProps) => ReactNode;
   comparison: {
     title: string;
+    /** What the two runs show, in one line. */
+    conclusion: string;
     lead: string;
     columns: () => ComparisonColumn[];
     foot?: ReactNode;

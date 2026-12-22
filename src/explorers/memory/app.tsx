@@ -301,6 +301,7 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
       )}
       <MemoryComparison
         playback={playback}
+        mode={mode.id}
         open={compareOpen}
         onOpenChange={setCompareOpen}
         onReplayMode={(id) => {

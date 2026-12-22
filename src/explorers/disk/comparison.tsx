@@ -2,11 +2,12 @@
 // travel, the same seek graph small, the order (edges in parentheses), what
 // the method does, and the 갈림길 note.
 import { ComparisonSheet, SheetSection } from "@/components/learning/comparison.tsx";
-import { Note, Readout } from "@/components/ui/content.tsx";
-import { SheetTitle } from "@/components/ui/sheet.tsx";
-import { Index, Label, Text, Title } from "@/components/ui/typography.tsx";
+import { Readout } from "@/components/ui/content.tsx";
+import { Index, Label, Text } from "@/components/ui/typography.tsx";
+import { LABELS } from "@/lib/lesson-kit.ts";
 import { routePoints, ticksFor } from "./engine.ts";
 import { fix, ro } from "./format.ts";
+import { nj } from "./lesson-custom.ts";
 import type { Lesson } from "./lessons.ts";
 import type { Algorithm, Run } from "./types.ts";
 
@@ -16,32 +17,30 @@ export function DiskComparison({
   onOpenChange,
   algorithm,
   onTryOther,
+  onJump,
 }: {
   lesson: Lesson;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   algorithm: Algorithm;
   onTryOther: (other: Algorithm) => void;
+  onJump: (index: number) => void;
 }) {
   const other = lesson.algorithms.find((a) => a !== algorithm)!;
+  const fork = forkIndex(lesson);
   return (
     <ComparisonSheet
       open={open}
       onOpenChange={onOpenChange}
+      eyebrow={`${LABELS.compare} · 요청 ${lesson.input.requests.length}개 · 시작 ${lesson.input.head}`}
+      title={fix(lesson.lessonAt(lesson.algorithms[0], 0).title)}
+      conclusion={open && fix(conclusionOf(lesson))}
       otherLabel={`${fix(ro(lesson.names[other]!))} 다시 보기`}
       onTryOther={() => onTryOther(other)}
-      className="console:w-[min(760px,calc(100vw-48px))]"
+      onFork={fork === null ? undefined : () => onJump(fork)}
     >
       {open && (
         <>
-          <SheetSection>
-            <Label>
-              요청 {lesson.input.requests.length}개 · 시작 {lesson.input.head}
-            </Label>
-            <SheetTitle render={<Title id="comparison-title" className="mt-1.5" />}>
-              {fix(lesson.lessonAt(lesson.algorithms[0], 0).title)}
-            </SheetTitle>
-          </SheetSection>
           <SheetSection className="grid grid-cols-2 gap-x-6 phone:grid-cols-1 phone:gap-y-3.5 phone:[&>section+section]:border-t phone:[&>section+section]:border-separator-soft phone:[&>section+section]:pt-3.5 min-[760px]:[&>section+section]:border-l min-[760px]:[&>section+section]:border-separator-soft min-[760px]:[&>section+section]:ps-6">
             {lesson.algorithms.map((name, i) => (
               <Method
@@ -54,14 +53,30 @@ export function DiskComparison({
             ))}
           </SheetSection>
           <SheetSection>
-            <Note accent as="p">
-              {fix(lesson.compareNote())}
-            </Note>
+            <Text>{fix(lesson.compareNote())}</Text>
           </SheetSection>
         </>
       )}
     </ComparisonSheet>
   );
+}
+
+/** The last step both heads share: from there they pick (or travel) differently. */
+function forkIndex(lesson: Lesson) {
+  const [a, b] = lesson.algorithms.map((name) => lesson.runs[name].steps);
+  const route = (s: Run["steps"][number]) => [...(s.via ?? []), s.request?.cylinder].join();
+  const parts = a.findIndex((s, i) => i > 0 && route(s) !== route(b[i]));
+  return parts < 0 ? null : parts - 1;
+}
+
+/** Which head moved less, with both totals. */
+function conclusionOf(lesson: Lesson) {
+  const [a, b] = lesson.algorithms;
+  const [x, y] = [lesson.runs[a].total, lesson.runs[b].total];
+  const names = lesson.names as Record<Algorithm, string>;
+  if (x === y) return `두 방식 모두 헤드가 ${x}칸 움직입니다.`;
+  const less = x < y ? a : b;
+  return `${nj(names[less], "이/가")} ${Math.abs(x - y)}칸 덜 움직입니다(${names[a]} ${x}칸, ${names[b]} ${y}칸).`;
 }
 
 function Method({
@@ -92,7 +107,7 @@ function Method({
       <p className="m-0 text-caption text-balance text-label-2 tabular-nums">
         {lesson.input.head} → {order.join(" → ")}
       </p>
-      <Text className="min-h-[3.4em]">
+      <Text className="min-h-[3.4em] text-control">
         {fix(`${lesson.compareStory[name]} ${lesson.compareExtra(name)}`)}
       </Text>
     </section>

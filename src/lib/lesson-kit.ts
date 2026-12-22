@@ -32,7 +32,6 @@ export const LABELS = {
   compareEnd: "결과 비교 →",
   compareDone: "결과 비교",
   compareSub: "같은 입력 · 다른 방식",
-  replayMode: "이 방식으로 다시 보기",
   backToFork: "갈림길로 돌아가기",
   recap: "정리",
   recapPoints: "핵심 정리",

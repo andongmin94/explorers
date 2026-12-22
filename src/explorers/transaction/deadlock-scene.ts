@@ -27,10 +27,12 @@ import {
   setLock,
   setScreen,
   setStatus,
+  setVerdict,
   setWaiting,
   sqlToken,
   type PhaseReport,
   type TxScene,
+  type Verdict,
 } from "./stage.ts";
 import type { ClientId } from "./types.ts";
 
@@ -97,6 +99,16 @@ function completedTitle(step: DeadlockStep) {
   return "";
 }
 
+/** Both transactions ended: whose work is in the stock? */
+function verdictOf(state: DeadlockState): Verdict | null {
+  const { clients, rows } = state;
+  if (!IDS.every((id) => ["committed", "aborted"].includes(clients[id].status))) return null;
+  const aborted = IDS.find((id) => clients[id].status === "aborted");
+  return aborted
+    ? { ok: false, aborted: true, text: `${aborted} 중단 · ${other(aborted)}만 반영` }
+    : { ok: true, text: `A ${rows.A.committed} · B ${rows.B.committed} · 두 주문 모두 반영` };
+}
+
 export function createDeadlockScene(
   host: HTMLElement,
   { onPhase = () => {} }: { onPhase?: (report: PhaseReport<DeadlockState>) => void } = {},
@@ -135,6 +147,7 @@ export function createDeadlockScene(
     }: { hideParked?: ClientId | null; keepEdges?: boolean } = {},
   ) {
     painted = state;
+    setVerdict(svg, verdictOf(state));
     for (const id of IDS) {
       const c = state.clients[id];
       setScreen(svg, id, [c.held.join("·") || "—", c.waitingFor ?? "—"]);

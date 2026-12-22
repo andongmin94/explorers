@@ -52,7 +52,8 @@
   fill: var(--accent);
 }
 
-/* The verdict once both transactions committed (setVerdict). */
+/* The verdict once both transactions ended (setVerdict). After an abort only
+   the callout is red: the committed values are right. */
 .tx-scene svg[data-verdict] {
   --verdict: #1e7a34;
   --verdict-lit: #7ee29a;
@@ -61,8 +62,14 @@
   --verdict: #c9241b;
   --verdict-lit: #ff8a80;
 }
+.tx-scene svg[data-verdict="aborted"] {
+  --verdict: #c9241b;
+}
 :root[data-theme="dark"] .tx-scene svg[data-verdict] {
   --verdict: var(--verdict-lit);
+}
+:root[data-theme="dark"] .tx-scene svg[data-verdict="aborted"] {
+  --verdict: #ff8a80;
 }
 .tx-scene svg[data-verdict] .tx-callout-db .iso-callout-sub {
   fill: var(--verdict);

@@ -305,6 +305,10 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
           setCompareOpen(false);
           playback.setAlgorithm(other);
         }}
+        onSeek={(time) => {
+          setCompareOpen(false);
+          playback.seek(time);
+        }}
       />
     </ExplorerPage>
   );

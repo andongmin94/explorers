@@ -2,15 +2,13 @@
 // metrics (the better value in bold) and the 갈림길 note; RR adds the
 // quantum sweep. On the desktop the table sits left, runs and note right.
 import { ComparisonSheet, SheetSection } from "@/components/learning/comparison.tsx";
-import { Note } from "@/components/ui/content.tsx";
-import { SheetTitle } from "@/components/ui/sheet.tsx";
 import { Table, Td, Th, rowClass } from "@/components/ui/table.tsx";
-import { Heading, Label, Title } from "@/components/ui/typography.tsx";
+import { Label, Text } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { colorOf, keepUnits, number } from "./format.ts";
 import { josa } from "./josa.ts";
 import { METHODS, lessonRuns, type Lesson } from "./lessons.ts";
-import type { Algorithm, SimResult, Stats } from "./types.ts";
+import type { Algorithm, ComparisonCopy, SimResult, Stats } from "./types.ts";
 
 type Key =
   | "averageResponse"
@@ -35,6 +33,7 @@ export function CpuComparison({
   algorithm,
   quantum,
   onTryOther,
+  onSeek,
 }: {
   lesson: Lesson;
   open: boolean;
@@ -42,17 +41,23 @@ export function CpuComparison({
   algorithm: Algorithm;
   quantum: number;
   onTryOther: (other: Algorithm) => void;
+  onSeek: (time: number) => void;
 }) {
   const hasIo = lesson.processes.some((p) => p.io.length);
   const other = lesson.methods.find((m) => m !== algorithm)!;
   const runs = open ? lessonRuns(lesson, quantum) : null;
+  const summary = runs && lesson.content.compare(runs, { quantum, processes: lesson.processes });
+  const fork = runs && forkTime(runs[lesson.methods[0]], runs[lesson.methods[1]]);
   const methodLabel = (m: Algorithm) => (m === "rr" ? `RR · ${quantum} ms` : METHODS[m].label);
   return (
     <ComparisonSheet
       open={open}
       onOpenChange={onOpenChange}
+      title={lesson.question}
+      conclusion={summary && keepUnits(summary.head)}
       otherLabel={`${josa(METHODS[other].label, "으로")} 다시 보기`}
       onTryOther={() => onTryOther(other)}
+      onFork={fork === null ? undefined : () => onSeek(fork)}
       className="cpu-compare console:w-[min(980px,calc(100vw-48px))]"
       bodyClassName={cn(
         "console:grid console:grid-cols-2 console:grid-rows-[auto_auto_1fr] console:items-start console:gap-x-7 console:gap-y-0",
@@ -60,17 +65,26 @@ export function CpuComparison({
         "console:[&>div:nth-child(3)]:[grid-area:2/1/4/2] console:[&>div:nth-child(3)]:pt-4 console:[&>div:nth-child(4)]:[grid-area:3/2]",
       )}
     >
-      {runs && (
+      {runs && summary && (
         <Body
           lesson={lesson}
           runs={runs}
           labels={lesson.methods.map(methodLabel)}
           hasIo={hasIo}
-          quantum={quantum}
+          summary={summary}
         />
       )}
     </ComparisonSheet>
   );
+}
+
+/** The time at which the two runs first put a different job on the CPU. */
+function forkTime(a: SimResult, b: SimResult) {
+  const at = (run: SimResult, t: number) =>
+    run.segments.find((s) => s.start <= t && t < s.end)?.id ?? null;
+  const end = Math.max(a.stats.makespan, b.stats.makespan);
+  for (let t = 0; t < end; t++) if (at(a, t) !== at(b, t)) return t;
+  return null;
 }
 
 function Body({
@@ -78,17 +92,16 @@ function Body({
   runs,
   labels,
   hasIo,
-  quantum,
+  summary,
 }: {
   lesson: Lesson;
   runs: Record<Algorithm, SimResult>;
   labels: string[];
   hasIo: boolean;
-  quantum: number;
+  summary: ComparisonCopy;
 }) {
   const [a, b] = lesson.methods.map((m) => runs[m]);
   const scale = Math.max(a.stats.makespan, b.stats.makespan);
-  const summary = lesson.content.compare(runs, { quantum, processes: lesson.processes });
   // Without I/O the CPU never idles: utilization is 100% in both runs.
   const rows = ROWS.filter(([, , key]) => hasIo || key !== "utilization");
   const better = (key: Key, x: number, y: number) => {
@@ -99,11 +112,6 @@ function Body({
   };
   return (
     <>
-      <SheetSection>
-        <SheetTitle render={<Title id="comparison-title" className="mt-1.5" />}>
-          {lesson.question}
-        </SheetTitle>
-      </SheetSection>
       <SheetSection className="grid grid-cols-[72px_minmax(0,1fr)_44px] items-center gap-x-3 gap-y-2.5">
         {[a, b].map((run, i) => (
           <Lane key={labels[i]} label={labels[i]} run={run} scale={scale} />
@@ -146,13 +154,8 @@ function Body({
         </Table>
       </SheetSection>
       <SheetSection>
-        <Note accent className="[&_p]:m-0 [&_p+p]:mt-1.5">
-          <div>
-            <Heading>{keepUnits(summary.head)}</Heading>
-            <p>{keepUnits(summary.body)}</p>
-            {summary.caveat && <p className="text-label-2">{keepUnits(summary.caveat)}</p>}
-          </div>
-        </Note>
+        <Text>{keepUnits(summary.body)}</Text>
+        {summary.caveat && <Text className="mt-1.5 text-label-2">{keepUnits(summary.caveat)}</Text>}
         {summary.extra && (
           // The sweep marks the current quantum in <b>; the text is ours (lessons.ts).
           <p

@@ -341,6 +341,7 @@ export const deadlockPage: TxPage = {
   Results,
   comparison: {
     title: "잠그는 순서만 바꾸면 무엇이 달라질까?",
+    conclusion: "같은 순서로 잠그면 교착 상태가 생기지 않고, 두 주문이 모두 반영됩니다.",
     lead: "두 실행 모두 같은 A 10 · B 20에서 같은 UPDATE를 보냅니다. 갈림길은 T2가 처음 잠그는 행입니다. B를 먼저 잡으면 순환이 생기고, A를 먼저 요청하면 기다리기만 합니다.",
     columns: () =>
       (Object.keys(ORDERS) as Order[]).map((o) => {

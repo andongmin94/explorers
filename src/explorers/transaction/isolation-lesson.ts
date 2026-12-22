@@ -49,6 +49,7 @@ export interface IsoLesson {
   };
   compare: {
     title: string;
+    conclusion: string;
     lead: string;
     column: (run: IsoRun) => {
       lcd: string;
@@ -402,6 +403,8 @@ const RR: IsoLesson = {
   },
   compare: {
     title: "기다리던 UPDATE는 어떻게 끝날까?",
+    conclusion:
+      "재고는 둘 다 8개입니다. READ COMMITTED는 새 값에서 이어서 쓰고, REPEATABLE READ는 오류를 내 앱이 재시도합니다.",
     lead: "두 수준 모두 T2의 UPDATE가 T1의 잠금을 기다립니다. 갈림길은 T1이 커밋한 직후, T2가 새 버전으로 다시 평가되는지 스냅숏 밖의 변경이라 실패하는지입니다.",
     column(run) {
       const rr = run.mode === "rr";
@@ -775,6 +778,7 @@ const WS: IsoLesson = {
   },
   compare: {
     title: "서로 다른 행을 쓰면 안전할까?",
+    conclusion: "안전하지 않습니다. 이 두 수준 중 SERIALIZABLE만 규칙이 깨지는 것을 막습니다.",
     lead: "두 트랜잭션은 같은 두 행을 읽고 서로 다른 행을 씁니다. 갈림길은 T2의 COMMIT: 행 잠금으로는 충돌이 없고, SERIALIZABLE만 읽기·쓰기 의존을 함께 검사합니다.",
     column(run) {
       const ser = run.mode === "ser";

@@ -149,7 +149,8 @@ export function App() {
         />
         <Stage
           label="파일과 저장소"
-          className="console:grid console:grid-cols-[minmax(0,1fr)_clamp(250px,27%,340px)] console:grid-rows-[auto_minmax(0,1fr)_auto] console:[&>:first-child]:col-span-full console:[&>:last-child]:col-span-full"
+          // The soft right edge falls under the side column, not on the file panel.
+          className="console:-me-14 console:pe-14 console:grid console:grid-cols-[minmax(0,1fr)_clamp(250px,27%,340px)] console:grid-rows-[auto_minmax(0,1fr)_auto] console:[&>:first-child]:col-span-full console:[&>:last-child]:col-span-full"
           head={
             <>
               <Tag>{FILE_NAME}</Tag>

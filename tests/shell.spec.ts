@@ -356,3 +356,86 @@ test("disk: the first stop's label stays clear of the axis on a phone", async ({
   const [label, tick] = [await stop.boundingBox(), await axis.boundingBox()];
   expect(label!.x).toBeGreaterThanOrEqual(tick!.x + tick!.width);
 });
+
+test("deadlock: the scene says whose work is in the stock", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/transaction/deadlock.html");
+  const next = page.locator('[data-action="next"]');
+  const verdict = page.locator(".tx-callout-db .iso-callout-sub");
+  const toEnd = async () => {
+    while (await next.isEnabled()) await next.click();
+  };
+  await expect(verdict).toHaveText("ROWS A · B");
+  await toEnd();
+  await expect(verdict).toHaveText("T2 중단 · T1만 반영");
+  await page.getByText("같은 순서", { exact: true }).click();
+  await expect(verdict).toHaveText("ROWS A · B");
+  await toEnd();
+  await expect(verdict).toHaveText("A 8 · B 18 · 두 주문 모두 반영");
+});
+
+test("git: the soft edge of the stage stays off the file panel", async ({ page }) => {
+  for (const width of [1100, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/git/?lesson=conflict");
+    await expect(page.locator("#well")).toBeVisible();
+    const gap = await page.evaluate(() => {
+      const stage = document.querySelector('[data-plate="stage"]')!;
+      const right = (s: string) => document.querySelector(s)!.getBoundingClientRect().right;
+      return {
+        clear: stage.getBoundingClientRect().right - right("#well"),
+        fade: parseFloat(getComputedStyle(stage).getPropertyValue("--stage-fade")),
+        side: document.querySelector('[data-plate="side"]')!.getBoundingClientRect().left,
+        well: right("#well"),
+      };
+    });
+    expect(gap.clear).toBeGreaterThanOrEqual(gap.fade);
+    expect(gap.well).toBeLessThan(gap.side);
+  }
+});
+
+const COMPARISONS: [string, string[]][] = [
+  ["/cpu/", ["fork", "try-other", "close-dialog"]],
+  ["/memory/", ["fork", "try-other", "close-dialog"]],
+  ["/disk/?lesson=scan-look", ["fork", "try-other", "close-dialog"]],
+  ["/git/?lesson=rebase", ["fork", "try-other", "close-dialog"]],
+  // One method only: Git always looks at the common ancestor.
+  ["/git/?lesson=auto-merge", ["fork", "close-dialog"]],
+  ["/transaction/", ["fork", "try-other", "close-dialog"]],
+  ["/transaction/deadlock.html", ["fork", "try-other", "close-dialog"]],
+];
+for (const [url, actions] of COMPARISONS) {
+  test(`comparison ${url}: conclusion first, the same actions, readable text @phone`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(url);
+    await page.locator('[data-action="compare"]:visible').first().click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.locator('[data-slot="conclusion"]')).toHaveText(/니다/);
+    const shown = await sheet.evaluate((el) => {
+      const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let smallest = Infinity;
+      while (texts.nextNode()) {
+        const holder = texts.currentNode.parentElement!;
+        if (!texts.currentNode.nodeValue!.trim() || !holder.getClientRects().length) continue;
+        smallest = Math.min(smallest, parseFloat(getComputedStyle(holder).fontSize));
+      }
+      const box = el.getBoundingClientRect();
+      const keys = [...el.querySelectorAll<HTMLElement>("button[data-action]")].slice(1);
+      return {
+        smallest,
+        actions: keys.map((k) => k.dataset.action),
+        inside: keys.every((k) => {
+          const r = k.getBoundingClientRect();
+          const fits = k.scrollWidth <= k.clientWidth + 1;
+          return fits && r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom;
+        }),
+      };
+    });
+    expect(shown).toEqual({ smallest: expect.any(Number), actions, inside: true });
+    expect(shown.smallest).toBeGreaterThanOrEqual(12);
+    await sheet.locator('[data-action="fork"]').click();
+    await expect(sheet).toBeHidden();
+  });
+}

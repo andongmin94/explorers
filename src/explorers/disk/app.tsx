@@ -232,6 +232,10 @@ export function App() {
           setCompareOpen(false);
           playback.setAlgorithm(other);
         }}
+        onJump={(index) => {
+          setCompareOpen(false);
+          playback.jump(index);
+        }}
       />
     </ExplorerPage>
   );
