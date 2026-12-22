@@ -56,7 +56,7 @@ export function MemoryDeck({ playback, snap }: { playback: Playback; snap: Playb
         </SegmentedControl>
       </Field>
 
-      <Field className="phone:w-full console:hidden">
+      <Field className="phone:w-full beside:w-full console:hidden">
         <Label>
           접근 순서 <Muted>· 눌러서 이동</Muted>
         </Label>
@@ -64,7 +64,7 @@ export function MemoryDeck({ playback, snap }: { playback: Playback; snap: Playb
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of keys, like a segmented control
           role="group"
           aria-label={`접근 순서 ${total}회`}
-          className="grid auto-cols-[minmax(30px,1fr)] grid-flow-col rounded-full p-[3px] capsule phone:w-full phone:auto-cols-[minmax(0,1fr)]"
+          className="grid auto-cols-[minmax(30px,1fr)] grid-flow-col rounded-full p-[3px] capsule phone:w-full phone:auto-cols-[minmax(0,1fr)] beside:w-full beside:auto-cols-[minmax(0,1fr)]"
         >
           {lesson.references.map((page, i) => (
             <button
@@ -76,7 +76,7 @@ export function MemoryDeck({ playback, snap }: { playback: Playback; snap: Playb
               style={{ "--pg": pageColor(page) } as React.CSSProperties}
               onClick={() => void playback.seek(i + 1)}
               className={cn(
-                "flex min-h-[42px] cursor-pointer flex-col items-center justify-center rounded-full border-0 bg-transparent px-1 py-[2px] leading-[1.15] phone:px-0",
+                "flex min-h-[42px] cursor-pointer flex-col items-center justify-center rounded-full border-0 bg-transparent px-1 py-[2px] leading-[1.15] phone:px-0 beside:px-0",
                 "hover:not-aria-pressed:bg-glass-hover aria-pressed:bg-sel focus-visible:ring-focus",
                 "relative not-first:before:absolute not-first:before:top-1/2 not-first:before:left-0 not-first:before:-mt-[7px] not-first:before:h-3.5 not-first:before:w-px not-first:before:bg-capsule-divider not-first:before:content-[''] aria-pressed:before:opacity-0 [[aria-pressed=true]+&]:before:opacity-0",
               )}
@@ -145,7 +145,7 @@ export function MemoryDeck({ playback, snap }: { playback: Playback; snap: Playb
           disabled={busy || index === total}
           onClick={() => void playback.nextAccess()}
         >
-          다음 접근
+          <span className="phone:beside:sr-only">다음 접근</span>
           <ChevronRightIcon aria-hidden="true" />
         </Button>
       </ButtonGroup>

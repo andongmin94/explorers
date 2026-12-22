@@ -117,12 +117,16 @@ export function Stage({
   );
 }
 
-/** The box the scene SVG fills (absolutely on the console, by width when stacked). */
+/**
+ * The box the scene SVG fills: the console's remaining height, --scene-h when
+ * stacked. On a phone the SVG sets the height itself, up to --scene-max-phone.
+ */
 export const sceneBoxClass = cn(
-  "relative min-h-[460px] phone:min-h-0",
-  "console:min-h-0 console:flex-auto console:overflow-visible",
+  "relative min-h-0 wide:h-(--scene-h)",
+  "console:h-auto console:flex-auto console:overflow-visible",
   "[&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:overflow-visible",
-  "console:[&>svg:first-child]:absolute console:[&>svg:first-child]:inset-0 console:[&>svg:first-child]:size-full console:[&>svg:first-child]:max-h-none",
+  "phone:[&>svg]:max-h-(--scene-max-phone)",
+  "wide:[&>svg:first-child]:absolute wide:[&>svg:first-child]:inset-0 wide:[&>svg:first-child]:size-full",
 );
 
 /** The deck: the floating control palette on the library's glass surface, in the side column. */

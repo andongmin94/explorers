@@ -94,7 +94,7 @@ function Resolutions({
             <tr>
               <Th>해결안</Th>
               <Th>C3의 제목 줄</Th>
-              <Th>C2와 다른 줄</Th>
+              <Th className="phone:hidden">C2와 다른 줄</Th>
               <Th />
             </tr>
           </thead>
@@ -113,12 +113,13 @@ function Resolutions({
                     <span className="block text-caption text-label-2">{r.description}</span>
                   </Td>
                   <Td className={cellClass}>{titleOf(r.content)}</Td>
-                  <Td className="font-mono">{diff}</Td>
+                  <Td className="font-mono phone:hidden">{diff}</Td>
                   <Td>
                     <Button
                       variant="filled"
                       size="sm"
                       data-compare={r.id}
+                      className="min-w-max"
                       onClick={() => onPlay(r.id)}
                     >
                       {r.id === choice ? "다시 보기" : "이 해결안으로"}
@@ -152,7 +153,7 @@ function Methods({
         <Text>{keepFlags(c.fork)}</Text>
       </SheetSection>
       <SheetSection className="overflow-x-auto">
-        <Table className="git-compare-table">
+        <Table className="git-compare-table phone:table-fixed">
           <thead>
             <tr>
               <Th />
@@ -160,7 +161,7 @@ function Methods({
                 <Th
                   key={col.variant}
                   aria-current={col.variant === choice ? "true" : undefined}
-                  className="aria-[current=true]:text-accent-text"
+                  className="aria-[current=true]:text-accent-text phone:w-[35%]"
                 >
                   {col.label}
                 </Th>
@@ -173,7 +174,7 @@ function Methods({
                 <RowTh>{row}</RowTh>
                 {c.columns.map((col) => (
                   <Td key={col.variant} className={cellClass}>
-                    {col.values[i]}
+                    {keepFlags(col.values[i])}
                   </Td>
                 ))}
               </tr>
@@ -186,9 +187,13 @@ function Methods({
                     variant={col.variant === choice ? "primary" : "filled"}
                     size="sm"
                     data-compare={col.variant}
+                    className="phone:[--lq-button-pad:6px]"
                     onClick={() => onPlay(col.variant)}
                   >
-                    {LABELS.replayMode}
+                    {/* The column names the method; a phone's column is too narrow to repeat it. */}
+                    <span>
+                      <span className="phone:sr-only">이 방식으로 </span>다시 보기
+                    </span>
                   </Button>
                 </Td>
               ))}
@@ -223,7 +228,7 @@ function Bases({
         <Text>{keepFlags(c.fork)}</Text>
       </SheetSection>
       <SheetSection className="overflow-x-auto">
-        <Table className="git-compare-table">
+        <Table className="git-compare-table phone:min-w-[480px]">
           <thead>
             <tr>
               <Th>줄</Th>

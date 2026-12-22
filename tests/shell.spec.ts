@@ -105,3 +105,73 @@ test("protocol: nothing is animated while the lesson waits", async ({ page }) =>
     )
     .toBe(0);
 });
+
+const EXPLORERS = {
+  protocol: "HTTP · 프로토콜 탐색기",
+  cpu: "RR과 FCFS · CPU 스케줄링 탐색기",
+  memory: "FIFO와 LRU · 메모리 탐색기",
+  transaction: "갱신 유실 · 트랜잭션 탐색기",
+  disk: "FCFS와 SSTF · 디스크 스케줄링 탐색기",
+  git: "Fast-forward · Git 탐색기",
+};
+for (const [slug, title] of Object.entries(EXPLORERS)) {
+  test(`${slug}: the play key is on the first screen, and the tab names the lesson`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/${slug}/`);
+    await expect(page).toHaveTitle(title);
+    const play = page.locator('[data-plate="deck"] button').filter({ hasText: "학습 시작" });
+    for (const [width, height] of [
+      [375, 553],
+      [390, 664],
+      [667, 375],
+      [844, 390],
+      [820, 1180],
+      [1024, 768],
+      [1280, 620],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(async () => {
+          const box = (await play.boundingBox())!;
+          return box.y + box.height;
+        }, `${width}x${height}`)
+        .toBeLessThanOrEqual(height);
+    }
+  });
+}
+
+for (const path of [
+  "cpu/",
+  "transaction/",
+  "git/",
+  "git/?lesson=auto-merge",
+  "git/?lesson=conflict",
+  "git/?lesson=rebase",
+])
+  test(`${path}: the comparison's words stay inside their buttons on a phone`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`/${path}`);
+      await page.locator('[data-action="compare"]').first().click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      const spilled = await dialog.locator("button").evaluateAll((buttons) =>
+        buttons.flatMap((button) => {
+          const words = document.createRange();
+          words.selectNodeContents(button.querySelector(".lq-button-state[data-current]")!);
+          const over = words.getBoundingClientRect().width - button.getBoundingClientRect().width;
+          return over > 0 ? [`${button.textContent} +${over}`] : [];
+        }),
+      );
+      expect(spilled, `${width}px`).toEqual([]);
+    }
+  });
+
+test("the sitemap at the root lists every page", async ({ request }) => {
+  expect(await (await request.get("/robots.txt")).text()).toContain("/sitemap.xml");
+  const map = await (await request.get("/sitemap.xml")).text();
+  for (const slug of Object.keys(EXPLORERS)) expect(map).toContain(`.com/${slug}/</loc>`);
+});

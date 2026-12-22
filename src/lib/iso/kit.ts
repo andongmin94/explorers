@@ -646,6 +646,16 @@ export function labelScale(svg: SVGSVGElement | null, { max = 2.2, min = 0.75 } 
   };
 }
 
+/**
+ * The aspect of a phone's scene, whose SVG sets its own height: `natural`, or
+ * wider where the stylesheet's max-height on the SVG would cut that height.
+ */
+export function phoneAspect(svg: SVGSVGElement, natural: number): number {
+  const max = parseFloat(getComputedStyle(svg).maxHeight);
+  const width = svg.parentElement?.clientWidth ?? 0;
+  return max && width ? Math.max(natural, width / max) : natural;
+}
+
 /** A path along the floor (or any z) through world points [[x, y], ...]. */
 export function floorPath(
   points: Point[],

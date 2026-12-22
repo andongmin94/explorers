@@ -87,7 +87,8 @@ export function DiskDeck({ playback, snap }: { playback: Playback; snap: Playbac
           disabled={index === N || busy}
           onClick={() => playback.next()}
         >
-          다음 요청 <ChevronRightIcon aria-hidden="true" />
+          <span className="phone:beside:sr-only">다음 요청</span>
+          <ChevronRightIcon aria-hidden="true" />
         </Button>
       </ButtonGroup>
 

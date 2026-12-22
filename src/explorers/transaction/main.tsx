@@ -20,8 +20,6 @@ else {
     lesson.id === "lost-update"
       ? lostUpdatePage
       : isolationPage(lesson.id as "repeatable-read" | "write-skew");
-  if (lesson.id !== "lost-update") document.title = `${lesson.name} · 트랜잭션 탐색기`;
-
   // The iso gradients are document-level SVG defs.
   mountIsoDefs();
 

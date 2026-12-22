@@ -96,7 +96,8 @@ export function ProtocolDeck({
           disabled={done}
           onClick={controller.stepEvent}
         >
-          다음 사건
+          {/* Below 375px the words leave the play key too little room. */}
+          <span className="max-[374px]:sr-only">다음 사건</span>
           <SkipForwardIcon aria-hidden="true" />
         </Button>
       </ButtonGroup>

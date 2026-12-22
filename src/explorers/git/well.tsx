@@ -14,7 +14,7 @@ import type { Lesson } from "./lesson-model.ts";
 import { kindOfFor } from "./scene.ts";
 import type { GitState, StageKey } from "./types.ts";
 
-const DESKTOP = "(min-width: 1100px) and (min-height: 700px)";
+export const CONSOLE_QUERY = "(min-width: 1100px) and (min-height: 700px)";
 
 const tinted =
   "bg-[color-mix(in_srgb,var(--git-row)_13%,transparent)] shadow-[inset_3px_0_var(--git-row)]";
@@ -45,7 +45,7 @@ function Column({ head, children }: { head: React.ReactNode; children: React.Rea
     <div
       className={cn(
         "min-w-0 pt-2.5 pb-3 [&+&]:border-s [&+&]:border-separator-soft",
-        "phone:[&+&]:border-s-0 phone:[&+&]:border-t console:[&+&]:border-s-0 console:[&+&]:border-t",
+        "phone:[&+&]:border-s-0 phone:[&+&]:border-t beside:[&+&]:border-s-0 beside:[&+&]:border-t console:[&+&]:border-s-0 console:[&+&]:border-t",
         "console:py-2.5 console:group-data-compact/well:pt-[7px] console:group-data-compact/well:pb-2 console:group-data-tight/well:py-1",
       )}
     >
@@ -141,7 +141,7 @@ export function FileWell({ lesson, state }: { lesson: Lesson; state: GitState })
     const fitWell = () => {
       delete well.dataset.compact;
       delete well.dataset.tight;
-      if (!window.matchMedia(DESKTOP).matches) return;
+      if (!window.matchMedia(CONSOLE_QUERY).matches) return;
       if (well.scrollHeight > well.clientHeight + 1) well.dataset.compact = "";
       if (well.scrollHeight > well.clientHeight + 1) well.dataset.tight = "";
     };
@@ -158,12 +158,12 @@ export function FileWell({ lesson, state }: { lesson: Lesson; state: GitState })
       id="well"
       aria-label="welcome.txt 내용"
       className={cn(
-        "group/well relative z-[1] mx-5 mt-1 mb-[18px] grid grid-cols-3 overflow-hidden rounded-group bg-window p-0",
+        "group/well relative z-[1] grid grid-cols-3 overflow-hidden rounded-group bg-window p-0",
         "text-caption leading-[1.55] text-label",
         "shadow-[0_0_0_1px_var(--separator),0_8px_30px_rgb(0_0_0/0.08)]",
         "dark:bg-[color-mix(in_srgb,var(--window)_90%,white)] dark:shadow-[0_0_0_1px_var(--separator),0_8px_30px_rgb(0_0_0/0.35)]",
-        "phone:mx-3.5 phone:mb-3.5 phone:grid-cols-1",
-        "console:m-0 console:me-1 console:max-h-[calc(100%-16px)] console:grid-cols-1 console:self-center console:leading-[1.45] console:[grid-area:2/2]",
+        "phone:grid-cols-1 beside:grid-cols-1",
+        "console:me-1 console:max-h-[calc(100%-16px)] console:grid-cols-1 console:self-center console:leading-[1.45] console:[grid-area:2/2]",
         "console:data-tight:leading-[1.25]",
       )}
     >

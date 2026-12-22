@@ -27,6 +27,7 @@ import {
   type Point,
   type Tray,
   wellDef,
+  phoneAspect,
 } from "@/lib/iso/kit.ts";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -419,8 +420,9 @@ function frameBoxes(k = 1) {
     const w = Math.max(n.title.length * 14, n.sub.length * 9.5) * k;
     const lx = ax + n.dx;
     const left = n.anchor === "end" ? lx - w : n.anchor === "start" ? lx : lx - w / 2;
-    const below = n.dy > 12;
-    return [left, ay + n.dy - (below ? 4 : 16) * k, w, 38 * k];
+    // The label scales about the end of its leader (see callout()).
+    const ly = ay + n.dy;
+    return n.dy > 12 ? [left, ly - 11.25 - 3 * k, w, 38 * k] : [left, ly + 25 - 41 * k, w, 43 * k];
   });
   boxes.push([
     RULER.x0,
@@ -627,12 +629,21 @@ export function createDiskScene(
     if (!svg) return;
     // A phone draws the SVG at its own aspect (width 100%, height auto).
     const wide = mode !== "narrow";
-    const opts = { stageAspect: wide ? host : 1.12, fill: wide ? 0.96 : 0.97, pad: 4 };
+    const opts = {
+      stageAspect: wide ? host : phoneAspect(svg, 1.12),
+      fill: wide ? 0.96 : 0.97,
+      pad: 4,
+    };
     // Callout labels grow by 1/scale under labelScale(): frame them at that size.
     let vb = fitScene(points, { ...opts, labels: frameBoxes(1) });
-    const width = svg.getBoundingClientRect().width || host.clientWidth;
-    const k = width ? Math.min(2.2, Math.max(1, Number(vb.split(" ")[2]) / width)) : 1;
-    if (k > 1) vb = fitScene(points, { ...opts, labels: frameBoxes(k) });
+    const { width, height } = svg.getBoundingClientRect();
+    // Some passes: a larger label makes the frame larger, and that the label.
+    for (let pass = 0; pass < 4 && width && height; pass++) {
+      const [, , w, h] = vb.split(" ").map(Number);
+      const k = Math.min(2.2, Math.max(1, w / width, wide ? h / height : 0));
+      if (k === 1) break;
+      vb = fitScene(points, { ...opts, labels: frameBoxes(k) });
+    }
     if (svg.getAttribute("viewBox") !== vb) svg.setAttribute("viewBox", vb);
   }
   function build() {

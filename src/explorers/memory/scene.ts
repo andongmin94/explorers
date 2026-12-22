@@ -30,6 +30,7 @@ import {
   travel as kitTravel,
   type Point,
   wellDef,
+  phoneAspect,
 } from "@/lib/iso/kit.ts";
 import type { Algorithm, Frame, SelectReason, Step } from "./types.ts";
 
@@ -525,7 +526,7 @@ export function createMemoryScene(
     if (!svg) return;
     // On a phone the SVG sets its own height, so it gets a fixed aspect.
     const phone = narrow.matches || !host.clientHeight;
-    const stageAspect: number | Element = phone ? 1.9 : host;
+    const stageAspect: number | Element = phone ? phoneAspect(svg, 1.9) : host;
     // labelScale() enlarges the callouts when the scene renders below 1 px per
     // unit, so frame once, estimate that factor, and frame again with it.
     let k = 1;

@@ -15,6 +15,7 @@ import { Muted } from "@/components/ui/typography.tsx";
 import { createProgress, type Progress } from "@/lib/lesson-kit.ts";
 import { currentLesson, progressIdFor } from "@/lib/lesson-rail.ts";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
+import { useMediaQuery } from "@/lib/use-media-query.ts";
 import { GitComparison } from "./comparison.tsx";
 import { GitDeck } from "./deck.tsx";
 import { FILE_NAME } from "./engine.ts";
@@ -26,7 +27,7 @@ import { Playback, usePlayback, type PlaybackSnapshot } from "./playback.ts";
 import { GitPrediction, type Quiz } from "./prediction.tsx";
 import { GitRecords, type RecordTab } from "./records.tsx";
 import { GitSide, stepView, type SideTab } from "./side.tsx";
-import { FileWell } from "./well.tsx";
+import { CONSOLE_QUERY, FileWell } from "./well.tsx";
 
 function useProgressSummary(progress: Progress) {
   const [cache] = useState(() => ({ value: progress.summary() }));
@@ -121,6 +122,9 @@ export function App() {
   useEffect(() => () => playback.dispose(), [playback]);
 
   const last = snap.run.steps.length - 1;
+  const onConsole = useMediaQuery(CONSOLE_QUERY);
+  const well = <FileWell lesson={lesson} state={snap.shown} />;
+
   return (
     <ExplorerPage>
       <Toolbar
@@ -158,9 +162,17 @@ export function App() {
           foot={<StatusLine lesson={lesson} snap={snap} />}
         >
           <GitScene playback={playback} focus={text.focus} busy={snap.busy} />
-          <FileWell lesson={lesson} state={snap.shown} />
+          {onConsole && well}
         </Stage>
-        <GitDeck playback={playback} snap={snap} />
+        {onConsole ? (
+          <GitDeck playback={playback} snap={snap} />
+        ) : (
+          // Stacked, the files go under the deck: above it they push the play key off screen.
+          <div className="flex min-w-0 flex-col gap-(--console-gap) [grid-area:deck]">
+            <GitDeck playback={playback} snap={snap} />
+            {well}
+          </div>
+        )}
         <GitSide
           lesson={lesson}
           playback={playback}

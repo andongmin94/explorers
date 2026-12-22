@@ -98,10 +98,6 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
   // Predictions answered in this visit, by quiz id ("fifo-5"): their hints may show.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(() => new Set());
 
-  useEffect(() => {
-    document.title = `메모리 탐색기 · ${lesson.name}`;
-  }, [lesson]);
-
   const { run, mode, index, busy } = snap;
   const next = run.steps[index + 1];
   const nextQuiz = !busy && next ? lesson.predict(next, run, mode) : null;
@@ -186,7 +182,7 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
           </>
         }
       />
-      <Console>
+      <Console className="[--deck-lead:56px]">
         <LessonRail
           explorer="memory"
           title="페이지 교체"

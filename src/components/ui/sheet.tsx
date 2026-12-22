@@ -68,7 +68,7 @@ export function SheetBody({ className, ...props }: React.ComponentProps<"div">) 
 export function SheetFoot({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex items-center justify-end gap-2.5 pr-5 pb-5 pl-6", className)}
+      className={cn("flex flex-wrap items-center justify-end gap-2.5 pr-5 pb-5 pl-6", className)}
       {...props}
     />
   );

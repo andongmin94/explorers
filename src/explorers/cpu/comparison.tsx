@@ -131,11 +131,11 @@ function Body({
                     {title}
                     <span className="block text-caption text-label-2">{description}</span>
                   </Td>
-                  <Td className={cn("tabular-nums", betterA)}>
+                  <Td className={cn("whitespace-nowrap tabular-nums", betterA)}>
                     {number(a.stats[key])}
                     {unit}
                   </Td>
-                  <Td className={cn("tabular-nums", betterB)}>
+                  <Td className={cn("whitespace-nowrap tabular-nums", betterB)}>
                     {number(b.stats[key])}
                     {unit}
                   </Td>

@@ -50,7 +50,7 @@ export function CpuDeck({ playback, snap }: { playback: Playback; snap: Playback
       <div
         className={cn(
           "grid w-full min-w-0 items-end gap-x-3 gap-y-2.5",
-          hasQuantum && "grid-cols-[minmax(0,1fr)_132px] phone:grid-cols-1",
+          hasQuantum && "grid-cols-[minmax(0,1fr)_132px] phone:grid-cols-1 beside:grid-cols-1",
         )}
       >
         <Field>
@@ -150,7 +150,8 @@ export function CpuDeck({ playback, snap }: { playback: Playback; snap: Playback
           disabled={snap.finished}
           onClick={() => playback.nextEvent()}
         >
-          다음 사건
+          {/* Below 375px, and beside the scene, the words leave the play key too little room. */}
+          <span className="max-[374px]:sr-only beside:sr-only">다음 사건</span>
           <SkipForwardIcon aria-hidden="true" />
         </Button>
       </ButtonGroup>

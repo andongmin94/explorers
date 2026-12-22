@@ -71,7 +71,7 @@ export function GitDeck({ playback, snap }: { playback: Playback; snap: Playback
           disabled={index === last || busy || gated}
           onClick={() => playback.next()}
         >
-          다음 사건
+          <span className="phone:beside:sr-only">다음 사건</span>
           <ChevronRightIcon aria-hidden="true" />
         </Button>
       </ButtonGroup>

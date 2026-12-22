@@ -52,6 +52,9 @@ export function App({ lesson: first }: { lesson: Lesson }) {
   const sheetOpen = snap.quiz !== null;
 
   useEffect(() => () => controller.dispose(), [controller]);
+  useEffect(() => {
+    document.title = `${lesson.name} · 프로토콜 탐색기`;
+  }, [lesson.name]);
 
   // Inspecting a packet makes the records taller. <Console> recomputes
   // --records-extra only when the deck or the grid resizes, so do it here

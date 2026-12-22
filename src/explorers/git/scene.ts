@@ -28,6 +28,7 @@ import {
   tray,
   type Point,
   wellDef,
+  phoneAspect,
 } from "@/lib/iso/kit.ts";
 import { contentKindOf, lineKinds, VERSIONS } from "./engine.ts";
 import type { SceneLayout } from "./lesson-model.ts";
@@ -126,7 +127,6 @@ const screen = ([x, y, z = 0]: Point): [number, number] =>
   project(x, y, z).map(r2) as [number, number];
 const translate = ([sx, sy]: Point) => `translate(${sx}px, ${sy}px)`;
 const attr = (s: unknown) => String(s).replace(/"/g, "&quot;");
-const desktopQuery = "(min-width: 1100px) and (min-height: 700px)";
 
 /** Label of a snapshot token: the commit it equals, or Δ for a new change. */
 function snapshotLabel(content: string | null, commits: GitState["commits"]) {
@@ -390,7 +390,6 @@ export function createGitScene(
   const svg = $<SVGSVGElement>("svg");
   const commitEl = (id: string) => $$("[data-commit]").find((el) => el.dataset.commit === id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const desktop = matchMedia(desktopQuery);
   const phone = matchMedia("(max-width: 759px)");
   let active: Run | null = null;
   let lastState: GitState | null = null;
@@ -452,8 +451,9 @@ export function createGitScene(
     if (destroyed) return;
     const rect = host.getBoundingClientRect();
     if (!rect.width) return;
-    const fixed = desktop.matches ? 0 : phone.matches ? 1.5 : 1.7;
-    const aspect = fixed || Math.max(0.6, rect.width / Math.max(1, rect.height));
+    const aspect = phone.matches
+      ? phoneAspect(svg, 1.5)
+      : Math.max(0.6, rect.width / Math.max(1, rect.height));
     let kk = 1;
     let box = "";
     // Some passes: the labels' size depends on the scale, which depends on the frame.

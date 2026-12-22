@@ -95,7 +95,7 @@ export function TxDeck({
           disabled={snap.index === snap.last || snap.busy}
           onClick={() => void player.next()}
         >
-          다음 사건
+          <span className="phone:beside:sr-only">다음 사건</span>
           <ChevronRightIcon aria-hidden="true" />
         </Button>
       </ButtonGroup>

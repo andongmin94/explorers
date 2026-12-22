@@ -26,6 +26,7 @@ import {
   tray,
   type Point,
   wellDef,
+  phoneAspect,
 } from "@/lib/iso/kit.ts";
 import type { ClientId } from "./types.ts";
 
@@ -377,19 +378,17 @@ export function sceneSvg({
 /**
  * Put the scene into its host and keep it framed: the viewBox follows the
  * stage's aspect (fitScene) and callout labels stay legible (labelScale).
- * On mobile the stage takes its height from the scene, so a fixed aspect.
+ * On a phone the stage takes its height from the scene, so a fixed aspect.
  * destroy() stops watching and empties the host.
  */
 export function mountScene(host: HTMLElement, { svg, frame }: SceneSource) {
   host.innerHTML = svg;
   const el = host.querySelector("svg")!;
-  // Only the desktop console gives the stage a height of its own; stacked
-  // (and on phones) the scene's height follows its viewBox, so framing to the
+  // On a phone the scene's height follows its viewBox, so framing to the
   // host's aspect would feed back into itself and shrink the scene.
   const mobile = matchMedia("(max-width: 759px)");
-  const desk = matchMedia("(min-width: 1100px) and (min-height: 700px)");
   const fit = () => {
-    const stageAspect = mobile.matches ? 1.35 : !desk.matches || !host.clientHeight ? 1.6 : host;
+    const stageAspect = mobile.matches ? phoneAspect(el, 1.35) : host;
     el.setAttribute(
       "viewBox",
       fitScene(frame.points, { stageAspect, fill: 0.9, labels: frame.labels }),
@@ -399,14 +398,12 @@ export function mountScene(host: HTMLElement, { svg, frame }: SceneSource) {
   const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
   observer?.observe(host);
   mobile.addEventListener?.("change", fit);
-  desk.addEventListener?.("change", fit);
   const stopLabels = labelScale(el);
   return {
     svg: el,
     destroy() {
       observer?.disconnect();
       mobile.removeEventListener?.("change", fit);
-      desk.removeEventListener?.("change", fit);
       stopLabels();
       host.innerHTML = "";
     },

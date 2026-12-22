@@ -11,6 +11,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Label, VisuallyHidden } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
+import { explorers } from "@/lib/explorers.ts";
 import { lessonStatus, type LessonStatus, type Progress } from "@/lib/lesson-kit.ts";
 import { lessonHref, progressIdFor, type RailLesson } from "@/lib/lesson-rail.ts";
 import { GlassLayer } from "./plate.tsx";
@@ -57,6 +58,13 @@ export function LessonRail({
   const railButton = useRailButton();
   const ref = useRef<HTMLElement>(null);
   useProgressVersion(progress);
+
+  // The tab names the lesson first: several open tabs tell apart.
+  useEffect(() => {
+    const lesson = lessons.find(({ id }) => id === current);
+    const page = explorers.find(({ slug }) => slug === explorer);
+    if (lesson && page) document.title = `${lesson.name} · ${page.label}`;
+  }, [explorer, lessons, current]);
 
   // Opening the drawer moves focus to the current lesson.
   useEffect(() => {
