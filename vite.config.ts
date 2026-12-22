@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from "vite";
 import { bootFrame } from "./src/lib/boot-frame.ts";
 import { explorers } from "./src/lib/explorers.ts";
+import { shareTags } from "./src/lib/share-tags.ts";
 
 const page = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -20,14 +21,15 @@ function addTrailingSlash(server: ViteDevServer | PreviewServer) {
   });
 }
 
-// The page's first picture (src/lib/boot-frame.ts), and in protocol a head start
+// The page's first picture (src/lib/boot-frame.ts), what a shared link shows
+// (src/lib/share-tags.ts), and in protocol a head start
 // for the lesson that opens by default, which its entry would ask for only once
 // it runs.
 const bootPlugin: Plugin = {
   name: "explorer-boot",
   transformIndexHtml: {
     order: "post",
-    handler(html, { bundle }) {
+    handler(html, { bundle, path }) {
       const slug = /<html[^>]*data-explorer="(\w+)"/.exec(html)?.[1];
       const entry = explorers.find((explorer) => explorer.slug === slug);
       if (!entry) return;
@@ -39,11 +41,14 @@ const bootPlugin: Plugin = {
           : [];
       return {
         html: html.replace('<div id="app"></div>', () => bootFrame(entry.label)),
-        tags: lesson.map((file) => ({
-          tag: "link",
-          attrs: { rel: "modulepreload", crossorigin: true, href: `/${file.fileName}` },
-          injectTo: "head" as const,
-        })),
+        tags: [
+          ...shareTags(entry, path, html),
+          ...lesson.map((file) => ({
+            tag: "link",
+            attrs: { rel: "modulepreload", crossorigin: true, href: `/${file.fileName}` },
+            injectTo: "head" as const,
+          })),
+        ],
       };
     },
   },
