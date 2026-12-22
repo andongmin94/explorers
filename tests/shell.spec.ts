@@ -265,6 +265,23 @@ test("protocol: a held step still names the packet on the wire", async ({ page }
   await page.locator('[data-action="next"]').click();
   await page.locator('[data-action="next"]').click();
   const side = page.locator('[data-plate="side"]');
-  await expect(side).toContainText("지금 지나가는 패킷");
+  // The step's text holds the answer: it stays hidden from the start.
+  await expect(side).toContainText("패킷이 곧 출발합니다");
+  await expect(side).toContainText("지금 지나가는 패킷", { timeout: 10_000 });
+  await expect(side).not.toContainText("203.0.113.10");
   await expect(side.locator("[data-packet-info]")).toContainText("DNS 쿼리");
+});
+
+test("protocol: 학습 시작 works before the fonts have arrived", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/*.woff2*", async (route) => {
+    await held;
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/protocol/", { waitUntil: "commit" });
+  const key = page.locator('[data-action="toggle"]');
+  await key.click();
+  await expect(key).toContainText("일시정지");
+  release();
 });

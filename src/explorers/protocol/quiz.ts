@@ -229,8 +229,31 @@ function getPendingQuiz(
   return quiz && !answered.has(quiz.packet) ? quiz : null;
 }
 
+/**
+ * The unanswered question that hides the current step's text: the pending one,
+ * or one later in the same step, so the step does not show its answer first
+ * and hide it when the question comes up.
+ */
+function getHoldingQuiz(
+  lesson: Lesson,
+  playback: PlaybackState | null | undefined,
+  answered = new Set<number>(),
+) {
+  const pending = getPendingQuiz(lesson, playback, answered);
+  if (pending || !playback?.started || playback.done) return pending;
+  const upcoming = getUpcomingPacket(playback);
+  if (upcoming < 0) return null;
+  return (
+    getLessonQuizzes(lesson).find(
+      (quiz: Quiz) =>
+        quiz.step === playback.activeStep && quiz.packet > upcoming && !answered.has(quiz.packet),
+    ) ?? null
+  );
+}
+
 export {
   getGuidedStops,
+  getHoldingQuiz,
   getKeySteps,
   getLessonQuizzes,
   getPacketAnswer,

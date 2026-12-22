@@ -12,6 +12,7 @@ import { getLessonPackets } from "./packets/encode.ts";
 import { markKeyScene, markPrediction, recordLessonProgress } from "./progress.ts";
 import {
   getGuidedStops,
+  getHoldingQuiz,
   getKeySteps,
   getLessonQuizzes,
   getPacketPositions,
@@ -68,6 +69,8 @@ export interface Snapshot {
   view: ViewMode;
   /** The prediction that still hides its answer. */
   pending: Quiz | null;
+  /** The question that hides the current step's text (pending, or later in the step). */
+  holding: Quiz | null;
   /** The question that can be opened now (the key is enabled). */
   available: Quiz | null;
   /** The next question at or after the upcoming packet (the key's label). */
@@ -162,6 +165,7 @@ export class ProtocolController {
       speed: this.speed,
       view: this.view,
       pending: state ? getPendingQuiz(lesson, state, answered) : null,
+      holding: getHoldingQuiz(lesson, state, answered),
       available,
       upcoming,
       availableAnswered: Boolean(available && answered.has(available.packet)),
@@ -335,7 +339,7 @@ export class ProtocolController {
     const lesson = this.lesson;
     updateSequenceDiagram(panel, state, lesson);
     // The sequence's step label would name the pending answer (e.g. "Server Hello").
-    const pending = getPendingQuiz(lesson, state, this.answeredIn(lesson));
+    const pending = getHoldingQuiz(lesson, state, this.answeredIn(lesson));
     panel
       .querySelectorAll<SVGGElement>(".seq-step")
       .forEach((label) =>
@@ -360,15 +364,25 @@ export class ProtocolController {
 
   /* ---------- playback ---------- */
 
-  toggle = () => this.player?.toggle();
-  stepEvent = () => this.player?.step();
+  /**
+   * The player, for a control the learner pressed. The first lesson waits for
+   * the fonts; a press before that starts it at once instead of being lost.
+   */
+  private ready() {
+    if (!this.player && this.network) this.selectLesson(this.lesson.id, true);
+    return this.player;
+  }
+
+  toggle = () => this.ready()?.toggle();
+  stepEvent = () => this.ready()?.step();
   pause = () => this.player?.pause();
 
   jumpToStep(index: number) {
-    if (!this.player) return;
+    const player = this.ready();
+    if (!player) return;
     this.cancelQuiz();
     this.heldInStream = -1;
-    this.player.jump(index, {
+    player.jump(index, {
       paused: Boolean(this.playback?.started && !this.playback.playing),
     });
   }

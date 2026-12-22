@@ -274,7 +274,7 @@ export function ProtocolSide({
   onTab: (tab: SideTab) => void;
   progressVersion: number;
 }) {
-  const { lesson, playback, pending } = snap;
+  const { lesson, playback, holding: pending } = snap;
   const stacked = useMediaQuery(STACKED);
   const lessonPager = usePager();
   const stepsPager = usePager();

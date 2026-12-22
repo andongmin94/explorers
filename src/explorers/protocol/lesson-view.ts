@@ -70,6 +70,7 @@ const OSI_NAMES = [
 
 const HOLD_TITLE = "다음 패킷을 먼저 맞혀 보세요";
 const MOVING_TITLE = "지금 지나가는 패킷";
+const AHEAD_TITLE = "패킷이 곧 출발합니다";
 const HOLD_TEXT = "답을 고르거나 패킷이 지나가면 이 단계의 설명이 열립니다.";
 
 /** The facts that do not contain the pending answer. */
@@ -149,7 +150,9 @@ function buildOverviewState(
       (displayedPacket?.type === "packet" &&
         firstPacketNumber <= pending!.packet &&
         playback.packets[firstPacketNumber - 1] !== "future"));
-  const moving = held && showPacket && playback.running;
+  // The question is about a later packet of this step: watch this one first.
+  const ahead = held && playback.packets.indexOf("future") < pending!.packet;
+  const moving = held && showPacket && (ahead || playback.running);
   const view = !playback.started ? "overview" : playback.done ? "recap" : "step";
   const info: Partial<LearningInfo> = learning[lesson.id] ?? {};
   const state: OverviewState = {
@@ -197,9 +200,9 @@ function buildOverviewState(
       ? {
           label,
           key,
-          title: moving ? MOVING_TITLE : HOLD_TITLE,
+          title: moving ? MOVING_TITLE : ahead ? AHEAD_TITLE : HOLD_TITLE,
           desc: "",
-          text: moving ? "" : HOLD_TEXT,
+          text: moving || ahead ? "" : HOLD_TEXT,
           facts: [],
           hold: true,
           misconceptions: [],

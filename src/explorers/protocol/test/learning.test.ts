@@ -18,6 +18,7 @@ import {
   getKeySteps,
   getLessonQuizzes,
   getPacketPositions,
+  getHoldingQuiz,
   getPendingQuiz,
 } from "../quiz.ts";
 import { HOLD_TITLE, buildOverviewState, visibleLessonText } from "../lesson-view.ts";
@@ -129,6 +130,25 @@ for (const lesson of Object.values(lessonsById)) {
     }
   });
 }
+
+test("a step with a question later in it is held from its first packet on", () => {
+  let checked = 0;
+  for (const lesson of Object.values(lessonsById)) {
+    const positions = getPacketPositions(lesson);
+    for (const quiz of getLessonQuizzes(lesson)) {
+      const first = positions.findIndex((p) => p.step === quiz.step);
+      if (first === quiz.packet) continue;
+      const playback = snapshotBefore(lesson, first, { activeStep: quiz.step });
+      const held = buildOverviewState(playback, lesson, 0, {
+        pending: getHoldingQuiz(lesson, playback),
+      });
+      assert.equal(held.held, true, `${lesson.id} #${quiz.packet}`);
+      assert.deepEqual(held.content!.facts, []);
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
+});
 
 test("the quiz's step is held: title and description only as a placeholder, no facts", () => {
   const tcp = lessonsById.tcp;
