@@ -53,7 +53,6 @@ export function MemoryPrediction({
       onOpenChange={(open) => !open && onClose()}
       revealed={picked !== null}
       onReveal={() => onReveal(quiz)}
-      className="w-[min(580px,calc(100vw-24px))]"
     >
       <SheetSection>
         <Label>

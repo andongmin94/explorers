@@ -68,7 +68,7 @@ export function ProtocolDeck({
           <ChevronLeftIcon aria-hidden="true" />
         </Button>
         <Button
-          variant="plain"
+          variant={label === LABELS.start ? "primary" : "plain"}
           data-action="toggle"
           data-label={label}
           title={translate("Play / pause (Space)")}

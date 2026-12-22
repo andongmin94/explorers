@@ -96,7 +96,7 @@ export function Meter({
   );
 }
 
-/** Inline tip (TipKit-style): a quiet rounded fill with a status dot; `accent` colours only the dot. */
+/** Inline tip (TipKit-style): a quiet rounded fill with a status dot; `accent` (the step's 핵심, a right answer) tints it. */
 export function Note({
   className,
   accent,
@@ -110,8 +110,7 @@ export function Note({
       className={cn(
         "m-0 flex gap-2.5 rounded-note border-0 px-3 py-2.5 text-control leading-[1.55] text-label keep-all text-pretty",
         "before:mt-[0.5em] before:size-2 before:flex-none before:rounded-full before:content-['']",
-        "bg-fill-3",
-        accent ? "before:bg-accent" : "before:bg-label-3",
+        accent ? "bg-accent-fill before:bg-accent" : "bg-fill-3 before:bg-label-3",
         className,
       )}
       {...props}

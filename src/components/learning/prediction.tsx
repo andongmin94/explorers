@@ -1,5 +1,6 @@
 // 예측 (docs/DESIGN.md → Learning model): a sheet opened just before a
-// decision. While it is open nothing on screen gives the answer away; each
+// decision, docked beside the scene so the learner can read the answer's
+// evidence there. While it is open nothing on screen gives the answer away; each
 // option has its own why; answering never gates progress. The explorer
 // fills the body (context, choices, follow-ups); this file gives the frame
 // and the parts every prediction shares.
@@ -13,6 +14,30 @@ export { SheetSection } from "@/components/ui/sheet.tsx";
 import { Heading, Index, Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { LABELS } from "@/lib/lesson-kit.ts";
+import { useDock } from "@/lib/use-dock.ts";
+
+/** The docked sheet: the scene stays in full view beside (or above) it. */
+export function PredictionContent({
+  className,
+  style,
+  ...props
+}: Omit<React.ComponentProps<typeof SheetContent>, "style"> & { style?: React.CSSProperties }) {
+  const dock = useDock(true);
+  return (
+    <SheetContent
+      aria-labelledby="prediction-title"
+      overlayClassName="bg-transparent backdrop-blur-none"
+      className={cn(
+        "reading-size @container",
+        !dock &&
+          "top-auto bottom-2 max-h-[56dvh] w-[min(720px,calc(100vw-16px))] translate-y-0 phone:[--reading:14px]",
+        className,
+      )}
+      style={{ ...dock, ...style }}
+      {...props}
+    />
+  );
+}
 
 /** The sheet: "? 예측" head, the body, and "실제로 확인 →" once answered. */
 export function PredictionSheet({
@@ -31,7 +56,7 @@ export function PredictionSheet({
   onReveal: () => void;
   children: ReactNode;
   bodyClassName?: string;
-} & Omit<React.ComponentProps<typeof SheetContent>, "children">) {
+} & Omit<React.ComponentProps<typeof PredictionContent>, "children">) {
   const reveal = useRef<HTMLButtonElement>(null);
   // The reveal key takes focus once it appears, so Enter plays the answer.
   useEffect(() => {
@@ -39,7 +64,7 @@ export function PredictionSheet({
   }, [revealed]);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent aria-labelledby="prediction-title" {...props}>
+      <PredictionContent {...props}>
         <SheetHead>
           <Label>
             <Index>?</Index> {LABELS.predictTitle}
@@ -55,7 +80,7 @@ export function PredictionSheet({
             </SheetFoot>
           )}
         </div>
-      </SheetContent>
+      </PredictionContent>
     </Sheet>
   );
 }
@@ -76,7 +101,10 @@ export function ChoiceKey({
       variant="filled"
       aria-disabled={answered || undefined}
       disabled={answered && !mark}
-      className={cn("justify-start text-left font-medium whitespace-normal", className)}
+      className={cn(
+        "justify-start text-left font-medium whitespace-normal [--lq-button-font:14px]",
+        className,
+      )}
       {...props}
     >
       {children}

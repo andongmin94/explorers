@@ -173,11 +173,12 @@ export class Playback {
     return routePoints(this.run().steps, n);
   }
 
-  /** A 핵심 장면 counts once it is on screen (not mid-move). */
+  /** A 핵심 장면 counts once it is on screen (not mid-move); the start screen once it is left. */
   private render() {
     const scenes = this.lesson.scenes[this.algorithm];
-    if (!this.busy && scenes.some((m) => m.n === this.committed))
-      this.progress.markScene(`${this.algorithm}:${this.committed}`);
+    if (!this.busy && this.committed > 0)
+      for (const { n } of scenes)
+        if (n === 0 || n === this.committed) this.progress.markScene(`${this.algorithm}:${n}`);
     this.emit();
   }
 

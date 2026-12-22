@@ -361,7 +361,7 @@ export function sceneSvg({
     <g class="tx-parked"></g>
     ${client("T2", screens)}
     ${client("T1", screens)}
-    ${callout({ ...c.db, title: dbTitle, sub: dbSub })}
+    ${callout({ ...c.db, title: dbTitle, sub: dbSub, cls: "tx-callout-db" })}
     ${callout({ ...c.T1, title: names.T1, sub: "IDLE", cls: "tx-callout-t1" })}
     ${callout({ ...c.T2, title: names.T2, sub: "IDLE", cls: "tx-callout-t2" })}
     <g class="tx-movers"><g class="tx-mover" data-mover="T1"></g><g class="tx-mover" data-mover="T2"></g></g>
@@ -556,6 +556,25 @@ export function setLamp(el: SVGElement, owner: ClientId | null) {
 export function setStatus(svg: SVGSVGElement, id: ClientId, text: string) {
   const sub = svg.querySelector(`.tx-callout-${id.toLowerCase()} .iso-callout-sub`)!;
   if (sub.textContent !== text) sub.textContent = text;
+}
+
+/** How a run ended: what the database says against what the orders asked for. */
+export interface Verdict {
+  ok: boolean;
+  text: string;
+}
+
+/**
+ * Print the verdict on the database: its callout says it and the committed
+ * cells take its colour. null puts the callout's own line back.
+ */
+export function setVerdict(svg: SVGSVGElement, verdict: Verdict | null) {
+  const sub = svg.querySelector<SVGTextElement>(".tx-callout-db .iso-callout-sub")!;
+  sub.dataset.own ??= sub.textContent ?? "";
+  const text = verdict?.text ?? sub.dataset.own;
+  if (sub.textContent !== text) sub.textContent = text;
+  if (verdict) svg.dataset.verdict = verdict.ok ? "ok" : "bad";
+  else delete svg.dataset.verdict;
 }
 
 export type Moves = ReturnType<typeof createMoves>;

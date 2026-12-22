@@ -177,12 +177,11 @@ export function DiskSide({
     items.push({
       key: "takeaway",
       node: (
-        <div className="grid gap-1.5">
-          <Label>{LABELS.key}</Label>
-          <Note as="p" accent id="takeaway">
-            {fix(lesson.takeawayAt(algorithm, committed))}
-          </Note>
-        </div>
+        <Note accent id="takeaway">
+          <span>
+            <b>{LABELS.key}</b> {fix(lesson.takeawayAt(algorithm, committed))}
+          </span>
+        </Note>
       ),
     });
     // 오개념 바로잡기 at the 핵심 장면 where this run shows it.

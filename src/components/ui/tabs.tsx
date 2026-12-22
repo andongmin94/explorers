@@ -58,7 +58,7 @@ export function TabsPanel({
   return (
     <TabsContent
       className={cn(
-        "flex-[0_1_auto] rounded-none bg-transparent p-0 text-inherit focus-visible:ring-0",
+        "[.side-panel_&]:reading-size flex-[0_1_auto] rounded-none bg-transparent p-0 text-inherit focus-visible:ring-0",
         className,
       )}
       {...props}

@@ -63,8 +63,6 @@ export class Playback {
     this.milestones = lesson.milestones(this.runs);
     this.total = lesson.references.length;
     this.modeId = lesson.modes[0].id;
-    // The start screen is the first 핵심 장면.
-    progress.markScene(0);
   }
 
   /* ---------- store ---------- */
@@ -170,7 +168,9 @@ export class Playback {
     this.committed = target;
     this.motionPaused = false;
     const stop = this.milestones.some((m) => m.index === target);
-    if (stop) this.progress.markScene(target);
+    // The start screen is the first 핵심 장면: seen once the learner moves on.
+    if (target > 0) this.progress.markScene(0);
+    if (stop && target > 0) this.progress.markScene(target);
     if (target === this.total || (this.guided && stop)) this.playing = false;
     this.emit();
     this.schedule();

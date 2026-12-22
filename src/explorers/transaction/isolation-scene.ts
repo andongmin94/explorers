@@ -25,10 +25,12 @@ import {
   setLock,
   setScreen,
   setStatus,
+  setVerdict,
   setWaiting,
   sqlToken,
   type PhaseReport,
   type TxScene,
+  type Verdict,
 } from "./stage.ts";
 import type { ClientId } from "./types.ts";
 
@@ -43,6 +45,17 @@ const STATUS = {
 };
 
 const latest = (state: IsoState, row: string) => state.rows[row].versions.at(-1)!.value;
+
+/** Both transactions committed: did the rule (every decrement, one doctor on duty) hold? */
+function verdictOf(state: IsoState, rows: string[]): Verdict | null {
+  if (!IDS.every((id) => state.clients[id].status === "committed")) return null;
+  if (rows.length === 1)
+    return { ok: true, text: `재고 ${latest(state, rows[0])} · 두 번 모두 반영` };
+  const onDuty = rows.filter((row) => latest(state, row) === true).length;
+  return onDuty
+    ? { ok: true, text: `당직 ${onDuty}명 · 규칙 유지` }
+    : { ok: false, text: "당직 0명 · 최소 1명 규칙 위반" };
+}
 
 export function createIsolationScene(
   host: HTMLElement,
@@ -74,6 +87,13 @@ export function createIsolationScene(
 
   function paint(state: IsoState, { hideParked = null }: { hideParked?: ClientId | null } = {}) {
     painted = state;
+    setVerdict(
+      svg,
+      verdictOf(
+        state,
+        lesson.rows.map((r) => r.id),
+      ),
+    );
     for (const id of IDS) {
       const c = state.clients[id];
       setScreen(svg, id, lesson.screenValues(c));

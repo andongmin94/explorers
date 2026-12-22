@@ -121,7 +121,7 @@ export function CpuDeck({ playback, snap }: { playback: Playback; snap: Playback
           <ChevronLeftIcon aria-hidden="true" />
         </Button>
         <Button
-          variant="plain"
+          variant={playLabel === LABELS.start ? "primary" : "plain"}
           data-action="play"
           aria-label={playLabel}
           title="재생·정지 (Space)"

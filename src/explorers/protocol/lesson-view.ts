@@ -69,6 +69,7 @@ const OSI_NAMES = [
 ];
 
 const HOLD_TITLE = "다음 패킷을 먼저 맞혀 보세요";
+const MOVING_TITLE = "지금 지나가는 패킷";
 const HOLD_TEXT = "답을 고르거나 패킷이 지나가면 이 단계의 설명이 열립니다.";
 
 /** The facts that do not contain the pending answer. */
@@ -119,13 +120,12 @@ function buildOverviewState(
   const packets = getLessonPackets(lesson);
   const activeEvent = playback.event;
   const held = playback.started && !playback.done && isStepHeld(pending, playback.activeStep);
-  const showPacket =
-    !held &&
+  const eventPacket =
     playback.started &&
     !playback.done &&
     (activeEvent?.type === "packet" || activeEvent?.type === "stream") &&
     activeEvent.step === playback.activeStep;
-  let firstPacketNumber = showPacket
+  let firstPacketNumber = eventPacket
     ? packets.indexOf(
         activeEvent.type === "stream"
           ? activeEvent.packets![0]
@@ -133,14 +133,23 @@ function buildOverviewState(
       ) + 1
     : 0;
   let displayedPacket = activeEvent;
-  if (showPacket && playback.running && activeEvent.type === "stream") {
+  if (eventPacket && playback.running && activeEvent.type === "stream") {
     const firstIndex = firstPacketNumber - 1;
     const sent = activeEvent.packets!.findLastIndex(
       (_, i) => playback.packets[firstIndex + i] !== "future",
     );
-    displayedPacket = activeEvent.packets![sent];
-    firstPacketNumber += sent;
+    displayedPacket = activeEvent.packets![Math.max(0, sent)];
+    firstPacketNumber += Math.max(0, sent);
   }
+  // A held step still names the packet on the wire: it comes before the one
+  // the prediction asks about, and the packet table shows it too.
+  const showPacket =
+    eventPacket &&
+    (!held ||
+      (displayedPacket?.type === "packet" &&
+        firstPacketNumber <= pending!.packet &&
+        playback.packets[firstPacketNumber - 1] !== "future"));
+  const moving = held && showPacket && playback.running;
   const view = !playback.started ? "overview" : playback.done ? "recap" : "step";
   const info: Partial<LearningInfo> = learning[lesson.id] ?? {};
   const state: OverviewState = {
@@ -188,9 +197,9 @@ function buildOverviewState(
       ? {
           label,
           key,
-          title: HOLD_TITLE,
+          title: moving ? MOVING_TITLE : HOLD_TITLE,
           desc: "",
-          text: HOLD_TEXT,
+          text: moving ? "" : HOLD_TEXT,
           facts: [],
           hold: true,
           misconceptions: [],

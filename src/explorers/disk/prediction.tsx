@@ -1,7 +1,7 @@
 // 예측 for the disk: which cylinder comes next (SSTF and the sweeps), or how
-// long the next move is (FCFS, and SCAN/LOOK at the turn). The scene is
-// behind the sheet, so the prompt carries what the learner needs; every
-// choice has its own why.
+// long the next move is (FCFS, and SCAN/LOOK at the turn). The prompt
+// carries what the learner needs beside the scene; every choice has its own
+// why.
 import { useState } from "react";
 
 import {
@@ -64,7 +64,6 @@ export function DiskPrediction({
       onOpenChange={(open) => !open && onClose()}
       revealed={picked !== null}
       onReveal={onReveal}
-      className="w-[min(760px,calc(100vw-24px))]"
     >
       <div id="prediction-body" className={cn(picked !== null && "is-answered")}>
         <SheetSection>
@@ -75,7 +74,7 @@ export function DiskPrediction({
             {fix(p.question)}
           </SheetTitle>
           <Text className="mt-1.5">{fix(p.prompt)}</Text>
-          <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(96px,1fr))] gap-2.5 phone:grid-cols-2">
+          <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(96px,1fr))] gap-2.5 @max-[480px]:grid-cols-2">
             {p.choices.map((c) => (
               <ChoiceKey
                 key={c.id}
@@ -87,7 +86,9 @@ export function DiskPrediction({
                 className="min-h-10 justify-center px-3"
                 onClick={() => answer(c.id)}
               >
-                <b className="text-headline font-semibold tabular-nums">{c.label}</b>
+                <b className="text-headline font-semibold whitespace-nowrap tabular-nums">
+                  {c.label}
+                </b>
               </ChoiceKey>
             ))}
           </div>

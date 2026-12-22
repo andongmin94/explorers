@@ -7,7 +7,8 @@ import { cn } from "@/lib/cn.ts";
  * - filled: its soft (secondary) button, for content (side, records, sheets).
  * - plain: its ghost button, a borderless item inside a <ButtonGroup>.
  * - primary: its primary button (accent fill): only where one default action
- *   exists (a sheet's confirm). Never for transport or selection.
+ *   exists (a sheet's confirm, 학습 시작 before a lesson runs). Never for
+ *   selection or the rest of the transport.
  * `aria-pressed="true"` latches a key with the library's selected fill.
  * Sizes keep the app's heights: 28 (default), 24 (sm), 36 (toolbar), 42 on
  * phones; the library reads them from --lq-button-size / -pad / -font.

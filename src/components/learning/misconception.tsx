@@ -16,7 +16,7 @@ export function MisconceptionNote({
     <div
       data-misconception={item.id}
       className={cn(
-        "m-0 grid gap-1.5 rounded-note bg-fill-3 px-3 py-2.5 text-control leading-[1.55] text-label keep-all text-pretty",
+        "m-0 grid gap-1 rounded-note bg-fill-3 px-3 py-2 text-control leading-[1.45] text-label keep-all text-pretty",
         className,
       )}
     >
@@ -39,7 +39,7 @@ export function MisconceptionNote({
           <b className="font-semibold">{item.right}</b>
         </span>
       </p>
-      <Text className="m-0 text-label-2">
+      <Text className="m-0 text-control text-label-2">
         {LABELS.misconceptionCheck} · {item.check}
       </Text>
     </div>

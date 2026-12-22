@@ -568,6 +568,22 @@
   }
 }
 
+/* Reading text (the lesson column's panels, a prediction): 15px body and 17px
+   title, 14px rows. A low window keeps the step's text on fewer pages at 14. */
+@utility reading-size {
+  --reading: 15px;
+  --text-body: var(--reading);
+  --text-control: 14px;
+  --text-headline: 17px;
+  --text-headline--line-height: 23px;
+  @media (min-width: 1100px) and (max-height: 820px) {
+    --reading: 14px;
+    --text-control: 13px;
+    --text-headline: 16px;
+    --text-headline--line-height: 21px;
+  }
+}
+
 /* Korean text never breaks inside a word. */
 @utility keep-all {
   word-break: keep-all;

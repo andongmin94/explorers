@@ -3,12 +3,11 @@
 // that answers it (or, for git status, shows this step's own output).
 import { useEffect, useRef, useState } from "react";
 
-import { ChoiceKey, Feedback } from "@/components/learning/prediction.tsx";
+import { ChoiceKey, Feedback, PredictionContent } from "@/components/learning/prediction.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Sheet,
   SheetBody,
-  SheetContent,
   SheetFoot,
   SheetHead,
   SheetSection,
@@ -66,7 +65,7 @@ export function GitPrediction({
   return (
     <Sheet open={Boolean(q)} onOpenChange={(open) => !open && onClose(picked !== null)}>
       {q && (
-        <SheetContent aria-labelledby="prediction-title">
+        <PredictionContent>
           <SheetHead>
             <Label>
               <Index>?</Index> {LABELS.predictTitle}
@@ -132,7 +131,7 @@ export function GitPrediction({
               </SheetFoot>
             )}
           </div>
-        </SheetContent>
+        </PredictionContent>
       )}
     </Sheet>
   );

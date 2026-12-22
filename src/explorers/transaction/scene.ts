@@ -6,7 +6,7 @@
 // requests are tokens that travel the cables; a blocked request waits in its
 // pocket of the WAIT tray until the lock is released.
 import { eul, ga } from "@/lib/josa.ts";
-import type { ClientState, Mode, State, Step } from "./engine.ts";
+import { SCENARIO, type ClientState, type Mode, type State, type Step } from "./engine.ts";
 import { getPresentationState } from "./presentation.ts";
 import {
   COLORS,
@@ -20,10 +20,12 @@ import {
   setLock,
   setScreen,
   setStatus,
+  setVerdict,
   setWaiting,
   sqlToken,
   type PhaseReport,
   type TxScene,
+  type Verdict,
 } from "./stage.ts";
 import type { ClientId } from "./types.ts";
 
@@ -43,6 +45,19 @@ const requestLabel = (action: Step["action"], mode: Mode, client: ClientState) =
   if (action === "wait") return "UPDATE";
   return `SET ${client.localWrite}`;
 };
+
+/** Both orders committed: is every decrement in the stock? */
+function verdictOf(state: State): Verdict | null {
+  if (!IDS.every((id) => state.clients[id].status === "committed")) return null;
+  const { initialStock, expectedStock } = SCENARIO;
+  const lost = state.committedStock - expectedStock;
+  return lost
+    ? {
+        ok: false,
+        text: `${expectedStock}이어야 하는데 ${state.committedStock} · 감소 ${lost}번 유실`,
+      }
+    : { ok: true, text: `${initialStock} − 1 − 1 = ${expectedStock} · 두 번 모두 반영` };
+}
 
 function completedTitle(step: Step) {
   const client = step.client ? step.state.clients[step.client] : null;
@@ -90,6 +105,7 @@ export function createTransactionScene(
 
   function paint(state: State, { hideParked = null }: { hideParked?: ClientId | null } = {}) {
     painted = state;
+    setVerdict(svg, verdictOf(state));
     const { owner, waiting } = state.rowLock;
     for (const id of IDS) {
       const c = state.clients[id];

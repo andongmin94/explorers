@@ -52,6 +52,30 @@
   fill: var(--accent);
 }
 
+/* The verdict once both transactions committed (setVerdict). */
+.tx-scene svg[data-verdict] {
+  --verdict: #1e7a34;
+  --verdict-lit: #7ee29a;
+}
+.tx-scene svg[data-verdict="bad"] {
+  --verdict: #c9241b;
+  --verdict-lit: #ff8a80;
+}
+:root[data-theme="dark"] .tx-scene svg[data-verdict] {
+  --verdict: var(--verdict-lit);
+}
+.tx-scene svg[data-verdict] .tx-callout-db .iso-callout-sub {
+  fill: var(--verdict);
+  font-size: 15px;
+  font-weight: 700;
+}
+.tx-scene svg[data-verdict] .tx-lcd-text {
+  fill: var(--verdict-lit);
+}
+.tx-scene svg[data-verdict="bad"] .tx-rows .iso-cell[data-row="0"] {
+  fill: color-mix(in oklch, #d92d20 62%, var(--iso-glass));
+}
+
 /* Wait-for graph on the deadlock floor */
 .tx-scene .tx-edge {
   opacity: 0;

@@ -56,7 +56,7 @@ export function GitDeck({ playback, snap }: { playback: Playback; snap: Playback
           <ChevronLeftIcon aria-hidden="true" />
         </Button>
         <Button
-          variant="plain"
+          variant={label === LABELS.start ? "primary" : "plain"}
           data-action="play"
           aria-label={label}
           className="min-w-0 flex-1 font-semibold"

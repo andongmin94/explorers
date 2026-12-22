@@ -106,10 +106,7 @@ export function CpuPrediction({
               as="dl"
               className={cn(
                 "m-0 [&>div]:items-baseline [&>div_dt]:w-[132px] [&>div_dt]:flex-none [&>div_dd]:m-0",
-                "phone:[&>div]:flex-col phone:[&>div]:items-start phone:[&>div]:gap-0.5",
-                "console:grid console:grid-cols-3 console:gap-x-[18px] console:gap-y-0",
-                "console:[&>div]:grid console:[&>div]:min-h-0 console:[&>div]:content-start console:[&>div]:gap-1.5 console:[&>div]:border-0 console:[&>div]:p-0",
-                "console:[&>div_dt]:w-auto console:[&_dd_.note]:block console:[&_dd_.note]:text-caption",
+                "@max-[300px]:[&>div]:flex-col @max-[300px]:[&>div]:items-start @max-[300px]:[&>div]:gap-0.5",
               )}
             >
               <div>
@@ -142,7 +139,7 @@ export function CpuPrediction({
           <Label>{decision.time} ms에 CPU를 받을 작업</Label>
           <div
             className={cn(
-              "mt-2.5 grid grid-cols-3 gap-2.5 phone:grid-cols-1",
+              "mt-2.5 grid grid-cols-3 gap-2.5 phone:gap-1.5 wide:@max-[520px]:grid-cols-1",
               picked !== null && "short:hidden",
             )}
           >
@@ -154,11 +151,12 @@ export function CpuPrediction({
                   data-answer={id}
                   answered={picked !== null}
                   mark={mark(id, decision.chosen, picked)}
+                  className="phone:justify-center phone:gap-1 phone:px-1.5"
                   onClick={() => answer(id)}
                 >
                   <Led color={colorOf(id)} />
                   <span>
-                    <b>{id}</b> {process.name}
+                    <b>{id}</b> <span className="phone:sr-only">{process.name}</span>
                   </span>
                 </ChoiceKey>
               );

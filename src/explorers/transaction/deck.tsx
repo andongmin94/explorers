@@ -80,7 +80,7 @@ export function TxDeck({
           <ChevronLeftIcon aria-hidden="true" />
         </Button>
         <Button
-          variant="plain"
+          variant={playLabel === LABELS.start ? "primary" : "plain"}
           data-action="play"
           aria-label={moving ? "일시정지" : "재생"}
           className="min-w-0 flex-1"

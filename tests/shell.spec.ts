@@ -175,3 +175,96 @@ test("the sitemap at the root lists every page", async ({ request }) => {
   const map = await (await request.get("/sitemap.xml")).text();
   for (const slug of Object.keys(EXPLORERS)) expect(map).toContain(`.com/${slug}/</loc>`);
 });
+
+// The learner reads the answer's evidence in the scene: the sheet never covers it.
+for (const [slug, steps] of [
+  ["cpu", 0],
+  ["memory", 4],
+  ["disk", 0],
+  ["git", 3],
+  ["transaction", 9],
+] as const)
+  test(`${slug}: a prediction opens beside the scene, not over it`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 720],
+      [844, 390],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/${slug}/`);
+      for (let i = 0; i < steps; i++) await page.locator('[data-action="next"]').click();
+      await page
+        .getByRole("button", { name: /맞혀보기/ })
+        .first()
+        .click();
+      const sheet = page.getByRole("dialog");
+      await expect(sheet).toBeVisible();
+      await expect
+        .poll(
+          async () => {
+            const a = (await sheet.boundingBox())!;
+            const b = (await page
+              .locator('[data-plate="stage"] :is(svg[role="img"], .cpu-scene-svg)')
+              .first()
+              .boundingBox())!;
+            const x = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+            const y = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+            const inside = a.x >= 0 && a.y >= 0 && a.y + a.height <= height + 1;
+            return inside && b.y > -60 && Math.min(x, y) <= 24;
+          },
+          { message: `${width}×${height}` },
+        )
+        .toBe(true);
+    }
+  });
+
+test("a new lesson starts at 0% with its start key lit; the key turns plain once it runs", async ({
+  page,
+}) => {
+  for (const slug of ["protocol", "cpu", "memory", "transaction", "disk", "git"]) {
+    await page.goto(`/${slug}/`);
+    const play = page.locator('[data-plate="deck"]').getByText("학습 시작");
+    await expect(play).toBeVisible();
+    const key = page.locator('[data-action="play"], [data-action="toggle"]').first();
+    await expect(key).toHaveCSS("color", "rgb(255, 255, 255)");
+    const seen = await page.evaluate(() =>
+      Object.values(
+        JSON.parse(localStorage.getItem("explorers:progress:v1") ?? "{}") as Record<
+          string,
+          { scenes: string[] }
+        >,
+      ).flatMap((lesson) => lesson.scenes),
+    );
+    expect(seen, slug).toEqual([]);
+    await key.click();
+    await expect(key).not.toHaveCSS("color", "rgb(255, 255, 255)");
+    await page.evaluate(() => localStorage.clear());
+  }
+});
+
+test("the stock scene says what was lost, and that locking loses nothing", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/transaction/");
+  const next = page.locator('[data-action="next"]');
+  const verdict = page.locator(".tx-callout-db .iso-callout-sub");
+  for (let i = 0; i < 11; i++) {
+    await expect(verdict).toHaveText("INVENTORY · ID 1");
+    await next.click();
+  }
+  await expect(verdict).toHaveText("8이어야 하는데 9 · 감소 1번 유실");
+  await page.getByText("SELECT FOR UPDATE", { exact: true }).click();
+  await expect(verdict).toHaveText("INVENTORY · ID 1");
+  for (let i = 0; i < 11; i++) await next.click();
+  await expect(verdict).toHaveText("10 − 1 − 1 = 8 · 두 번 모두 반영");
+});
+
+test("protocol: a held step still names the packet on the wire", async ({ page }) => {
+  await page.goto("/protocol/");
+  await page.locator('[data-action="next"]').click();
+  await page.locator('[data-action="next"]').click();
+  const side = page.locator('[data-plate="side"]');
+  await expect(side).toContainText("지금 지나가는 패킷");
+  await expect(side.locator("[data-packet-info]")).toContainText("DNS 쿼리");
+});
