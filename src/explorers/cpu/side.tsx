@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
-import { withNextScene } from "@/components/learning/next-scene.tsx";
+import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Led, listButtonRow, List, Note } from "@/components/ui/content.tsx";
@@ -206,16 +206,20 @@ export function CpuSide({
             id="now-pages"
             pager={nowPager}
             resetKey={resetKey}
-            items={withNextScene(
-              items,
+            items={items}
+            className={pagesClass}
+          />
+          <SceneFoot
+            scene={
               next && {
                 number: nextNo + 1,
                 total: milestones.length,
                 title: next.title,
                 onGo: () => playback.seek(next.time),
-              },
-            )}
-            className={pagesClass}
+              }
+            }
+            pager={nowPager}
+            label="해설"
           />
           <div className="flex items-center gap-2.5 pt-3">
             {onCustom && intro && (
@@ -255,7 +259,6 @@ export function CpuSide({
                 {LABELS.compareEnd}
               </Button>
             )}
-            <Pager pager={nowPager} label="해설" className="flex-none pt-0" />
           </div>
         </TabsPanel>
 

@@ -6,7 +6,7 @@ import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misco
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { ProgressLine, recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
-import { withNextScene } from "@/components/learning/next-scene.tsx";
+import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { listButtonRow, Note } from "@/components/ui/content.tsx";
@@ -279,16 +279,20 @@ export function MemorySide({
             id="now-pages"
             pager={nowPager}
             resetKey={resetKey}
-            items={withNextScene(
-              items,
+            items={items}
+            className="paged-blocks"
+          />
+          <SceneFoot
+            scene={
               next && {
                 number: nextNo + 1,
                 total: milestones.length,
                 title: next.title,
                 onGo: () => void playback.seek(next.index),
-              },
-            )}
-            className="paged-blocks"
+              }
+            }
+            pager={nowPager}
+            label="해설"
           />
           {(nextQuiz || finished || (onCustom && index === 0)) && (
             <div className="flex items-center gap-2.5 pt-3">
@@ -327,11 +331,7 @@ export function MemorySide({
                   {LABELS.compareEnd}
                 </Button>
               )}
-              <Pager pager={nowPager} label="해설" className="ms-auto flex-none pt-0" />
             </div>
-          )}
-          {!nextQuiz && !finished && !(onCustom && index === 0) && (
-            <Pager pager={nowPager} label="해설" />
           )}
         </TabsPanel>
 

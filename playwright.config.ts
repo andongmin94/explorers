@@ -8,6 +8,9 @@ const port = 5199;
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
+  // One browser per worker, each drawing glass and SVG: with one per two cores
+  // (the default) tests slow down several times over and run into the timeout.
+  workers: 4,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",

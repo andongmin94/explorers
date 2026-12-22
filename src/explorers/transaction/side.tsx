@@ -7,7 +7,7 @@ import { PagedList, Pager, usePager, type PagedItem } from "@/components/learnin
 import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misconception.tsx";
 import { recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
-import { withNextScene } from "@/components/learning/next-scene.tsx";
+import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { List, listButtonRow, Note } from "@/components/ui/content.tsx";
@@ -226,16 +226,20 @@ export function TxSide({
             id="lesson-pages"
             pager={lessonPager}
             resetKey={resetKey}
-            items={withNextScene(
-              items,
+            items={items}
+            className="paged-blocks"
+          />
+          <SceneFoot
+            scene={
               next && {
                 number: nextNo + 1,
                 total: milestones.length,
                 title: page.hideUnseenMilestones ? `${next.index}번째 사건에서 확인` : next.label,
                 onGo: () => void player.jump(next.index),
-              },
-            )}
-            className="paged-blocks"
+              }
+            }
+            pager={lessonPager}
+            label="쪽"
           />
           {(quiz || conclusion) && (
             <div className="grid gap-2.5 pt-3">
@@ -262,7 +266,6 @@ export function TxSide({
               )}
             </div>
           )}
-          <Pager pager={lessonPager} label="쪽" />
         </TabsPanel>
 
         <TabsPanel value="scenes" className={bodyClass}>

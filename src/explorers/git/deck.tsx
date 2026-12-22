@@ -84,15 +84,15 @@ export function GitDeck({ playback, snap }: { playback: Playback; snap: Playback
           thumbLabel="현재 사건"
           valueText={`${index} / ${last} 사건${busy ? " 처리 중" : ""}`}
           onSeek={(value) => playback.jump(value)}
-        />
-        <PlayRow
-          guided={snap.guided}
-          onGuided={(on) => playback.setGuided(on)}
           replay={{
             label: "이번 사건 다시 보기",
             disabled: index === 0 || busy,
             onClick: () => void playback.replay(),
           }}
+        />
+        <PlayRow
+          guided={snap.guided}
+          onGuided={(on) => playback.setGuided(on)}
           speed={snap.speed}
           onSpeed={(speed) => playback.setSpeed(speed)}
         />

@@ -158,15 +158,15 @@ export function MemoryDeck({ playback, snap }: { playback: Playback; snap: Playb
           thumbLabel="처리한 페이지 접근 수"
           valueText={`${index}번의 페이지 접근, 전체 ${total}번`}
           onSeek={(value) => void playback.seek(value)}
-        />
-        <PlayRow
-          guided={snap.guided}
-          onGuided={(on) => playback.setGuided(on)}
           replay={{
             label: "이번 접근 다시 보기",
             disabled: index === 0 || busy,
             onClick: () => void playback.replay(),
           }}
+        />
+        <PlayRow
+          guided={snap.guided}
+          onGuided={(on) => playback.setGuided(on)}
           speed={snap.speed}
           onSpeed={(speed) => playback.setSpeed(speed)}
         />

@@ -1,7 +1,7 @@
 // The quieter half of every deck, under a hairline, laid out the same in all
 // six explorers:
-//   [진행] ────●──────────── 3 / 8 요청
-//   (●) 핵심 장면에서 멈추기            [↻] [0.5× 1× 2×]
+//   [진행] ────●──────────── 3 / 8 요청 [↻]
+//   (●) 핵심 장면에서 멈추기      [0.5× 1× 2×]
 // The seek row names where the run is; the second row holds how it plays.
 import { RotateCcwIcon } from "lucide-react";
 
@@ -38,6 +38,7 @@ export function SeekRow({
   onSeek,
   id = "seek",
   isolateKeys = false,
+  replay,
 }: {
   label?: string;
   /** Where the run is, e.g. "3 / 8 요청". */
@@ -50,6 +51,8 @@ export function SeekRow({
   id?: string;
   /** Keep the slider's arrow keys from also reaching the page's shortcuts. */
   isolateKeys?: boolean;
+  /** Plays the current step again; left out where a step has nothing to replay. */
+  replay?: { label: string; disabled: boolean; onClick: () => void };
 }) {
   const stop = isolateKeys
     ? {
@@ -60,7 +63,10 @@ export function SeekRow({
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- only stops key propagation from the slider
     <div
-      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5"
+      className={cn(
+        "grid min-w-0 items-center gap-2.5",
+        replay ? "grid-cols-[auto_minmax(0,1fr)_auto_auto]" : "grid-cols-[auto_minmax(0,1fr)_auto]",
+      )}
       {...stop}
     >
       <Label id={`${id}-label`}>{label}</Label>
@@ -77,6 +83,20 @@ export function SeekRow({
       <Label id={`${id}-value`} className="min-w-[60px] justify-end tabular-nums">
         {readout}
       </Label>
+      {replay && (
+        <Button
+          variant="plain"
+          size="icon-sm"
+          data-action="replay"
+          aria-label={replay.label}
+          title={replay.label}
+          disabled={replay.disabled}
+          onClick={replay.onClick}
+          className="rounded-full! capsule! -my-1"
+        >
+          <RotateCcwIcon aria-hidden="true" />
+        </Button>
+      )}
     </div>
   );
 }
@@ -85,7 +105,6 @@ export function PlayRow({
   guided,
   onGuided,
   guidedTitle,
-  replay,
   speed,
   speeds = SPEEDS,
   onSpeed,
@@ -93,8 +112,6 @@ export function PlayRow({
   guided: boolean;
   onGuided: (on: boolean) => void;
   guidedTitle?: string;
-  /** Plays the current step again; left out where a step has nothing to replay. */
-  replay?: { label: string; disabled: boolean; onClick: () => void };
   speed: number;
   speeds?: readonly number[];
   onSpeed: (speed: number) => void;
@@ -110,40 +127,25 @@ export function PlayRow({
       >
         {LABELS.guided}
       </Switch>
-      <div className="ms-auto flex items-center gap-1.5">
-        {replay && (
-          <Button
-            variant="plain"
-            size="icon-sm"
-            data-action="replay"
-            aria-label={replay.label}
-            title={replay.label}
-            disabled={replay.disabled}
-            onClick={replay.onClick}
-            className="rounded-full! capsule!"
+      <SegmentedControl
+        aria-label="재생 속도"
+        data-action="speed"
+        value={String(speed)}
+        onValueChange={(value) => onSpeed(Number(value))}
+        className="ms-auto"
+      >
+        {speeds.map((s) => (
+          <Segment
+            key={s}
+            value={String(s)}
+            data-speed={s}
+            aria-label={`${s}배속`}
+            className="min-h-[22px] px-1.5 text-caption tabular-nums phone:min-h-9"
           >
-            <RotateCcwIcon aria-hidden="true" />
-          </Button>
-        )}
-        <SegmentedControl
-          aria-label="재생 속도"
-          data-action="speed"
-          value={String(speed)}
-          onValueChange={(value) => onSpeed(Number(value))}
-        >
-          {speeds.map((s) => (
-            <Segment
-              key={s}
-              value={String(s)}
-              data-speed={s}
-              aria-label={`${s}배속`}
-              className="min-h-[22px] px-2 text-caption tabular-nums phone:min-h-9"
-            >
-              {s}×
-            </Segment>
-          ))}
-        </SegmentedControl>
-      </div>
+            {s}×
+          </Segment>
+        ))}
+      </SegmentedControl>
     </div>
   );
 }

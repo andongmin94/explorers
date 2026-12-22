@@ -80,10 +80,13 @@ export function loadLesson(id: string): Promise<Lesson> {
   if (done) return Promise.resolve(done);
   let promise = pending.get(id);
   if (!promise) {
-    promise = loaders[id]!().then((lesson) => {
-      loaded.set(id, lesson);
-      return lesson;
-    });
+    // A dropped connection is often back a moment later: ask twice.
+    promise = loaders[id]!()
+      .catch(() => new Promise((go) => setTimeout(go, 800)).then(() => loaders[id]!()))
+      .then((lesson) => {
+        loaded.set(id, lesson);
+        return lesson;
+      });
     promise.catch(() => pending.delete(id));
     pending.set(id, promise);
   }

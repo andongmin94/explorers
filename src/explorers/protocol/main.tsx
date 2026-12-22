@@ -13,11 +13,17 @@ import { loadLesson, prefetchLessons } from "./lessons/load.ts";
 mountIsoDefs();
 
 // Only the open lesson's chunk is needed to draw; the rest follow when idle.
-void loadLesson(initialLessonId()).then((lesson) => {
-  createRoot(document.getElementById("app")!).render(
-    <StrictMode>
-      <App lesson={lesson} />
-    </StrictMode>,
-  );
-  prefetchLessons();
-});
+loadLesson(initialLessonId()).then(
+  (lesson) => {
+    createRoot(document.getElementById("app")!).render(
+      <StrictMode>
+        <App lesson={lesson} />
+      </StrictMode>,
+    );
+    prefetchLessons();
+  },
+  () => {
+    // The frame from lib/boot-frame.ts is still up: it says so and offers a retry.
+    document.documentElement.dataset.boot = "failed";
+  },
+);

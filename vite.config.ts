@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type PreviewServer, type ViteDevServer } from "vite";
+import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from "vite";
+import { bootFrame } from "./src/lib/boot-frame.ts";
 import { explorers } from "./src/lib/explorers.ts";
 
 const page = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -18,6 +19,35 @@ function addTrailingSlash(server: ViteDevServer | PreviewServer) {
     response.end();
   });
 }
+
+// The page's first picture (src/lib/boot-frame.ts), and in protocol a head start
+// for the lesson that opens by default, which its entry would ask for only once
+// it runs.
+const bootPlugin: Plugin = {
+  name: "explorer-boot",
+  transformIndexHtml: {
+    order: "post",
+    handler(html, { bundle }) {
+      const slug = /<html[^>]*data-explorer="(\w+)"/.exec(html)?.[1];
+      const entry = explorers.find((explorer) => explorer.slug === slug);
+      if (!entry) return;
+      const lesson =
+        slug === "protocol"
+          ? Object.values(bundle ?? {}).filter(
+              (file) => file.type === "chunk" && file.facadeModuleId?.endsWith("/lessons/http.ts"),
+            )
+          : [];
+      return {
+        html: html.replace('<div id="app"></div>', () => bootFrame(entry.label)),
+        tags: lesson.map((file) => ({
+          tag: "link",
+          attrs: { rel: "modulepreload", crossorigin: true, href: `/${file.fileName}` },
+          injectTo: "head" as const,
+        })),
+      };
+    },
+  },
+};
 
 // Every explorer is its own page under /<slug>/. During the React port both
 // kinds of page build side by side: a ported explorer's index.html loads
@@ -50,6 +80,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    bootPlugin,
     {
       name: "explorer-slash",
       configureServer: addTrailingSlash,

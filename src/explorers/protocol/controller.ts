@@ -77,6 +77,8 @@ export interface Snapshot {
   quiz: QuizSession | null;
   /** The packet open in the inspector. */
   inspected: number | null;
+  /** A lesson that was asked for but could not be fetched. */
+  failed: string | null;
 }
 
 /** The lesson named by ?lesson=…, else HTTP (the vanilla page always opened HTTP). */
@@ -84,6 +86,8 @@ export function initialLessonId(search: string = globalThis.location?.search ?? 
   const id = new URLSearchParams(search).get("lesson");
   return isLessonId(id) ? id : "http";
 }
+
+const lessonUrl = (id: string) => (id === "http" ? "./" : `./?lesson=${encodeURIComponent(id)}`);
 
 export class ProtocolController {
   lesson: Lesson;
@@ -121,6 +125,7 @@ export class ProtocolController {
 
   /** The lesson asked for last; an older one that arrives later is dropped. */
   private wanted = "";
+  private failed: string | null = null;
 
   /** Opens on a loaded lesson (main.tsx awaits its chunk before the first render). */
   constructor(lesson: Lesson) {
@@ -162,6 +167,7 @@ export class ProtocolController {
       availableAnswered: Boolean(available && answered.has(available.packet)),
       quiz: this.quiz,
       inspected: this.inspected,
+      failed: this.failed,
     };
     return this.cached;
   };
@@ -214,12 +220,20 @@ export class ProtocolController {
   /** Open a protocol; the open one starts over. */
   selectLesson(lessonId: string, first = false) {
     this.wanted = lessonId;
+    this.dismissFailure();
     if (!first && this.lesson.id === lessonId && this.player) return this.resetLesson();
     const lesson = loadedLesson(lessonId);
     if (!lesson) {
-      void loadLesson(lessonId).then(() => {
-        if (this.wanted === lessonId) this.selectLesson(lessonId, first);
-      });
+      loadLesson(lessonId).then(
+        () => {
+          if (this.wanted === lessonId) this.selectLesson(lessonId, first);
+        },
+        () => {
+          if (this.wanted !== lessonId) return;
+          this.failed = lessonId;
+          this.emit();
+        },
+      );
       return;
     }
     this.cancelQuiz();
@@ -233,8 +247,7 @@ export class ProtocolController {
     this.playback = null;
     // Each lesson has its own URL (?lesson=…), so a reload keeps it.
     if (!first && typeof history !== "undefined") {
-      const url = lessonId === "http" ? "./" : `./?lesson=${encodeURIComponent(lessonId)}`;
-      history.replaceState(null, "", url);
+      history.replaceState(null, "", lessonUrl(lessonId));
     }
     // Asynchronous notifications must not read a newer lesson.
     const player = createLessonPlayer(
@@ -248,6 +261,24 @@ export class ProtocolController {
     );
     this.player = player;
     player.reset();
+    this.emit();
+  }
+
+  /**
+   * Ask again for the lesson that failed. Online, by opening its page: after
+   * a deploy the files this page knows are gone, and only a new page names
+   * the new ones.
+   */
+  retryLesson() {
+    const id = this.failed;
+    if (!id) return;
+    if (navigator.onLine) location.assign(lessonUrl(id));
+    else this.selectLesson(id);
+  }
+
+  dismissFailure() {
+    if (!this.failed) return;
+    this.failed = null;
     this.emit();
   }
 

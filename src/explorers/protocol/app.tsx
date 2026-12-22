@@ -12,6 +12,7 @@ import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { ProtocolController, useController, type Snapshot } from "./controller.ts";
 import { ProtocolDeck } from "./deck.tsx";
 import { translate } from "./i18n.ts";
+import { LoadNotice } from "./load-notice.tsx";
 import { ProtocolPrediction } from "./prediction.tsx";
 import { progressVersion, subscribeProgress } from "./progress.ts";
 import { ProtocolRail } from "./rail.tsx";
@@ -163,6 +164,7 @@ export function App({ lesson: first }: { lesson: Lesson }) {
         }
         sources={<>교육용 패킷 시나리오 · 실제 통신을 캡처하지 않습니다</>}
       />
+      <LoadNotice controller={controller} failed={snap.failed} />
       <ProtocolPrediction controller={controller} session={snap.quiz} />
     </ExplorerPage>
   );

@@ -41,6 +41,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const PROBE = `(() => {
   const out = [];
+  // No server, or a page that did not start: nothing scrolls there either.
+  if (!document.querySelector(".hw-plate, [data-plate]")) return "NOT LOADED " + location.href;
   if (document.documentElement.scrollHeight > innerHeight + 1) out.push("PAGE +" + (document.documentElement.scrollHeight - innerHeight));
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push("PAGE-X +" + (document.documentElement.scrollWidth - innerWidth));
   for (const e of document.querySelectorAll("body *")) {

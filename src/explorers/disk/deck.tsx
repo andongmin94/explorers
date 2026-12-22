@@ -97,15 +97,15 @@ export function DiskDeck({ playback, snap }: { playback: Playback; snap: Playbac
           thumbLabel="처리한 요청 수"
           valueText={`${index} / ${N} 요청${busy ? " 처리 중" : " 완료"}`}
           onSeek={(value) => playback.jump(value)}
-        />
-        <PlayRow
-          guided={snap.guided}
-          onGuided={(on) => playback.setGuided(on)}
           replay={{
             label: `${LABELS.now} 요청 다시 보기`,
             disabled: index === 0 || busy,
             onClick: () => void playback.replay(),
           }}
+        />
+        <PlayRow
+          guided={snap.guided}
+          onGuided={(on) => playback.setGuided(on)}
           speed={snap.speed}
           onSpeed={(speed) => playback.setSpeed(speed)}
         />

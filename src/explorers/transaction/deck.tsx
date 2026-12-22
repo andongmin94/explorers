@@ -108,15 +108,15 @@ export function TxDeck({
           thumbLabel="처리한 사건 수"
           valueText={`${snap.index} / ${snap.last}번째 사건${snap.busy ? " 처리 중" : " 처리 완료"}`}
           onSeek={(value) => void player.jump(value)}
-        />
-        <PlayRow
-          guided={snap.guided}
-          onGuided={(on) => player.setGuided(on)}
           replay={{
             label: "이번 사건 다시 보기",
             disabled: snap.index === 0 || snap.busy,
             onClick: () => void player.replay(),
           }}
+        />
+        <PlayRow
+          guided={snap.guided}
+          onGuided={(on) => player.setGuided(on)}
           speed={snap.speed}
           onSpeed={(speed) => player.setSpeed(speed)}
         />

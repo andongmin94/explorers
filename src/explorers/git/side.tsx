@@ -8,7 +8,7 @@ import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misco
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
-import { withNextScene } from "@/components/learning/next-scene.tsx";
+import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Led, listButtonRow, Note } from "@/components/ui/content.tsx";
@@ -423,18 +423,21 @@ export function GitSide({
           aria-label="이번 사건 해설"
           pager={nowPager}
           resetKey={index}
-          items={withNextScene(
-            items,
+          items={items}
+          className="paged-blocks"
+        />
+        <SceneFoot
+          scene={
             next && {
               number: nextNo + 1,
               total: milestones.length,
               title: next.label,
               onGo: () => playback.jump(next.index),
-            },
-          )}
-          className="paged-blocks"
+            }
+          }
+          pager={nowPager}
+          label="해설 쪽"
         />
-        <Pager pager={nowPager} label="해설 쪽" />
       </>
     ),
     scenes: (

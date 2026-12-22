@@ -6,7 +6,7 @@ import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misco
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
-import { withNextScene } from "@/components/learning/next-scene.tsx";
+import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Led, List, listButtonRow, Note } from "@/components/ui/content.tsx";
@@ -292,18 +292,21 @@ export function DiskSide({
             id="lesson-pages"
             pager={lessonPager}
             resetKey={resetKey}
-            items={withNextScene(
-              items,
+            items={items}
+            className={pagesClass}
+          />
+          <SceneFoot
+            scene={
               next && {
                 number: nextNo + 1,
                 total: scenes.length,
                 title: fix(`${next.n}번째 요청 · ${next.preview}`),
                 onGo: () => playback.jump(next.n),
-              },
-            )}
-            className={pagesClass}
+              }
+            }
+            pager={lessonPager}
+            label="쪽"
           />
-          <Pager pager={lessonPager} label="쪽" />
           {!end && (
             <div className="pt-3 empty:hidden">
               {!busy && committed < N && (
