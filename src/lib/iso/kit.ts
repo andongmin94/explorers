@@ -474,6 +474,14 @@ export function shadow({
   </g>`;
 }
 
+/**
+ * The shadow of a device standing at z: the full one on the floor; on top of
+ * another device only a tight one, on that top. (A floor shadow drawn there
+ * would darken the lower device's sides.)
+ */
+const standShadow = ({ z = 0, spread = 0.35, ...at }: Footprint & { spread?: number }) =>
+  z > 0 ? shadow({ ...at, z, spread: 0.1, strength: 0.4 }) : shadow({ ...at, spread });
+
 const textAttrs = ({
   anchor,
   size,
@@ -614,9 +622,10 @@ export function callout({
  */
 export function labelScale(svg: SVGSVGElement | null, { max = 2.2, min = 0.75 } = {}): () => void {
   if (!svg || typeof ResizeObserver === "undefined") return () => {};
+  // Measured when the SVG changes size, not at every viewBox a camera sets.
+  let r = svg.getBoundingClientRect();
   const update = () => {
     const vb = svg.viewBox?.baseVal;
-    const r = svg.getBoundingClientRect();
     if (!vb || !vb.width || !r.width) return;
     const scale = Math.min(r.width / vb.width, r.height / vb.height);
     const k = Math.min(max, Math.max(min, 1 / scale));
@@ -624,7 +633,10 @@ export function labelScale(svg: SVGSVGElement | null, { max = 2.2, min = 0.75 } 
     svg.style.setProperty("--iso-px", (1 / scale).toFixed(3));
   };
   update();
-  const ro = new ResizeObserver(update);
+  const ro = new ResizeObserver(() => {
+    r = svg.getBoundingClientRect();
+    update();
+  });
   ro.observe(svg);
   const mo = new MutationObserver(update);
   mo.observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
@@ -1238,7 +1250,7 @@ export function chip({ x = 0, y = 0, z = 0, size = 4, label = "CPU", sub = "", c
     [x + 0.14, y + s - 0.5, zt + 0.003],
   ]);
   const svg = `<g class="iso-device iso-chip ${cls}">
-    ${shadow({ x, y, w: s, d: s, spread: 0.45 })}
+    ${standShadow({ x, y, z, w: s, d: s, spread: 0.45 })}
     ${box({ x, y, z, w: s, d: s, h: subH, fill: MAT.pcb, radius: 0.14 })}
     ${pins}
     <g class="iso-traces">${traces}</g>
@@ -1377,7 +1389,7 @@ export function ssd({
     })
     .join("");
   const svg = `<g class="iso-device iso-ssd ${cls}">
-    ${shadow({ x, y, w, d, spread: 0.45 })}
+    ${standShadow({ x, y, z, w, d, spread: 0.45 })}
     ${box({ x, y, z, w, d, h, fill: MAT.graphite, radius: 0.2 })}
     ${frontQuad({ x: x + w - 0.45 - tn * 0.16, y: y + d + 0.0005, z: z + 0.06, w: tn * 0.16 + 0.1, h: 0.26, fill: "#0b0b0c" })}
     ${teeth}
@@ -1440,7 +1452,7 @@ export function server({
     body += `<circle cx="${round(lx)}" cy="${round(ly)}" r="2.2" class="iso-unit-led ${i < lit ? "is-on" : ""}"/>`;
   }
   const svg = `<g class="iso-device iso-server ${cls}">
-    ${shadow({ x, y, w, d, spread: 0.6 })}
+    ${standShadow({ x, y, z, w, d, spread: 0.6 })}
     ${body}
     ${topText({ x: x + w / 2, y: y + d / 2, z: z + units * uh - 0.05, text: label, size: 16, weight: 800, fill: "var(--ink)" })}
   </g>`;
@@ -1497,7 +1509,7 @@ export function laptop({
 } = {}) {
   const sh = 2.6;
   const svg = `<g class="iso-device iso-laptop ${cls}">
-    ${shadow({ x, y, w, d, spread: 0.45 })}
+    ${standShadow({ x, y, z, w, d, spread: 0.45 })}
     ${box({ x, y, z, w, d, h: 0.22 })}
     ${socket({ x: x + 0.3, y: y + 0.3, z: z + 0.22, w: w - 0.6, d: d * 0.52 })}
     ${keyboard({ x: x + 0.3, y: y + 0.3, z: z + 0.222, w: w - 0.6, d: d * 0.52 })}
@@ -1608,7 +1620,7 @@ export function hdd({ x = 0, y = 0, z = 0, w = 9, d = 9, cls = "" } = {}) {
         <stop offset="1" style="stop-color: var(--platter-lo, #b9b8b2)"/>
       </radialGradient>
     </defs>
-    ${shadow({ x, y, w, d, spread: 0.8 })}
+    ${standShadow({ x, y, z, w, d, spread: 0.8 })}
     ${box({ x, y, z, w, d, h: H, radius: 0.5, fill: MAT.metal })}
     ${screws}
     <ellipse cx="${round(wx)}" cy="${round(wy)}" rx="${round(cavity)}" ry="${round(cavity / 2)}" class="iso-cavity"/>
@@ -1672,7 +1684,7 @@ export function module({
   mat = MAT.plastic,
 }: Footprint & { label?: string; sub?: string; well?: boolean; mat?: Material } = {}) {
   const svg = `<g class="iso-device iso-module ${cls}">
-    ${shadow({ x, y, w, d, spread: 0.5 })}
+    ${standShadow({ x, y, z, w, d, spread: 0.5 })}
     ${box({ x, y, z, w, d, h, fill: mat })}
     ${well ? socket({ x: x + 0.3, y: y + 0.3, z: z + h, w: w - 0.6, d: d - 0.6 }) : ""}
     ${label ? frontText({ x: x + w / 2, y: y + d, z: z + h * 0.62, text: label, size: 12, fill: mat.ink ?? "var(--ink)", weight: 700 }) : ""}
@@ -1852,7 +1864,7 @@ export function tray({
         : "");
   }
   const svg = `<g class="iso-device iso-tray ${cls}">
-    ${shadow({ x, y, w: W, d: D, spread: 0.5 })}
+    ${standShadow({ x, y, z, w: W, d: D, spread: 0.5 })}
     ${box({ x, y, z, w: W, d: D, h, fill: mat, radius: 0.18 })}
     ${pockets}
     ${marks}
@@ -1974,7 +1986,7 @@ export function tableModule({
     )
     .join("");
   const svg = `<g class="iso-device iso-table ${cls}">
-    ${shadow({ x, y, w, d, spread: 0.5 })}
+    ${standShadow({ x, y, z, w, d, spread: 0.5 })}
     ${box({ x, y, z, w, d, h, fill: mat, radius: 0.2 })}
     ${pocket({ x: gx - 0.08, y: gy - 0.08, z: top, w: gw + 0.16, d: gd + 0.16, depth: 0.06, floor: "url(#hw-iso-lcd) var(--iso-glass)", wall: "var(--iso-glass)", lip: mat.edge })}
     ${cells}
@@ -2052,7 +2064,7 @@ export function bin({
       [x + w - 0.12, y + d + 0.001, z + h * 0.82 - 0.03],
     ])}" stroke="${mat.edge}" stroke-width=".6" fill="none"/>`;
   const svg = `<g class="iso-device iso-bin ${cls}">
-    ${shadow({ x, y, w, d, spread: 0.55 })}
+    ${standShadow({ x, y, z, w, d, spread: 0.55 })}
     ${box({ x, y, z, w, d, h, fill: mat, radius: 0.22 })}
     ${pocket({ x: x + m, y: y + m, z: top, w: iw, d: id, depth, floor: floorFill, wall: wallFill, lip: mat.edge })}
     ${seam}

@@ -177,7 +177,7 @@ function Lane({ label, run, scale }: { label: string; run: SimResult; scale: num
             title={`${s.start}–${s.end} ms · ${s.id || "유휴"}`}
             className={cn(
               "absolute top-[3px] bottom-[3px] flex min-w-1 items-center justify-center overflow-hidden rounded-full border border-transparent bg-clip-padding",
-              "font-sans text-caption font-semibold whitespace-nowrap text-white tabular-nums @max-[320px]:text-transparent",
+              "font-sans text-caption font-semibold whitespace-nowrap text-(--on-job) tabular-nums @max-[320px]:text-transparent",
               s.id
                 ? "bg-[var(--c)]"
                 : "[background:repeating-linear-gradient(135deg,var(--fill-1)_0_3px,transparent_3px_7px)_padding-box] font-medium text-label-2 shadow-[inset_0_0_0_1px_var(--separator)]",

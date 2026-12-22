@@ -36,7 +36,7 @@ const lineClass = cn(
 );
 const lnClass = (changed = false) =>
   cn(
-    "git-ln text-right font-sans text-label-3 tabular-nums",
+    "git-ln text-right font-sans text-label-2 tabular-nums",
     changed && "font-bold text-accent-text",
   );
 

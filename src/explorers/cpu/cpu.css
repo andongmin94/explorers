@@ -5,16 +5,19 @@
 
 /* Job colours: semantic, used by tokens, status dots and chart bars. */
 :root {
+  /* The text on a job's bar. */
+  --on-job: #fff;
   --p1: #3971d9;
   --p2: #168264;
   --p3: #8055c6;
   /* P4–P5 only appear in 직접 실험. */
-  --p4: #b07213;
+  --p4: #a2680f;
   --p5: #c24f4f;
   --cpu-ready-mix: 24%;
 }
 :root[data-theme="dark"] {
   --cpu-ready-mix: 36%;
+  --on-job: rgb(0 0 0 / 0.85);
   --p1: #6a96ed;
   --p2: #4fae94;
   --p3: #a98ae0;

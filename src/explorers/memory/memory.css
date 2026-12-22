@@ -5,10 +5,12 @@
 
 /* Page colours A–H: semantic colours for tokens, chips and their LEDs. */
 :root {
+  /* The letter on a page's chip. */
+  --on-page: #fff;
   --page-a: #3971d9;
   --page-b: #168264;
   --page-c: #8055c6;
-  --page-d: #b07213;
+  --page-d: #a2680f;
   --page-e: #c24f4f;
   /* F–H only appear in 직접 실험. */
   --page-f: #1f7f97;
@@ -20,6 +22,7 @@
   --mem-face-engrave: rgb(255 255 255 / 0.8);
 }
 :root[data-theme="dark"] {
+  --on-page: rgb(0 0 0 / 0.85);
   --page-a: #5d8ff0;
   --page-b: #2aa07c;
   --page-c: #9a74e0;

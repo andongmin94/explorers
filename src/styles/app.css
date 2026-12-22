@@ -150,7 +150,8 @@
    <html data-theme> through our tokens (GlassTheme's mode is bound to the
    same toggle). Accent: the macOS system blue, as before. */
 .explorer-glass {
-  --lg-accent: var(--sys-blue);
+  /* A shade under the system blue: white text on it reads at 4.7 : 1. */
+  --lg-accent: #0071e3;
   --lg-accent-foreground: #fff;
   --lg-focus: var(--sys-blue);
   --lg-bg: var(--window);
@@ -185,16 +186,21 @@
    and the drop shadow sits on the pane itself. */
 .explorer-glass {
   --shell-edge: rgb(0 0 0 / 11%);
+  --shell-edge-low: rgb(0 0 0 / 22%);
   --shell-drop: rgb(0 0 0 / 5%);
   --shell-drop-far: rgb(0 0 0 / 9%);
 }
 :root[data-theme="dark"] .explorer-glass {
   --shell-edge: rgb(255 255 255 / 9%);
+  --shell-edge-low: transparent;
   --shell-drop: rgb(0 0 0 / 35%);
   --shell-drop-far: rgb(0 0 0 / 45%);
 }
 .explorer-glass .shell-glass {
-  --lq-material-depth: inset 0 1px 0 var(--lq-rim-light), inset 0 0 0 1px var(--shell-edge);
+  /* Lit from the upper left: the lower right edge is the darker one. */
+  --lq-material-depth:
+    inset 0 1px 0 var(--lq-rim-light), inset -0.5px -1px 0 var(--shell-edge-low),
+    inset 0 0 0 1px var(--shell-edge);
 }
 .explorer-glass :has(> .shell-glass) {
   box-shadow:

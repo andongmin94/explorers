@@ -207,7 +207,7 @@ export function ProtocolRail({
                   <VisuallyHidden> · {translate(protocol.full)}</VisuallyHidden>
                 </span>
                 <span
-                  className="flex-none font-sans text-caption text-vlabel-3 tabular-nums dark:text-vlabel-2"
+                  className="flex-none font-sans text-caption text-label-2 tabular-nums"
                   aria-label={STATUS_TEXT[status]}
                 >
                   {status === "done"

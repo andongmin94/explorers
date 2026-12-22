@@ -43,7 +43,9 @@ export function DiskDeck({ playback, snap }: { playback: Playback; snap: Playbac
           {lesson.algorithms.map((alg) => (
             <Segment key={alg} value={alg} data-algorithm={alg} className="group/seg px-2.5">
               {fix(lesson.names[alg]!)}{" "}
-              <Muted className="font-medium">{lesson.ruleShort[alg]}</Muted>
+              <Muted className="font-medium group-data-pressed/seg:text-inherit">
+                {lesson.ruleShort[alg]}
+              </Muted>
             </Segment>
           ))}
         </SegmentedControl>

@@ -56,13 +56,14 @@
 
   /* Labels (macOS 26 Colors) */
   --label: rgb(0 0 0 / 0.85);
-  --label-2: rgb(0 0 0 / 0.5);
+  /* The kit's 50 % grey reads at 4 : 1; small text needs 4.5. */
+  --label-2: rgb(0 0 0 / 0.6);
   --label-3: rgb(0 0 0 / 0.25);
   --label-4: rgb(0 0 0 / 0.1);
   --label-5: rgb(0 0 0 / 0.05);
   /* Vibrant labels: text drawn on glass */
   --vlabel: #1a1a1a;
-  --vlabel-2: #727272;
+  --vlabel-2: #666666;
   --vlabel-3: #bfbfbf;
   --vlabel-4: #d9d9d9;
   /* Fills (opaque primary … quinary) */
@@ -300,12 +301,12 @@
   color-scheme: dark;
 
   --label: rgb(255 255 255 / 0.85);
-  --label-2: rgb(255 255 255 / 0.55);
+  --label-2: rgb(255 255 255 / 0.62);
   --label-3: rgb(255 255 255 / 0.25);
   --label-4: rgb(255 255 255 / 0.1);
   --label-5: rgb(255 255 255 / 0.05);
   --vlabel: #f5f5f5;
-  --vlabel-2: #8a8a8a;
+  --vlabel-2: #a0a0a0;
   --vlabel-3: #5a5a5a;
   --vlabel-4: #3a3a3a;
   --fill-1: rgb(255 255 255 / 0.1);

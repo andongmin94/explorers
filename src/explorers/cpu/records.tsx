@@ -21,7 +21,7 @@ export type RecordTab = "timeline" | "log" | "metrics";
 
 const barBase = cn(
   "absolute top-[3px] bottom-[3px] flex min-w-1 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-transparent p-0",
-  "bg-[var(--c)] bg-clip-padding font-sans text-caption font-semibold whitespace-nowrap text-white tabular-nums",
+  "bg-[var(--c)] bg-clip-padding font-sans text-caption font-semibold whitespace-nowrap text-(--on-job) tabular-nums",
   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
 );
 const barKind = {
@@ -189,8 +189,10 @@ function Timeline({
         <div id="timeline" className="console:h-full">
           <div
             className={cn(
-              "relative grid grid-cols-[52px_minmax(560px,1fr)] items-center gap-x-2.5 gap-y-2 pe-3",
-              "console:h-full console:grid-cols-[52px_minmax(0,1fr)] console:grid-rows-[22px_repeat(var(--lanes),minmax(0,1fr))] console:gap-x-2.5 console:gap-y-[3px]",
+              // As wide as its columns (52 + 10 + 560 + 12), also where it scrolls:
+              // the time marker is placed by this box's width.
+              "relative grid min-w-[634px] grid-cols-[52px_minmax(560px,1fr)] items-center gap-x-2.5 gap-y-2 pe-3",
+              "console:h-full console:min-w-0 console:grid-cols-[52px_minmax(0,1fr)] console:grid-rows-[22px_repeat(var(--lanes),minmax(0,1fr))] console:gap-x-2.5 console:gap-y-[3px]",
             )}
             style={{ "--lanes": lesson.processes.length + 1 } as React.CSSProperties}
           >
@@ -209,7 +211,7 @@ function Timeline({
                     "absolute top-px h-[22px] min-w-[22px] -translate-x-1/2 cursor-pointer rounded-full border-0 bg-transparent px-[5px] console:top-0",
                     "font-sans text-caption leading-[22px] font-medium text-label-2 tabular-nums",
                     "hover:bg-fill-3 hover:text-label",
-                    "aria-[current=true]:bg-accent aria-[current=true]:font-semibold aria-[current=true]:text-on-accent",
+                    "aria-[current=true]:bg-accent aria-[current=true]:font-semibold aria-[current=true]:text-black/85",
                     "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                   )}
                 >

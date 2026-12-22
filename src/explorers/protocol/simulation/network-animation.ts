@@ -153,12 +153,20 @@ function createNetworkAnimation(networkSvg: WireData) {
   // packet tags and notes follow the same factor when they are created.
   const stopLabelScale = watchLabelScale(networkSvg, { max: LABEL_MAX_SCALE });
   let annotationScale = 1;
-  const stageAspect = () => {
+  // The scene's size, measured when a camera frame is worked out. The camera
+  // sets the viewBox on every frame; measuring there would force a layout each.
+  let sceneSize = { width: 0, height: 0 };
+  const measureScene = () => {
     const { width, height } = networkSvg.getBoundingClientRect();
+    return (sceneSize = { width, height });
+  };
+  const knownSize = () => (sceneSize.width && sceneSize.height ? sceneSize : measureScene());
+  const stageAspect = () => {
+    const { width, height } = measureScene();
     return width && height ? width / height : 16 / 10;
   };
   function updateAnnotationScale(viewBox: number[]) {
-    const { width, height } = networkSvg.getBoundingClientRect();
+    const { width, height } = knownSize();
     networkSvg.classList.toggle("compact-network", width > 0 && width <= 540);
     if (!width || !height) return;
     const scale = Math.min(width / viewBox[2], height / viewBox[3]);
@@ -198,7 +206,7 @@ function createNetworkAnimation(networkSvg: WireData) {
     const points = ids.flatMap((nodeId) => NETWORK_NODE_BOUNDS[nodeId]);
     const aspect = stageAspect();
     updateLabelLayout(aspect);
-    const { width } = networkSvg.getBoundingClientRect();
+    const { width } = sceneSize;
     const fit = (k: number) => {
       let viewBox = fitScene(points, {
         stageAspect: aspect,
@@ -247,7 +255,7 @@ function createNetworkAnimation(networkSvg: WireData) {
   // centre is outside the framed area keeps its body but hides its callout
   // (no half-cut labels at the window edge).
   function markOffFrameNodes([x, y, w, h]: number[]) {
-    const { width, height } = networkSvg.getBoundingClientRect();
+    const { width, height } = knownSize();
     if (width && height) {
       const scale = Math.min(width / w, height / h);
       const extraX = (width / scale - w) / 2;

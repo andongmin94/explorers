@@ -44,6 +44,21 @@ function buttonVariants({
   return cn("lq-button", `lq-button-${variant}`, `lq-button-size-${size}`, className);
 }
 
+// Glisse's button measures its width (a forced layout) whenever its children
+// are a new element, which JSX is on every render. So it gets one that is new
+// only when the words change, and the content reaches that one by context.
+const Content = React.createContext<React.ReactNode>(null);
+function HeldContent() {
+  return React.useContext(Content);
+}
+const wordsIn = (node: React.ReactNode): string => {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(wordsIn).join("");
+  if (React.isValidElement<{ children?: React.ReactNode }>(node))
+    return wordsIn(node.props.children);
+  return "";
+};
+
 function Button({
   ref,
   variant = "default",
@@ -99,6 +114,9 @@ function Button({
       )}
     </span>
   );
+  const words = `${stage}|${size}|${wordsIn(children)}`;
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- a new element per wording, on purpose
+  const held = React.useMemo(() => <HeldContent />, [words]);
   const buttonProps = {
     "data-lq": "",
     "data-slot": "button",
@@ -144,9 +162,11 @@ function Button({
       {content}
     </ButtonPrimitive>
   ) : (
-    <GlassButton variant={variant === "primary" ? "filled" : "glass"} {...buttonProps}>
-      {content}
-    </GlassButton>
+    <Content.Provider value={content}>
+      <GlassButton variant={variant === "primary" ? "filled" : "glass"} {...buttonProps}>
+        {held}
+      </GlassButton>
+    </Content.Provider>
   );
 }
 

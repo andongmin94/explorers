@@ -22,7 +22,7 @@ export function PageChip({
     return (
       <span
         data-slot="page-chip"
-        className={cn(chip, future ? "font-medium text-label-2" : "text-label-3", className)}
+        className={cn(chip, "text-label-2", future && "font-medium", className)}
       >
         {future ? page : "—"}
       </span>
@@ -32,7 +32,7 @@ export function PageChip({
       data-slot="page-chip"
       className={cn(
         chip,
-        "bg-[var(--pg)] text-white shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.12)]",
+        "bg-[var(--pg)] text-(--on-page) shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.12)]",
         className,
       )}
       style={{ "--pg": pageColor(page) } as React.CSSProperties}

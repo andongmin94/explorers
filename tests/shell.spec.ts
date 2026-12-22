@@ -60,3 +60,48 @@ for (const slug of pages.slice(1)) {
     await expect(next).toHaveCount(0);
   });
 }
+
+test("cpu: the time marker stands on its number at every width", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/cpu/");
+    for (let i = 0; i < 3; i++) await page.locator('[data-action="step"]').first().click();
+    const now = page.locator('#timeline [data-time][aria-current="true"]');
+    await expect(now).not.toHaveText("0");
+    const number = (await now.boundingBox())!;
+    const marker = (await page.locator("#timeline i.bg-accent[aria-hidden]").last().boundingBox())!;
+    const off = marker.x + marker.width / 2 - (number.x + number.width / 2);
+    expect(Math.abs(off), `${width}px`).toBeLessThan(2);
+  }
+});
+
+test("git: branch tags and HEAD stay inside the scene on a phone", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/git/");
+  const scene = (await page.locator("#git-scene").boundingBox())!;
+  for (let i = 0; i < 6; i++) {
+    for (const tag of await page
+      .locator("#git-scene .git-head-tag, #git-scene .git-ref-pill")
+      .all()) {
+      const box = await tag.boundingBox();
+      if (box)
+        expect(box.x + box.width, `event ${i}`).toBeLessThanOrEqual(scene.x + scene.width - 8);
+    }
+    await page.locator('[data-action="next"], [data-action="step"]').first().click();
+    await page.waitForTimeout(200);
+  }
+});
+
+test("protocol: nothing is animated while the lesson waits", async ({ page }) => {
+  await page.goto("/protocol/");
+  await expect(page.locator('[data-plate="deck"]')).toBeVisible();
+  // The cables are drawn before their pulses are counted.
+  await expect(page.locator(".iso-cable-pulse").first()).toBeAttached();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length),
+    )
+    .toBe(0);
+});

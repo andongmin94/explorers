@@ -378,7 +378,7 @@ function Stages({ snap }: { snap: PlaybackSnapshot }) {
               "phone:not-first:before:mr-0.5 phone:not-first:before:ml-[3px] phone:not-first:before:w-1.5",
               done && "text-vlabel",
               now && "font-semibold text-vlabel",
-              skipped && "text-label-3 line-through",
+              skipped && "text-label-2 line-through",
             )}
           >
             <span

@@ -117,6 +117,10 @@
 .network .lane.is-active {
   opacity: 1;
 }
+/* An unseen lane's pulse would keep the page drawing while nothing moves. */
+.network .lane:not(.is-active) .iso-cable-pulse {
+  display: none;
+}
 .network .net-globe {
   fill: none;
   stroke: color-mix(in oklch, var(--accent) 70%, white);

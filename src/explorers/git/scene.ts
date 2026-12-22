@@ -438,7 +438,13 @@ export function createGitScene(
       const [sx, sy] = screen(node(id));
       if (lane === 0) boxes.push([sx - 60 * kk, sy - 80 * kk, 120 * kk, 80 * kk]);
       if (lane === 1 || col === 2)
-        boxes.push([sx - 24 * kk, sy, (refWidth("feature/title") + 4) * kk, 90 * kk]);
+        // The pill starts 32 right of its commit; HEAD stands on its right end.
+        boxes.push([
+          sx - 24 * kk,
+          sy - 38 * kk,
+          (24 + 32 + refWidth("feature/title") + 2) * kk,
+          52 * kk,
+        ]);
     }
     return boxes;
   }
@@ -450,8 +456,8 @@ export function createGitScene(
     const aspect = fixed || Math.max(0.6, rect.width / Math.max(1, rect.height));
     let kk = 1;
     let box = "";
-    // A few passes: the labels' size depends on the scale, which depends on the frame.
-    for (let i = 0; i < 3; i++) {
+    // Some passes: the labels' size depends on the scale, which depends on the frame.
+    for (let i = 0; i < 8; i++) {
       box = fitScene(FRAME_POINTS, {
         stageAspect: aspect,
         fill: 0.94,
