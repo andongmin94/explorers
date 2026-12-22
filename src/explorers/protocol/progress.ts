@@ -1,14 +1,12 @@
-// Learning progress per lesson, kept in localStorage: the steps seen (the
-// picker and the top bar), and for the 정리 panel the 핵심 장면 reached, the
-// first verdict of each prediction and each 확인 문제. The same marks are
+// Learning progress per lesson, kept in localStorage: the 핵심 장면 reached, the
+// first verdict of each prediction and each 확인 문제. The picker, the top bar
+// and the 정리 panel all count the same: 핵심 장면 + 확인 문제. The same marks are
 // mirrored into the shared explorer progress (shared/lesson-kit.js).
 import type { Lesson, PlaybackState } from "./types.ts";
 import { createProgress, type LessonStatus } from "@/lib/lesson-kit.ts";
 const PROGRESS_STORAGE_KEY = "protocol-explorer:progress:v1";
 
 interface LessonProgress {
-  seen: number[];
-  done: boolean;
   started?: boolean;
   scenes?: number[];
   predictions?: Record<string, boolean>;
@@ -43,47 +41,28 @@ function saveLessonProgress() {
   version++;
   listeners.forEach((listener) => listener());
 }
-function recordLessonProgress(lesson: Lesson, playback: PlaybackState) {
-  if (!playback.started || lessonProgress[lesson.id]?.done) return false;
-  const progress = (lessonProgress[lesson.id] ??= {
-    seen: [],
-    done: false,
-  });
-  let changed = !progress.started;
-  progress.started = true;
-  playback.steps.forEach((status, index) => {
-    if (status === "done" && !progress.seen.includes(index)) {
-      progress.seen.push(index);
-      changed = true;
-    }
-  });
-  if (changed) {
-    progress.done = progress.seen.length === lesson.steps.length;
-    saveLessonProgress();
-  }
-  return changed;
+/** The lesson has been started: it shows as under way from now on. */
+function recordLessonProgress(lesson: Pick<Lesson, "id">, playback: PlaybackState) {
+  if (!playback.started || lessonProgress[lesson.id]?.started) return;
+  entry(lesson).started = true;
+  saveLessonProgress();
 }
-/** What progress needs of a lesson: a catalog entry or the lesson itself. */
-type LessonRef = { id: string; steps: { length: number } };
-function getLessonCompletion(lesson: LessonRef) {
-  const progress = lessonProgress[lesson.id];
-  if (!progress) {
-    return 0;
-  }
-  if (progress.done) {
-    return 1;
-  }
-  return Math.min(progress.seen.length, lesson.steps.length - 1) / lesson.steps.length;
+/** What progress needs of a lesson: its catalog entry. */
+type LessonRef = { id: string; scenes: number; recall: number };
+function getLessonCompletion({ id, scenes, recall }: LessonRef) {
+  const progress = lessonProgress[id];
+  if (!progress) return 0;
+  const right = Object.values(progress.recall ?? {}).filter(Boolean).length;
+  const got = Math.min(progress.scenes?.length ?? 0, scenes) + Math.min(right, recall);
+  return got / (scenes + recall);
 }
 function getLessonStatus(lesson: LessonRef): LessonStatus {
   const progress = lessonProgress[lesson.id];
-  if (progress?.done) {
-    return "done";
-  }
-  return progress?.started || progress?.seen.length ? "progress" : "new";
+  if (getLessonCompletion(lesson) === 1) return "done";
+  return progress?.started || progress?.scenes?.length ? "progress" : "new";
 }
 const sharedProgress = createProgress("protocol");
-const entry = (lesson: Lesson) => (lessonProgress[lesson.id] ??= { seen: [], done: false });
+const entry = (lesson: Pick<Lesson, "id">) => (lessonProgress[lesson.id] ??= {});
 
 /** A 핵심 장면 (a step with a prediction) was reached. */
 function markKeyScene(lesson: Lesson, step: number) {

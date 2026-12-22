@@ -1,7 +1,7 @@
 // The lesson column: 해설 · 장면 · 변화 · 범위. On the desktop console nothing
 // in it scrolls: each tab is a fit column whose blocks page (PagedList +
 // Pager). Outside the console (stacked, or shorter than 700px) the page
-// scrolls as before: every panel is shown, one under the other, without tabs.
+// scrolls and the open tab is as long as its text.
 import { useEffect, useState } from "react";
 
 import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misconception.tsx";
@@ -25,7 +25,6 @@ import {
   type RecallQuestion,
 } from "@/lib/lesson-kit.ts";
 import { nextLesson } from "@/lib/lesson-rail.ts";
-import { useMediaQuery } from "@/lib/use-media-query.ts";
 import { RESOLUTIONS } from "./engine.ts";
 import { indexLabel, keepFlags, pad, titleOf } from "./format.ts";
 import { LESSONS } from "./lessons.ts";
@@ -51,8 +50,6 @@ const bodyClass = cn(
   "min-[1100px]:min-h-0 min-[1100px]:flex-1",
   "console-short:pt-2.5 console-short:pb-3",
 );
-/** Outside the console a panel is a plain block; the next one follows without a gap. */
-const stackedBody = "px-5 pt-2.5 pb-4 phone:px-3 [&+&]:pt-0";
 
 /** What the 해설 shows for the step on screen (the vanilla render()). */
 export function stepView(lesson: Lesson, snap: PlaybackSnapshot) {
@@ -88,7 +85,6 @@ export function GitSide({
   onPredict: () => void;
   onCompare: () => void;
 }) {
-  const consoleMode = useMediaQuery(CONSOLE_QUERY);
   const nowPager = usePager();
   const changePager = usePager();
   const scenePager = usePager();
@@ -501,49 +497,34 @@ export function GitSide({
     change: "변화",
     scope: LABELS.scopeTab,
   };
-  const head = (
-    <Label id="side-label">
-      <Index>B</Index> 학습
-    </Label>
-  );
-
   return (
     <SidePanel
       aria-labelledby="lesson-title"
       className="console:flex console:flex-col console:[contain:size]"
     >
-      {consoleMode ? (
-        <Tabs value={tab} onValueChange={(value) => onTab(value as SideTab)}>
-          <PlateHead className="pe-3.5">
-            {head}
-            <TabsList aria-label="사건 해설 보기" className="flex-none">
-              {order.map((t) => (
-                <TabsTab key={t} value={t} data-tab={t}>
-                  {tabLabels[t]}
-                </TabsTab>
-              ))}
-            </TabsList>
-          </PlateHead>
-          {order.map((t) => (
-            <TabsPanel
-              key={t}
-              value={t}
-              className={cn(bodyClass, "console:pt-2.5 console:px-5 console:pb-4")}
-            >
-              {panels[t]}
-            </TabsPanel>
-          ))}
-        </Tabs>
-      ) : (
-        <>
-          <PlateHead>{head}</PlateHead>
-          {order.map((t) => (
-            <div key={t} data-panel={t} className={stackedBody}>
-              {panels[t]}
-            </div>
-          ))}
-        </>
-      )}
+      <Tabs value={tab} onValueChange={(value) => onTab(value as SideTab)}>
+        <PlateHead className="pe-3.5">
+          <Label id="side-label">
+            <Index>B</Index> 학습
+          </Label>
+          <TabsList aria-label="사건 해설 보기" className="flex-none">
+            {order.map((t) => (
+              <TabsTab key={t} value={t} data-tab={t}>
+                {tabLabels[t]}
+              </TabsTab>
+            ))}
+          </TabsList>
+        </PlateHead>
+        {order.map((t) => (
+          <TabsPanel
+            key={t}
+            value={t}
+            className={cn(bodyClass, "console:pt-2.5 console:px-5 console:pb-4")}
+          >
+            {panels[t]}
+          </TabsPanel>
+        ))}
+      </Tabs>
     </SidePanel>
   );
 }

@@ -64,7 +64,10 @@ const reviewedCorrections: Record<string, Record<string, string>> = {
     encoding: "043cb59f971c7ffad27b148f1f13023fe646fecd28c771814dd7f47829e15605",
   },
   tls: { lesson: "61f24c71bd8eb9ed1980cce0526c8a17dda3c331885702019280ad7363378155" },
-  https: { lesson: "3b63bedaf277bebd6807d8770cdfd3c602b5d04d469823b704ee0572d0cd6333" },
+  // HTTP and HTTPS end with the camera back on the whole route: only that
+  // camera event was added; packets and sequence are unchanged.
+  http: { lesson: "7c6d099d363b6ebe7244319f5918c9dd5c68e862b36cc64f60e6c0d598453ebd" },
+  https: { lesson: "97007912c103c7bc4b534a372a923dfb9d08c1f07defeab628efe3918b7d1988" },
 };
 
 test("the original 14 protocols are present", () => {

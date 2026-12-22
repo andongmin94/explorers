@@ -7,13 +7,16 @@ import { test } from "node:test";
 
 import { protocolCatalog } from "../lessons/catalog.ts";
 import { lessonsById } from "../lessons/index.ts";
+import { learning } from "../lessons/learning.ts";
 import { isLessonId, loadLesson } from "../lessons/load.ts";
+import { getKeySteps } from "../quiz.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("the catalog's step counts match the lessons", () => {
+test("the catalog's 핵심 장면 and 확인 문제 counts match the lessons", () => {
   for (const entry of protocolCatalog) {
-    assert.equal(entry.steps.length, lessonsById[entry.id]!.steps.length, entry.id);
+    assert.equal(entry.scenes, getKeySteps(lessonsById[entry.id]!).length, entry.id);
+    assert.equal(entry.recall, learning[entry.id].recall.length, entry.id);
     assert.ok(isLessonId(entry.id));
   }
   assert.equal(protocolCatalog.length, Object.keys(lessonsById).length);

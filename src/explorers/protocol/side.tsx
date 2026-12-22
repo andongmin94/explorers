@@ -3,8 +3,7 @@
 // explains the current step and the packet on the wire (설명); at the end it
 // is 정리. What each view shows is decided in lesson-view.ts (also what a
 // pending prediction hides). The 장면 tab jumps to any step and marks the
-// 핵심 장면. On the console nothing scrolls (tabs + pages); stacked, both
-// panels show one under the other.
+// 핵심 장면. On the console nothing scrolls (tabs + pages).
 import { ChevronLeftIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -20,7 +19,6 @@ import { Index, Label, Text, Title } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { usePagerState } from "@/lib/fit.ts";
 import { LABELS, nextExperiment } from "@/lib/lesson-kit.ts";
-import { useMediaQuery, STACKED } from "@/lib/use-media-query.ts";
 import type { ProtocolController, Snapshot } from "./controller.ts";
 import { translate } from "./i18n.ts";
 import { buildOverviewState, stepListTitle, type OverviewState } from "./lesson-view.ts";
@@ -276,7 +274,6 @@ export function ProtocolSide({
   progressVersion: number;
 }) {
   const { lesson, playback, holding: pending } = snap;
-  const stacked = useMediaQuery(STACKED);
   const lessonPager = usePager();
   const stepsPager = usePager();
   const state = playback ? buildOverviewState(playback, lesson, snap.order, { pending }) : null;
@@ -432,16 +429,14 @@ export function ProtocolSide({
           <Label id="side-label" className="overflow-hidden whitespace-nowrap">
             <Index>B</Index> <span className="panel-title">{title}</span>
           </Label>
-          {!stacked && (
-            <TabsList aria-label="해설 보기" className="flex-none">
-              <TabsTab value="lesson" data-tab="lesson">
-                {LABELS.explainTab}
-              </TabsTab>
-              <TabsTab value="steps" data-tab="steps">
-                {LABELS.scenesTab}
-              </TabsTab>
-            </TabsList>
-          )}
+          <TabsList aria-label="해설 보기" className="flex-none">
+            <TabsTab value="lesson" data-tab="lesson">
+              {LABELS.explainTab}
+            </TabsTab>
+            <TabsTab value="steps" data-tab="steps">
+              {LABELS.scenesTab}
+            </TabsTab>
+          </TabsList>
           {state && state.view !== "overview" && (
             <Button
               size="sm"
@@ -455,23 +450,12 @@ export function ProtocolSide({
             </Button>
           )}
         </PlateHead>
-        {stacked ? (
-          <>
-            <div className={bodyClass}>{lessonBody}</div>
-            <div className="mx-5 border-t border-separator-soft pt-4 pb-5 phone:mx-3.5">
-              {stepsBody}
-            </div>
-          </>
-        ) : (
-          <>
-            <TabsPanel value="lesson" className={bodyClass}>
-              {lessonBody}
-            </TabsPanel>
-            <TabsPanel value="steps" className={bodyClass}>
-              {stepsBody}
-            </TabsPanel>
-          </>
-        )}
+        <TabsPanel value="lesson" className={bodyClass}>
+          {lessonBody}
+        </TabsPanel>
+        <TabsPanel value="steps" className={bodyClass}>
+          {stepsBody}
+        </TabsPanel>
         {quizFoot && (
           <PlateFoot className="border-t-0 px-3.5 py-2.5">
             <Button

@@ -439,3 +439,65 @@ for (const [url, actions] of COMPARISONS) {
     await expect(sheet).toBeHidden();
   });
 }
+
+test("protocol: progress counts the key scenes and the question, and the end shows the whole route", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/protocol/");
+  const next = page.locator('[data-action="next"]');
+  const recall = page.locator('[data-plate="side"] [data-action="recall"]');
+  await expect(async () => {
+    if (await next.isEnabled()) await next.click();
+    await expect(recall).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 25_000 });
+  const row = page.locator('button[data-lesson="http"]');
+  await expect(row).toContainText("67%");
+  // Every device of the route stands inside the stage.
+  const stage = (await page.locator('[data-plate="stage"]').boundingBox())!;
+  for (const name of ["클라이언트", "라우터", "웹 서버"]) {
+    const box = (await page
+      .locator("svg.network")
+      .getByText(name, { exact: true })
+      .first()
+      .boundingBox())!;
+    expect(box.x, name).toBeGreaterThanOrEqual(stage.x);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(stage.x + stage.width);
+  }
+});
+
+test("git and protocol: the lesson column has tabs on a phone too @phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [slug, tabs] of [
+    ["git", 4],
+    ["protocol", 2],
+  ] as const) {
+    await page.goto(`/${slug}/`);
+    const side = page.locator('[data-plate="side"]');
+    await expect(side.getByRole("tab")).toHaveCount(tabs);
+    await expect(side.getByRole("tabpanel")).toHaveCount(1);
+    await side.getByRole("tab", { name: "장면" }).click();
+    await expect(side.getByRole("tab", { name: "장면" })).toHaveAttribute("aria-selected", "true");
+  }
+});
+
+test("transaction: the words on the devices are readable on a phone @phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const url of ["/transaction/", "/transaction/deadlock.html"]) {
+    await page.goto(url);
+    await expect(page.locator(".tx-screen-label").first()).toBeVisible();
+    for (const [words, least] of [
+      [".tx-screen-label", 9.5],
+      [".tx-field", 7.5],
+    ] as const) {
+      const size = await page
+        .locator(words)
+        .first()
+        .evaluate((el) => {
+          const m = (el as unknown as SVGGraphicsElement).getScreenCTM()!;
+          return parseFloat(getComputedStyle(el).fontSize) * Math.hypot(m.a, m.b);
+        });
+      expect(size, `${url} ${words}`).toBeGreaterThan(least);
+    }
+  }
+});

@@ -3,7 +3,9 @@ import type { CancelToken, Lesson, LessonEvent, Renderer, WireData } from "../ty
 import test from "node:test";
 import { createLessonPlayer } from "../simulation/player.ts";
 import { animateWithClock, playbackClock } from "../simulation/clock.ts";
-import { lessonsById } from "../lessons/index.ts";
+import { lessonsById, protocolCatalog } from "../lessons/index.ts";
+import { learning } from "../lessons/learning.ts";
+import { getKeySteps } from "../quiz.ts";
 
 test("DHCP assigns the address on ACK completion and restores it when seeking", async () => {
   let finish: WireData, state: WireData;
@@ -88,7 +90,7 @@ test("a file close reaches the data port without closing FTP control; seeking re
   }
 });
 
-test("jumping to the HTTP ending credits only the step that actually finishes", async (t) => {
+test("progress counts the 핵심 장면 and the 확인 문제, not the steps played", async (t) => {
   const originalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   const saved = new Map<string, string>();
   Object.defineProperty(globalThis, "localStorage", {
@@ -102,9 +104,10 @@ test("jumping to the HTTP ending credits only the step that actually finishes", 
     if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
     else delete (globalThis as { localStorage?: Storage }).localStorage;
   });
-  const { getLessonCompletion, getLessonStatus, recordLessonProgress } =
+  const { getLessonCompletion, getLessonStatus, markKeyScene, markRecall, recordLessonProgress } =
     await import("../progress.ts");
   const lesson = lessonsById.http;
+  const entry = protocolCatalog.find((p) => p.id === "http")!;
   let state: WireData;
   const renderer: Renderer = {
     clear() {},
@@ -119,27 +122,28 @@ test("jumping to the HTTP ending credits only the step that actually finishes", 
     recordLessonProgress(lesson, snapshot);
   });
   try {
+    // Started, but nothing learned yet.
     player.jump(4);
     player.pause();
     await new Promise(setImmediate);
-    assert.equal(getLessonCompletion(lesson), 0);
-    player.step();
-    await new Promise(setImmediate);
-    assert.equal(state.done, true);
-    assert.deepEqual(state.steps, ["todo", "todo", "todo", "todo", "done"]);
-    assert.equal(getLessonCompletion(lesson), 1 / 5);
-    assert.equal(getLessonStatus(lesson), "progress");
-    assert.deepEqual(JSON.parse(saved.get("protocol-explorer:progress:v1")!).http.seen, [4]);
+    assert.equal(getLessonCompletion(entry), 0);
+    assert.equal(getLessonStatus(entry), "progress");
 
-    player.reset();
-    await new Promise(setImmediate);
-    assert.equal(getLessonCompletion(lesson), 1 / 5);
+    // Every 핵심 장면 reached: the 확인 문제 is still open, however it was watched.
+    getKeySteps(lesson).forEach((step) => markKeyScene(lesson, step));
     do {
       player.step();
       await new Promise(setImmediate);
-    } while (!state.done);
-    assert.equal(getLessonCompletion(lesson), 1);
-    assert.equal(getLessonStatus(lesson), "done");
+    } while (!state!.done);
+    assert.equal(getLessonCompletion(entry), 2 / 3);
+    assert.equal(getLessonStatus(entry), "progress");
+
+    const question = learning.http.recall[0].id;
+    markRecall(lesson, question, false);
+    assert.equal(getLessonCompletion(entry), 2 / 3);
+    markRecall(lesson, question, true);
+    assert.equal(getLessonCompletion(entry), 1);
+    assert.equal(getLessonStatus(entry), "done");
   } finally {
     player.dispose();
   }

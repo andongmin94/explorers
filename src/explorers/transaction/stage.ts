@@ -54,10 +54,16 @@ const WAIT = tray({
 // x + y, i.e. down the screen), so the three devices fill a wide stage in
 // height too and the cables are long enough to watch a request travel.
 const FORWARD = 5.5;
+// A phone is narrow: there the laptops stand close to the database, so the
+// scene is drawn larger and the text on the devices stays readable.
+export const PHONE = globalThis.matchMedia?.("(max-width: 759px)").matches ?? false;
+const REACH = PHONE ? 11.4 : 11 + FORWARD;
 export const LAPTOPS: Record<ClientId, { x: number; y: number; w: number; d: number }> = {
-  T1: { x: -1.2 + FORWARD, y: 11 + FORWARD, w: 4.6, d: 3 },
-  T2: { x: 11 + FORWARD, y: -1.2 + FORWARD, w: 4.6, d: 3 },
+  T1: { x: -1.2 + FORWARD, y: REACH, w: 4.6, d: 3 },
+  T2: { x: REACH, y: -1.2 + FORWARD, w: 4.6, d: 3 },
 };
+/** Sizes of the words printed on the devices. */
+const PRINT = PHONE ? { field: 15, head: 12, screen: 17 } : { field: 12, head: 10, screen: 15 };
 // Request routes run laptop → database face (the cables): each laptop
 // stands square in front of one database face, so its cable leaves the
 // laptop's back (0.4 short of that hidden face, the plug tucked under) and
@@ -123,7 +129,7 @@ function client(id: ClientId, labels: string[]) {
           y,
           z: SCREEN_LINES[i],
           text: label,
-          size: 15,
+          size: PRINT.screen,
           anchor: "start",
           weight: 600,
           fill: "var(--tx-screen-dim)",
@@ -186,7 +192,7 @@ export function rowTable(
       y: TABLE.y + 0.32,
       z,
       text: single ? `ID ${r.name}` : `ROW ${r.name}`,
-      size: 10,
+      size: PRINT.head,
       weight: 800,
       fill: MAT.plastic.ink,
       engrave: MAT.plastic.engrave,
@@ -206,7 +212,7 @@ export function rowTable(
             y,
             z,
             text,
-            size: 12,
+            size: single ? PRINT.field : Math.min(PRINT.field, 13),
             anchor: "start",
             weight: 600,
             fill: "var(--tx-screen-dim)",
@@ -296,22 +302,36 @@ interface CalloutSpot {
 // Callouts: where they point and where their labels go.
 const CALLOUTS: Record<"db" | ClientId, CalloutSpot> = {
   db: { x: DB.x + DB.w * 0.62, y: DB.y, z: TABLE_TOP, dx: 0, dy: -58 },
-  T1: { x: LAPTOPS.T1.x + 1.1, y: LAPTOPS.T1.y - 0.2, z: 2.75, dx: -24, dy: -40 },
-  T2: { x: LAPTOPS.T2.x + LAPTOPS.T2.w - 1.1, y: LAPTOPS.T2.y - 0.2, z: 2.75, dx: 24, dy: -40 },
+  // On a phone the laptops stand against the database: their names go below, outside.
+  ...(PHONE
+    ? {
+        T1: { x: LAPTOPS.T1.x + 0.3, y: LAPTOPS.T1.y + LAPTOPS.T1.d, z: 0.1, dx: -8, dy: 56 },
+        T2: { x: LAPTOPS.T2.x + LAPTOPS.T2.w, y: LAPTOPS.T2.y + 0.3, z: 0.1, dx: 8, dy: 56 },
+      }
+    : {
+        T1: { x: LAPTOPS.T1.x + 1.1, y: LAPTOPS.T1.y - 0.2, z: 2.75, dx: -24, dy: -40 },
+        T2: {
+          x: LAPTOPS.T2.x + LAPTOPS.T2.w - 1.1,
+          y: LAPTOPS.T2.y - 0.2,
+          z: 2.75,
+          dx: 24,
+          dy: -40,
+        },
+      }),
 };
-/** Approximate label box of a callout, in user units. */
-function labelBox({ x, y, z, dx, dy }: CalloutSpot, title: string, sub: string) {
+/** Approximate label box of a callout, in user units; k: how much labelScale() enlarges it. */
+function labelBox({ x, y, z, dx, dy }: CalloutSpot, title: string, sub: string, k: number) {
   const [sx, sy] = project(x, y, z);
   const width = (s: string, latin: number, wide: number) =>
     [...s].reduce((n, ch) => n + (/[ㄱ-힝]/.test(ch) ? wide : latin), 0);
-  const w = Math.max(width(title, 9.5, 15.5), width(sub, 8.2, 13));
-  return [sx + dx - w / 2, sy + dy - 15, w, sub ? 36 : 20];
+  const w = Math.max(width(title, 9.5, 15.5), width(sub, 8.2, 13)) * k;
+  return [sx + dx - w / 2, sy + dy - 15 * k, w, (sub ? 36 : 20) * k];
 }
 
 export interface SceneSource {
   svg: string;
   at: Record<string, RowSpot>;
-  frame: { points: Point[]; labels: number[][] };
+  frame: { points: Point[]; labels: (k: number) => number[][] };
 }
 
 /**
@@ -367,10 +387,10 @@ export function sceneSvg({
     <g class="tx-movers"><g class="tx-mover" data-mover="T1"></g><g class="tx-mover" data-mover="T2"></g></g>
     <g class="tx-hold" aria-hidden="true"></g>
   </svg>`;
-  const labels = [
-    labelBox(c.db, dbTitle, dbSub ?? ""),
-    labelBox(c.T1, names.T1, "COMMITTED"),
-    labelBox(c.T2, names.T2, "COMMITTED"),
+  const labels = (k: number) => [
+    labelBox(c.db, dbTitle, dbSub ?? "", k),
+    labelBox(c.T1, names.T1, "COMMITTED", k),
+    labelBox(c.T2, names.T2, "COMMITTED", k),
   ];
   return { svg, at: table.at, frame: { points: [...FRAME, ...framePoints], labels } };
 }
@@ -388,11 +408,20 @@ export function mountScene(host: HTMLElement, { svg, frame }: SceneSource) {
   // host's aspect would feed back into itself and shrink the scene.
   const mobile = matchMedia("(max-width: 759px)");
   const fit = () => {
-    const stageAspect = mobile.matches ? phoneAspect(el, 1.35) : host;
-    el.setAttribute(
-      "viewBox",
-      fitScene(frame.points, { stageAspect, fill: 0.9, labels: frame.labels }),
-    );
+    if (!mobile.matches) {
+      const labels = frame.labels(1);
+      el.setAttribute("viewBox", fitScene(frame.points, { stageAspect: host, fill: 0.9, labels }));
+      return;
+    }
+    // The labels grow as the scene shrinks, and the frame has to hold them:
+    // fit, estimate that growth, fit again.
+    const stageAspect = phoneAspect(el, 1.25);
+    let box = "";
+    for (let pass = 0, k = 1; pass < 4; pass++) {
+      box = fitScene(frame.points, { stageAspect, fill: 0.97, pad: 2, labels: frame.labels(k) });
+      k = Math.min(2.2, Math.max(1, Number(box.split(" ")[2]) / (host.clientWidth || 360)));
+    }
+    el.setAttribute("viewBox", box);
   };
   fit();
   const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;

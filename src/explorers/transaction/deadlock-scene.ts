@@ -18,6 +18,7 @@ import {
   COLORS,
   PARK,
   LAPTOPS,
+  PHONE,
   ROUTES,
   createMoves,
   createRunner,
@@ -48,14 +49,16 @@ const other = (id: ClientId): ClientId => (id === "T1" ? "T2" : "T1");
 // Wait-for edges run on the floor in front of the database, laptop to
 // laptop: T1's edge points at T2, T2's (a little further forward) at T1.
 const { T1: L1, T2: L2 } = LAPTOPS;
+// On a phone the names stand below the laptops: the edges end short of them.
+const IN = PHONE ? 1.1 : 0;
 const EDGES: Record<ClientId, Point[]> = {
   T1: [
-    [L1.x + 3.6, L1.y + 5.0],
-    [L2.x + 5.4, L2.y + 2.8],
+    [L1.x + 3.6 + IN, L1.y + 5.0 - IN],
+    [L2.x + 5.4 - IN, L2.y + 2.8 + IN],
   ],
   T2: [
-    [L2.x + 6.0, L2.y + 3.4],
-    [L1.x + 4.2, L1.y + 5.6],
+    [L2.x + 6.0 - IN, L2.y + 3.4 + IN],
+    [L1.x + 4.2 + IN, L1.y + 5.6 - IN],
   ],
 };
 // The WAIT-FOR caption sits on the floor between the two edges.

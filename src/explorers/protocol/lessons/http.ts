@@ -278,6 +278,11 @@ const httpLesson: Lesson = {
         {
           type: "render",
         },
+        // The lesson ends on the whole route, not on the laptop alone.
+        {
+          type: "camera",
+          frame: "full",
+        },
       ],
     },
   ],
