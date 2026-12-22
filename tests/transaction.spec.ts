@@ -41,7 +41,7 @@ for (const path of [
     await expect(page.locator("#eyebrow")).toContainText("시작 전");
     await page.locator('[data-action="guided"]').click();
     await page.locator('[data-action="play"]').click();
-    await expect(page.locator('[data-role="conclusion"]')).toBeVisible({ timeout: 75_000 });
+    await expect(page.locator("[data-conclusion]")).toBeVisible({ timeout: 75_000 });
     await expect(page.locator("#lesson-pages")).toContainText("핵심 정리");
     // 정리 lists the lesson's 오개념 바로잡기.
     expect(await page.locator("#lesson-pages [data-misconception]").count()).toBeGreaterThanOrEqual(

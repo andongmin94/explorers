@@ -192,7 +192,7 @@ test("four lessons in teaching order; the bare page opens 01", () => {
   );
   assert.match(main, /current=\{lesson\.id\}\s+progress=\{progress\}/);
   assert.match(main, /createProgress\(progressIdFor\("git", LESSONS, lesson\.id\)/);
-  assert.match(main, /next: nextLesson\(LESSONS, lesson\.id\)/);
+  assert.match(main, /next=\{nextLesson\(LESSONS, lesson\.id\)\}/);
 });
 
 test("each lesson follows the learning model", () => {

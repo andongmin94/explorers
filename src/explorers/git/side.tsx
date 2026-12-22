@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misconception.tsx";
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
-import { recapItems } from "@/components/learning/recap.tsx";
+import { RecapActions, recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
 import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
@@ -76,6 +76,7 @@ export function GitSide({
   progress,
   summary,
   onPredict,
+  onCompare,
 }: {
   lesson: Lesson;
   playback: Playback;
@@ -85,6 +86,7 @@ export function GitSide({
   progress: Progress;
   summary: ProgressSummary;
   onPredict: () => void;
+  onCompare: () => void;
 }) {
   const consoleMode = useMediaQuery(CONSOLE_QUERY);
   const nowPager = usePager();
@@ -309,7 +311,6 @@ export function GitSide({
   if (ended)
     items.push(
       ...recapItems({
-        explorer: "git",
         points: lesson.recap.points,
         recall: lesson.recap.recall,
         misconceptions: lesson.misconceptions.map(flagged),
@@ -321,8 +322,6 @@ export function GitSide({
             last: question.id,
           }));
         },
-        summary,
-        next: nextLesson(LESSONS, lesson.id),
         pointClass: "m-0",
       }),
     );
@@ -436,8 +435,20 @@ export function GitSide({
             }
           }
           pager={nowPager}
+          summary={ended && summary}
           label="해설 쪽"
         />
+        {ended && (
+          <RecapActions
+            explorer="git"
+            pager={nowPager}
+            recall={lesson.recap.recall}
+            answers={answers.picked}
+            summary={summary}
+            next={nextLesson(LESSONS, lesson.id)}
+            onCompare={onCompare}
+          />
+        )}
       </>
     ),
     scenes: (

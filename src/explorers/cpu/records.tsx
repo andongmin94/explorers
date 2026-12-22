@@ -20,7 +20,7 @@ import type { SimResult, Status } from "./types.ts";
 export type RecordTab = "timeline" | "log" | "metrics";
 
 const barBase = cn(
-  "absolute top-[3px] bottom-[3px] flex min-w-1 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-transparent p-0",
+  "@container absolute top-[3px] bottom-[3px] flex min-w-1 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-transparent p-0",
   "bg-[var(--c)] bg-clip-padding font-sans text-caption font-semibold whitespace-nowrap text-(--on-job) tabular-nums",
   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
 );
@@ -29,6 +29,13 @@ const barKind = {
   ready: "bg-[color-mix(in_srgb,var(--c)_var(--cpu-ready-mix),transparent)] bg-clip-padding",
   io: "[background:repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_50%,transparent)_0_3px,color-mix(in_srgb,var(--c)_16%,transparent)_3px_7px)_padding-box] font-medium text-label",
   idle: "[background:repeating-linear-gradient(135deg,var(--fill-1)_0_3px,transparent_3px_7px)_padding-box] font-medium text-label-2 shadow-[inset_0_0_0_1px_var(--separator)]",
+};
+/** A label shows once its bar is wide enough to hold it (the title always says it). */
+const barLabel = {
+  run: "",
+  ready: "",
+  io: "@max-[2.75rem]:hidden",
+  idle: "@max-[1.75rem]:hidden",
 };
 const swatch = "h-2 w-4 rounded-full";
 const laneClass = "relative h-7 rounded-full bg-fill-3 console:h-full console:max-h-7";
@@ -135,7 +142,7 @@ function Timeline({
         }
         onClick={() => onSeek(start)}
       >
-        {label}
+        <span className={barLabel[kind]}>{label}</span>
       </button>
     );
   };

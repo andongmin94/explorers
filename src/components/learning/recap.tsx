@@ -1,13 +1,14 @@
 // 정리 (docs/DESIGN.md → Learning model): 핵심 정리 points, 확인 문제
-// answered without the scene (every choice has its why), the progress line and
-// the link onward. recapItems() returns the blocks for a <PagedList>, so a
+// answered without the scene (every choice has its why). <RecapActions> under
+// them holds what is left to do. recapItems() returns the blocks for a <PagedList>, so a
 // question and its answer split into whole pages instead of overflowing.
 import { useState, type ReactNode } from "react";
 
-import { ButtonLink } from "@/components/ui/button.tsx";
+import { Button, ButtonLink } from "@/components/ui/button.tsx";
 import { Meter, Note } from "@/components/ui/content.tsx";
-import { Index, Label, Text } from "@/components/ui/typography.tsx";
+import { Label, Text } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
+import { usePagerState, type PagerStore } from "@/lib/fit.ts";
 import {
   LABELS,
   nextExperiment,
@@ -25,9 +26,11 @@ import type { PagedItem } from "./pager.tsx";
 export function ProgressLine({
   summary,
   className,
+  meterClass,
 }: {
   summary: ProgressSummary;
   className?: string;
+  meterClass?: string;
 }) {
   const { parts, total, got } = progressParts(summary);
   return (
@@ -35,7 +38,7 @@ export function ProgressLine({
       data-slot="progress"
       className={cn("flex min-w-0 flex-wrap items-center gap-2.5", className)}
     >
-      <Meter total={total} got={got} />
+      <Meter total={total} got={got} className={meterClass} />
       <Label className="block whitespace-normal">
         {parts.map((part, i) => (
           <span key={part}>
@@ -108,24 +111,65 @@ export function RecallWhy({
   );
 }
 
-/** Progress and "다음 레슨: … →" (the last lesson links to the next experiment). */
-export function RecapFoot({
+/**
+ * What is left at the end of a lesson, under the paged 정리 and its progress
+ * line (<SceneFoot summary>) so it shows on every page: 비교, 확인 문제 and the way onward. The
+ * first of them not done yet is the accent key. The 확인 문제 key turns to
+ * the first question without an answer; where nothing is paged the questions
+ * stand right above, and the key is left out.
+ */
+export function RecapActions({
   explorer,
+  pager,
+  recall,
+  answers,
   summary,
   next,
+  onCompare,
 }: {
   explorer: string;
+  pager: PagerStore;
+  recall: readonly RecallQuestion[];
+  answers: Record<string, number>;
   summary: ProgressSummary;
+  /** The next lesson; after the last one the next experiment is linked. */
   next: { href: string; title: string } | null;
+  onCompare: () => void;
 }) {
+  const { count } = usePagerState(pager);
   const target = next
     ? { ...next, kind: "다음 레슨" }
     : { ...nextExperiment(explorer), kind: "다음 실험" };
+  const quizLeft = summary.recallRight < summary.recallTotal;
+  const compareLeft = summary.compare && !summary.compared;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <ProgressLine summary={summary} />
+    <div data-slot="recap-actions" className="grid flex-none gap-2 pt-3 console-tight:pt-2">
+      <div className="flex min-w-0 gap-2">
+        <Button
+          variant={compareLeft ? "primary" : "filled"}
+          data-action="compare"
+          data-conclusion=""
+          className="min-w-0 flex-1"
+          onClick={onCompare}
+        >
+          {compareLeft ? LABELS.compareEnd : `${LABELS.compareDone} ✓`}
+        </Button>
+        {count > 1 && recall.length > 0 && (
+          <RecallKey
+            pager={pager}
+            recall={recall}
+            answers={answers}
+            summary={summary}
+            primary={!compareLeft && quizLeft}
+          />
+        )}
+      </div>
       {target.href && (
-        <ButtonLink variant="filled" size="sm" href={target.href}>
+        <ButtonLink
+          variant={compareLeft || quizLeft ? "filled" : "primary"}
+          href={target.href}
+          className="w-full"
+        >
           {target.kind}: {target.title} →
         </ButtonLink>
       )}
@@ -133,30 +177,52 @@ export function RecapFoot({
   );
 }
 
+/** "확인 문제 0/2 →": turns the paged 정리 to the first question not answered yet. */
+export function RecallKey({
+  pager,
+  recall,
+  answers,
+  summary,
+  primary,
+}: {
+  pager: PagerStore;
+  recall: readonly { id: string }[];
+  answers: Record<string, number>;
+  summary: Pick<ProgressSummary, "recallRight" | "recallTotal">;
+  primary: boolean;
+}) {
+  const left = summary.recallRight < summary.recallTotal;
+  const question = recall.find((q) => answers[q.id] === undefined) ?? recall[0];
+  return (
+    <Button
+      variant={primary ? "primary" : "filled"}
+      data-action="recall"
+      className="min-w-0 flex-1"
+      onClick={() => pager.showKey(`recall-${question.id}`)}
+    >
+      {LABELS.recall} {left ? `${summary.recallRight}/${summary.recallTotal} →` : "✓"}
+    </Button>
+  );
+}
+
 /**
  * The 정리 blocks for a paged column: each point its own block (the first
- * under "정리 · 핵심 정리"), every misconception the lesson set right, each recall question, its answer note once
- * answered, then the foot.
+ * under "핵심 정리"), every misconception the lesson set right, each recall
+ * question and its answer note once answered.
  */
 export function recapItems({
-  explorer,
   points,
   misconceptions = [],
   recall,
   answers,
   onAnswer,
-  summary,
-  next,
   pointClass,
 }: {
-  explorer: string;
   points: ReactNode[];
   misconceptions?: readonly Misconception[];
   recall: RecallQuestion[];
   answers: Record<string, number>;
   onAnswer: (question: RecallQuestion, choice: RecallChoice, index: number) => void;
-  summary: ProgressSummary;
-  next: { href: string; title: string } | null;
   pointClass?: string;
 }): PagedItem[] {
   const items: PagedItem[] = points.map((point, i) => ({
@@ -164,9 +230,7 @@ export function recapItems({
     node:
       i === 0 ? (
         <div>
-          <Label className="mb-1 block">
-            <Index>{LABELS.recap}</Index> {LABELS.recapPoints}
-          </Label>
+          <Label className="mb-1 block">{LABELS.recapPoints}</Label>
           <Text className={pointClass}>{point}</Text>
         </div>
       ) : (
@@ -200,9 +264,5 @@ export function recapItems({
       });
     }
   }
-  items.push({
-    key: "recap-foot",
-    node: <RecapFoot explorer={explorer} summary={summary} next={next} />,
-  });
   return items;
 }

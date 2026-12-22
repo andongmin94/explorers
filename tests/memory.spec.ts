@@ -27,7 +27,7 @@ for (const path of LESSONS) {
     await expect(page.locator("#lcd-step")).toContainText("0");
     const next = page.locator('[data-action="next"]');
     while (await next.isEnabled()) await next.click();
-    await expect(page.locator("#conclusion")).toBeVisible();
+    await expect(page.locator("[data-conclusion]")).toBeVisible();
     await expect(page.locator("#now-pages")).toContainText("확인 문제");
     expect(errors).toEqual([]);
   });

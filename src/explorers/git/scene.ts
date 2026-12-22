@@ -338,10 +338,16 @@ export function createGitScene(
     },
   };
 
+  const phone = matchMedia("(max-width: 759px)");
   // Leaders lengthen as labelScale() grows the labels, so a label never
   // reaches the ref tags or cables next to its device.
+  // On a phone (titles only) the short name lets the devices be drawn larger.
   const notesAt = (kk: number) =>
-    Object.values(NOTES).map((n) => ({ ...n, dy: n.dy + (n.dy > 0 ? 30 : -12) * (kk - 1) }));
+    Object.values(NOTES).map((n) => ({
+      ...n,
+      ...(phone.matches && { sub: "", title: n.title.replace("(스테이징)", "") }),
+      dy: n.dy + (n.dy > 0 ? 30 : -12) * (kk - 1),
+    }));
   const callouts = (kk: number) =>
     notesAt(kk)
       .map((n) => callout(n))
@@ -390,7 +396,6 @@ export function createGitScene(
   const svg = $<SVGSVGElement>("svg");
   const commitEl = (id: string) => $$("[data-commit]").find((el) => el.dataset.commit === id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const phone = matchMedia("(max-width: 759px)");
   let active: Run | null = null;
   let lastState: GitState | null = null;
   let destroyed = false;
@@ -436,7 +441,9 @@ export function createGitScene(
     for (const [id, [col, lane]] of Object.entries(layout.nodes)) {
       const [sx, sy] = screen(node(id));
       if (lane === 0) boxes.push([sx - 60 * kk, sy - 80 * kk, 120 * kk, 80 * kk]);
-      if (lane === 1 || col === 2)
+      // main stands above its commit; on a phone no room is kept beside it for
+      // the feature tag, which only a rebased commit (C1') carries there.
+      if (lane === 1 || (col === 2 && (!phone.matches || id.endsWith("'"))))
         // The pill starts 32 right of its commit; HEAD stands on its right end.
         boxes.push([
           sx - 24 * kk,
@@ -447,12 +454,13 @@ export function createGitScene(
     }
     return boxes;
   }
+  const labelMax = () => (phone.matches ? 1.8 : 2.2);
   function fit() {
     if (destroyed) return;
     const rect = host.getBoundingClientRect();
     if (!rect.width) return;
     const aspect = phone.matches
-      ? phoneAspect(svg, 1.5)
+      ? phoneAspect(svg, 1.3)
       : Math.max(0.6, rect.width / Math.max(1, rect.height));
     let kk = 1;
     let box = "";
@@ -465,7 +473,7 @@ export function createGitScene(
         labels: labelBoxes(kk),
       });
       const scale = rect.width / Number(box.split(" ")[2]);
-      kk = Math.min(2.2, Math.max(1, 1 / scale));
+      kk = Math.min(labelMax(), Math.max(1, 1 / scale));
     }
     if (svg.getAttribute("viewBox") !== box) svg.setAttribute("viewBox", box);
     if (Math.abs(kk - k) > 0.01) {
@@ -476,7 +484,13 @@ export function createGitScene(
     }
   }
   fit();
-  const stopLabels = labelScale(svg);
+  let stopLabels = labelScale(svg, { max: labelMax() });
+  const onPhone = () => {
+    stopLabels();
+    fit();
+    stopLabels = labelScale(svg, { max: labelMax() });
+  };
+  phone.addEventListener("change", onPhone);
   let frameId = 0;
   const observer = new ResizeObserver(() => {
     cancelAnimationFrame(frameId);
@@ -914,6 +928,7 @@ export function createGitScene(
       cancelAnimationFrame(frameId);
       observer.disconnect();
       stopLabels();
+      phone.removeEventListener("change", onPhone);
       host.innerHTML = "";
     },
   };

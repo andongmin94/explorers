@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
 import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misconception.tsx";
-import { recapItems } from "@/components/learning/recap.tsx";
+import { RecapActions, recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
 import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
@@ -87,7 +87,6 @@ export function TxSide({
   if (conclusion) {
     items.push(
       ...recapItems({
-        explorer: "transaction",
         points: page.recap.points,
         misconceptions: page.misconceptions(snap.mode),
         recall: page.recap.recall,
@@ -100,8 +99,6 @@ export function TxSide({
             last: question.id,
           });
         },
-        summary,
-        next: nextLesson(LESSONS, page.lessonId),
         pointClass: "m-0",
       }),
     );
@@ -239,31 +236,30 @@ export function TxSide({
               }
             }
             pager={lessonPager}
+            summary={conclusion && summary}
             label="쪽"
           />
-          {(quiz || conclusion) && (
+          {conclusion && (
+            <RecapActions
+              explorer="transaction"
+              pager={lessonPager}
+              recall={page.recap.recall}
+              answers={picked}
+              summary={summary}
+              next={nextLesson(LESSONS, page.lessonId)}
+              onCompare={onCompare}
+            />
+          )}
+          {quiz && (
             <div className="grid gap-2.5 pt-3">
-              {quiz && (
-                <Button
-                  variant="filled"
-                  data-action="predict"
-                  className="w-full"
-                  onClick={() => onPredict(quiz)}
-                >
-                  {LABELS.predict(page.predictionTarget(quiz))}
-                </Button>
-              )}
-              {conclusion && (
-                <Button
-                  variant="filled"
-                  data-action="compare"
-                  data-role="conclusion"
-                  className="w-full"
-                  onClick={onCompare}
-                >
-                  {LABELS.compareEnd}
-                </Button>
-              )}
+              <Button
+                variant="filled"
+                data-action="predict"
+                className="w-full"
+                onClick={() => onPredict(quiz)}
+              >
+                {LABELS.predict(page.predictionTarget(quiz))}
+              </Button>
             </div>
           )}
         </TabsPanel>

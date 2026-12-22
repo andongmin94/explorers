@@ -157,7 +157,7 @@ All six explorers teach the same way: **목표 → 관찰 → 예측 → 확인 
 | 설명 | 해설 tab: eyebrow `핵심 장면 k/N` or `{n}번째 {단위}` / title / body (≤ 3 sentences) / `이번 {단위}` (직전 → 현재) / note `핵심` that changes per step. | `핵심` |
 | 비교 | Same input, other method: two columns, one 갈림길 sentence. | `두 방식 비교`, `결과 비교 →`, `같은 입력 · 다른 방식`, `이 방식으로 다시 보기`, `갈림길로 돌아가기` |
 | 오개념 | Every lesson names 2–4 **misconceptions** it sets right (`Misconception { id, wrong, right, check, scene }` in `lesson-kit.ts`, drawn by `<MisconceptionNote>` in `src/components/learning/misconception.tsx`): the belief as learners say it (✕), the correct statement (✓) and `이 실험에서 확인 · …` with the run's own numbers. The 해설 shows each at its 핵심 장면 (`misconceptionsAt`), beside `핵심`; 정리 lists them all (`recapItems({ misconceptions })`). | `오개념 바로잡기`, `흔한 오해`, `실제로는`, `이 실험에서 확인` |
-| 정리 | Shown at the end in 해설: 2–3 `핵심 정리` points, every misconception, 1–2 `확인 문제` answered without the scene (per-option `why`), progress line, `다음 실험: … →`. | `정리`, `핵심 정리`, `확인 문제`, `학습 진도` |
+| 정리 | Shown at the end in 해설: 2–3 `핵심 정리` points, every misconception, 1–2 `확인 문제` answered without the scene (per-option `why`). `<RecapActions>` under the pages shows on every page what is left: `결과 비교 →`, `확인 문제 0/2 →` (turns to the first open question) and `다음 레슨: … →`; the first one not done is the accent key. The progress line stands beside the pager. | `정리`, `핵심 정리`, `확인 문제`, `학습 진도` |
 
 Nouns: **장면** only means a 핵심 장면; **사건** is one event; **단계** is used only for protocol lesson steps. Side tabs: `해설 · 장면 · [one subject tab] · 범위` (범위 = rules, terms, model notes). Records: `[subject trace] · {단위} 기록 · {…} 결과`.
 
@@ -176,5 +176,5 @@ Every explorer has several lessons (protocol 14, the others 3–4), listed in th
 - A lesson is one scenario with its own question, guided scenes, predictions, comparison and 정리 (the learning model above). Lessons switch by URL: `?lesson=<id>` (the first lesson is the bare page; a lesson may live on another page via `href`, e.g. `deadlock.html`).
 - Header context: `<Toolbar lessonNumber lessonTitle>` renders the lesson title over the label "NN 레슨".
 - Progress per lesson: `createProgress(progressIdFor(explorer, lessons, lesson.id), { scenes, recall })`; pass it to `<LessonRail progress>` so the status symbols and the detail (`30%` / `완료`) follow.
-- 정리 links to the next lesson (`recapItems({ …, next: nextLesson(lessons, id) })`); the last lesson links to the next experiment.
+- 정리 links to the next lesson (`<RecapActions next={nextLesson(lessons, id)}>`); the last lesson links to the next experiment.
 - Lesson data lives with the explorer (e.g. `src/explorers/cpu/lessons.ts`): `{ id, name, sub }` for the rail (`RailLesson`) plus whatever the engine needs.

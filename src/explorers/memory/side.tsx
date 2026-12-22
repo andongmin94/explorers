@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misconception.tsx";
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
-import { ProgressLine, recapItems } from "@/components/learning/recap.tsx";
+import { ProgressLine, RecapActions, recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
 import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
@@ -161,7 +161,6 @@ export function MemorySide({
     const recap = lesson.recap(playback.runs, playback.extras);
     items = items.concat(
       recapItems({
-        explorer: "memory",
         points: recap.points,
         misconceptions,
         recall: recap.recall,
@@ -170,8 +169,6 @@ export function MemorySide({
           progress.markRecall(question.id, Boolean(choice.correct));
           setAnswers({ picked: { ...answers.picked, [question.id]: i }, last: question.id });
         },
-        summary,
-        next: nextLesson(LESSONS, lesson.id),
       }),
     );
   }
@@ -292,9 +289,21 @@ export function MemorySide({
               }
             }
             pager={nowPager}
+            summary={finished && summary}
             label="해설"
           />
-          {(nextQuiz || finished || (onCustom && index === 0)) && (
+          {finished && (
+            <RecapActions
+              explorer="memory"
+              pager={nowPager}
+              recall={lesson.recap(playback.runs, playback.extras).recall}
+              answers={answers.picked}
+              summary={summary}
+              next={nextLesson(LESSONS, lesson.id)}
+              onCompare={onCompare}
+            />
+          )}
+          {(nextQuiz || (onCustom && index === 0)) && (
             <div className="flex items-center gap-2.5 pt-3">
               {onCustom && index === 0 && !busy && (
                 <Button
@@ -318,17 +327,6 @@ export function MemorySide({
                       ? `${nextQuiz.atIndex}번째 ${nextQuiz.page}의 결과`
                       : "내보낼 페이지",
                   )}
-                </Button>
-              )}
-              {finished && (
-                <Button
-                  variant="filled"
-                  data-action="compare"
-                  id="conclusion"
-                  className="min-w-0 flex-auto"
-                  onClick={onCompare}
-                >
-                  {LABELS.compareEnd}
                 </Button>
               )}
             </div>

@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 
 import { MisconceptionNote } from "@/components/learning/misconception.tsx";
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
-import { RecallQuestionBlock, RecallWhy } from "@/components/learning/recap.tsx";
+import { RecallKey, RecallQuestionBlock, RecallWhy } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
 import { PlateFoot, PlateHead } from "@/components/shell/plate.tsx";
 import { Button, ButtonLink } from "@/components/ui/button.tsx";
@@ -18,6 +18,7 @@ import { listButtonRow, Meter, Tag } from "@/components/ui/content.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs.tsx";
 import { Index, Label, Text, Title } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
+import { usePagerState } from "@/lib/fit.ts";
 import { LABELS, nextExperiment } from "@/lib/lesson-kit.ts";
 import { useMediaQuery, STACKED } from "@/lib/use-media-query.ts";
 import type { ProtocolController, Snapshot } from "./controller.ts";
@@ -380,6 +381,9 @@ export function ProtocolSide({
   const nextProtocol = protocolCatalog[index + 1];
   const experiment = nextExperiment("protocol");
   const recapFoot = state?.view === "recap";
+  const recall = info?.recall ?? [];
+  const quizLeft = summary.recallRight < summary.recallTotal;
+  const { count: pages } = usePagerState(lessonPager);
   const { available, upcoming } = snap;
   const quizFoot = !recapFoot && upcoming;
 
@@ -485,20 +489,32 @@ export function ProtocolSide({
         )}
         {recapFoot && (
           <PlateFoot className="border-t-0 px-3.5 py-2.5">
+            {recall.length > 0 && pages > 1 && (
+              <RecallKey
+                pager={lessonPager}
+                recall={recall}
+                answers={picked}
+                summary={summary}
+                primary={quizLeft}
+              />
+            )}
             {nextProtocol ? (
               <Button
-                variant="filled"
-                size="sm"
+                variant={quizLeft ? "filled" : "primary"}
                 data-next-lesson={nextProtocol.id}
-                className="flex-1"
+                className="min-w-0 flex-1"
                 onClick={() => controller.selectLesson(nextProtocol.id)}
               >
-                다음 프로토콜: {nextProtocol.name} →
+                다음: {nextProtocol.name} →
               </Button>
             ) : (
               experiment && (
-                <ButtonLink variant="filled" size="sm" href={experiment.href} className="flex-1">
-                  다음 실험: {experiment.title} →
+                <ButtonLink
+                  variant={quizLeft ? "filled" : "primary"}
+                  href={experiment.href}
+                  className="min-w-0 flex-1"
+                >
+                  다음 실험 →
                 </ButtonLink>
               )
             )}

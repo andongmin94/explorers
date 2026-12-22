@@ -285,3 +285,74 @@ test("protocol: 학습 시작 works before the fonts have arrived", async ({ pag
   await expect(key).toContainText("일시정지");
   release();
 });
+
+test("the end of a lesson shows what is left on its first page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/memory/");
+  for (let i = 0; i < 10; i++) await page.locator('[data-action="next"]').click();
+  const side = page.locator('[data-plate="side"]');
+  const compare = side.locator('[data-action="compare"]');
+  const recall = side.locator('[data-action="recall"]');
+  await expect(side).toContainText("비교 전 · 확인 문제 0/2");
+  await expect(compare).toBeVisible();
+  await expect(side.getByRole("link", { name: /다음 레슨: OPT와 LRU/ })).toBeVisible();
+  // The key turns to the first question not answered yet, then to the second.
+  const questions = side.locator("[data-recall]");
+  await expect(questions.nth(0)).toBeHidden();
+  await recall.click();
+  await expect(questions.nth(0)).toBeVisible();
+  await questions.nth(0).locator("[data-choice]").first().click();
+  await recall.click();
+  await expect(questions.nth(1)).toBeVisible();
+  await compare.click();
+  await page.keyboard.press("Escape");
+  await expect(compare).toHaveAccessibleName("결과 비교 ✓");
+});
+
+test("protocol: 정리 leads to its 확인 문제", async ({ page }) => {
+  await page.goto("/protocol/?lesson=dhcp");
+  const next = page.locator('[data-action="next"]');
+  const recall = page.locator('[data-plate="side"] [data-action="recall"]');
+  await expect(async () => {
+    if (await next.isEnabled()) await next.click();
+    await expect(recall).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 25_000 });
+  await recall.click();
+  await expect(page.locator("[data-recall]").first()).toBeVisible();
+});
+
+test("memory and git: the scene is drawn large enough to read on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // CSS px per scene unit.
+  for (const [slug, least] of [
+    ["memory", 0.6],
+    ["git", 0.5],
+  ] as const) {
+    await page.goto(`/${slug}/`);
+    const scene = page.locator('[data-plate="stage"] svg[role="img"]');
+    await expect(scene).toBeVisible();
+    await expect
+      .poll(
+        () =>
+          scene.evaluate((el) => {
+            const svg = el as unknown as SVGSVGElement;
+            return svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+          }),
+        { message: slug },
+      )
+      .toBeGreaterThan(least);
+  }
+});
+
+test("disk: the first stop's label stays clear of the axis on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/disk/");
+  await page.locator('[data-action="next"], [data-action="step"]').first().click();
+  const stop = page.locator('#record-path button[data-seek="1"] span');
+  await expect(stop).toBeVisible();
+  const axis = page.locator("#record-path").getByText("100", { exact: true });
+  const [label, tick] = [await stop.boundingBox(), await axis.boundingBox()];
+  expect(label!.x).toBeGreaterThanOrEqual(tick!.x + tick!.width);
+});

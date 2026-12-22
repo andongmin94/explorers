@@ -5,9 +5,10 @@
 import { ChevronRightIcon } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
-import { LABELS } from "@/lib/lesson-kit.ts";
+import { LABELS, type ProgressSummary } from "@/lib/lesson-kit.ts";
 import type { PagerStore } from "@/lib/fit.ts";
 import { Pager } from "./pager.tsx";
+import { ProgressLine } from "./recap.tsx";
 
 export interface NextScene {
   /** 1-based number of the next scene. */
@@ -19,11 +20,14 @@ export interface NextScene {
 
 export function SceneFoot({
   scene,
+  summary,
   pager,
   label,
 }: {
   /** The next key scene; nothing after the last one. */
   scene: NextScene | null | undefined | false;
+  /** At the end of the lesson: how far the learner got, in the scene key's place. */
+  summary?: ProgressSummary | false;
   pager: PagerStore;
   /** The pager's name. */
   label: string;
@@ -61,6 +65,9 @@ export function SceneFoot({
           </span>
           <ChevronRightIcon aria-hidden="true" className="size-4 flex-none text-label-2" />
         </button>
+      )}
+      {!scene && summary && (
+        <ProgressLine summary={summary} className="flex-1 pt-2" meterClass="min-[1100px]:hidden" />
       )}
       <Pager pager={pager} label={label} className="ms-auto flex-none" />
     </div>

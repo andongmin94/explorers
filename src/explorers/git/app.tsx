@@ -182,6 +182,7 @@ export function App() {
           progress={progress}
           summary={summary}
           onPredict={openPrediction}
+          onCompare={openComparison}
         />
         <GitRecords
           lesson={lesson}

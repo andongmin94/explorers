@@ -183,6 +183,21 @@ const NOTES = (): Note[] => [
     anchor: "start",
   },
 ];
+/**
+ * On a phone the notes stand over and under their devices (titles only), so
+ * the devices alone set how large the scene is drawn.
+ */
+const PHONE_NOTES = (): Note[] => {
+  const over = { dx: 0, dy: -30, sub: "", anchor: "middle" as const };
+  return [
+    { ...over, x: CPU.x + CPU.size, y: CPU.y + CPU.size, z: 0, dy: 30, title: "CPU" },
+    { ...over, x: TABLE.x + 1, y: TABLE.y, z: 0.4, title: "페이지 테이블" },
+    { ...over, x: RAM_X + LEN - 0.9, y: RAM_Y, z: 1.7, title: "RAM", cls: "mem-ram-callout" },
+    { ...over, x: DISK.x + DISK.w * 0.55, y: DISK.y, z: DISK_TOP, title: "SSD" },
+  ];
+};
+const drawNotes = (phone: boolean) =>
+  (phone ? PHONE_NOTES() : NOTES()).map((n) => callout(n)).join("");
 /** A callout label box [x, y, w, h], grown by k about the point labelScale() scales it from. */
 const labelBox = (n: Note, k = 1) => {
   const [sx, sy] = project(n.x, n.y, n.z);
@@ -395,9 +410,7 @@ function staticScene() {
     ${faces}
     <g class="mem-hand" style="display: none">${hand}</g>
     ${cpu.svg}
-    ${NOTES()
-      .map((n) => callout(n))
-      .join("")}
+    <g class="mem-callouts"></g>
     <g class="mem-originals">${originals}</g>
     <defs>${wellDef("mem-well", frames.pocket)}</defs>
     <g class="mem-tokens">${SLOTS()
@@ -519,14 +532,14 @@ export function createMemoryScene(
   const $$ = <E extends Element = SVGElement>(selector: string) =>
     svg.querySelectorAll<E>(selector);
   // On a phone the callouts grow less, so the devices keep a readable size.
-  const labelMax = () => (narrow.matches ? 3 : 2.2);
+  const labelMax = () => (narrow.matches ? 2.4 : 2.2);
 
   /** Fit the viewBox to the devices and callouts at the stage's aspect. */
   function frame() {
     if (!svg) return;
     // On a phone the SVG sets its own height, so it gets a fixed aspect.
     const phone = narrow.matches || !host.clientHeight;
-    const stageAspect: number | Element = phone ? phoneAspect(svg, 1.9) : host;
+    const stageAspect: number | Element = phone ? phoneAspect(svg, 1.3) : host;
     // labelScale() enlarges the callouts when the scene renders below 1 px per
     // unit, so frame once, estimate that factor, and frame again with it.
     let k = 1;
@@ -536,7 +549,7 @@ export function createMemoryScene(
         stageAspect,
         fill: 0.96,
         pad: 2,
-        labels: NOTES().map((n) => labelBox(n, k)),
+        labels: (narrow.matches ? PHONE_NOTES() : NOTES()).map((n) => labelBox(n, k)),
       });
       const [, , W, H] = vb.split(" ").map(Number);
       const scale = phone
@@ -553,6 +566,7 @@ export function createMemoryScene(
     stopLabels?.();
     host.innerHTML = staticScene();
     svg = host.querySelector("svg")!;
+    $(".mem-callouts").innerHTML = drawNotes(narrow.matches);
     slotEls = SLOTS().map((slot) => $(`.mem-slot[data-slot="${slot}"]`));
     tokenEls = SLOTS().map((slot) => $(`[data-token-slot="${slot}"]`));
     handEl = $(".mem-hand");
@@ -575,6 +589,8 @@ export function createMemoryScene(
   observer?.observe(host);
   const onNarrow = () => {
     stopLabels?.();
+    $(".mem-callouts").innerHTML = drawNotes(narrow.matches);
+    paintRamNote();
     frame();
     stopLabels = labelScale(svg, { max: labelMax() });
   };
@@ -629,15 +645,24 @@ export function createMemoryScene(
       entry.querySelector(".mem-entry-frame text")!.textContent = frame ? `F${frame.slot}` : "—";
       entry.classList.toggle("is-resident", Boolean(frame));
     });
-    $(".mem-ram-callout .iso-callout-sub").textContent = clock
-      ? "R 참조 비트 · ▲ 바늘"
-      : !hints || !full
-        ? `프레임 ${N}개`
-        : CALLOUT_SUB[algorithm]!;
+    paintRamNote();
     host.setAttribute(
       "aria-label",
       `${step?.index || 0}번째 접근 후. ${frames.map((f) => `${F(f.slot)} ${f.page ? `페이지 ${f.page}${clock ? ` 참조 비트 ${f.ref ? 1 : 0}` : ""}` : "비어 있음"}`).join(", ")}.${clock && hand !== null ? ` 바늘은 ${F(hand)}.` : ""}`,
     );
+  }
+
+  /** What the marks on the frames mean (the phone's notes have no second line). */
+  function paintRamNote() {
+    const sub = svg.querySelector(".mem-ram-callout .iso-callout-sub");
+    if (!sub) return;
+    const full = frames.every((frame) => frame.page);
+    sub.textContent =
+      algorithm === "clock"
+        ? "R 참조 비트 · ▲ 바늘"
+        : !hints || !full
+          ? `프레임 ${N}개`
+          : CALLOUT_SUB[algorithm]!;
   }
 
   function paintHand() {

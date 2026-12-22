@@ -98,7 +98,7 @@ test("hits: FIFO keeps its order and frames; LRU updates the last access", () =>
   }
 });
 
-test("the loop and locality note is LRU-only and the end names OPT and Belady", () => {
+test("the loop and locality note is LRU-only and the end sends the learner to 비교", () => {
   assert.match(
     describeStep(runs.lru.steps[7], runs.lru).key,
     /반복해 쓰는 페이지 수가 프레임 수보다 크면.*8번 중 8번 부재/,
@@ -107,10 +107,9 @@ test("the loop and locality note is LRU-only and the end names OPT and Belady", 
     assert.doesNotMatch(describeStep(step, runs.fifo).key, /시간 지역성/);
   for (const run of Object.values(runs)) {
     const final = describeStep(run.steps.at(-1)!, run);
-    assert.match(
-      final.key,
-      /Belady의 모순\(Belady's anomaly\).*3개에서 9회, 4개에서 10회.*LRU와 OPT는 스택 알고리즘/,
-    );
+    // Belady's anomaly has a lesson of its own (03); the end stays on this one.
+    assert.match(final.key, /고르는 기준이 다르면 부재 횟수가 달라집니다.*결과 비교에서/);
+    assert.doesNotMatch(final.key, /Belady/);
   }
   const { points } = recapFor(runs);
   assert.ok(points.length >= 2 && points.length <= 3);

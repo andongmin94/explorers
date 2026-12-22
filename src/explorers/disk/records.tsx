@@ -212,6 +212,8 @@ function RouteChart({
                   <small
                     className={cn(
                       "text-caption font-medium",
+                      // The first stop stands too close to the axis on a phone.
+                      i === 1 && "phone:hidden",
                       current ? "text-inherit opacity-72" : "text-label-2",
                     )}
                   >

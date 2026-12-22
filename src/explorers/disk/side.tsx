@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { MisconceptionNote, misconceptionsAt } from "@/components/learning/misconception.tsx";
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
-import { recapItems } from "@/components/learning/recap.tsx";
+import { RecapActions, recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
 import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
@@ -123,45 +123,23 @@ export function DiskSide({
   ];
   if (end) {
     const recap = lesson.recapFor(algorithm);
-    const recall = recapItems({
-      explorer: "disk",
-      points: recap.points.map(fix),
-      recall: recap.recall,
-      misconceptions: lesson.misconceptions.map((m) => ({
-        ...m,
-        wrong: fix(m.wrong),
-        right: fix(m.right),
-        check: fix(m.check),
-      })),
-      answers: picked,
-      onAnswer: (question: RecallQuestion, choice: RecallChoice, i: number) => {
-        progress.markRecall(question.id, Boolean(choice.correct));
-        setAnswers({ key: resetKey, picked: { ...picked, [question.id]: i }, last: question.id });
-      },
-      summary,
-      next: nextLesson(LESSONS, lesson.id),
-      pointClass: "m-0",
-    });
-    // 비교 comes before the questions; the progress line and the next-lesson
-    // key close the panel.
-    const points = recall.filter((item) => item.key.startsWith("recap-point-"));
     items = items.concat(
-      points,
-      {
-        key: "compare",
-        node: (
-          <Button
-            variant="filled"
-            data-action="compare"
-            data-conclusion=""
-            className="w-full"
-            onClick={onCompare}
-          >
-            {LABELS.compareEnd}
-          </Button>
-        ),
-      },
-      recall.filter((item) => !item.key.startsWith("recap-point-")),
+      recapItems({
+        points: recap.points.map(fix),
+        recall: recap.recall,
+        misconceptions: lesson.misconceptions.map((m) => ({
+          ...m,
+          wrong: fix(m.wrong),
+          right: fix(m.right),
+          check: fix(m.check),
+        })),
+        answers: picked,
+        onAnswer: (question: RecallQuestion, choice: RecallChoice, i: number) => {
+          progress.markRecall(question.id, Boolean(choice.correct));
+          setAnswers({ key: resetKey, picked: { ...picked, [question.id]: i }, last: question.id });
+        },
+        pointClass: "m-0",
+      }),
     );
   } else {
     // The body is the stage text while a request travels (empty before the first stage).
@@ -304,8 +282,20 @@ export function DiskSide({
               }
             }
             pager={lessonPager}
+            summary={end && summary}
             label="쪽"
           />
+          {end && (
+            <RecapActions
+              explorer="disk"
+              pager={lessonPager}
+              recall={lesson.recapFor(algorithm).recall}
+              answers={picked}
+              summary={summary}
+              next={nextLesson(LESSONS, lesson.id)}
+              onCompare={onCompare}
+            />
+          )}
           {!end && (
             <div className="pt-3 empty:hidden">
               {!busy && committed < N && (

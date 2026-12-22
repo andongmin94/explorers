@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
-import { recapItems } from "@/components/learning/recap.tsx";
+import { RecapActions, recapItems } from "@/components/learning/recap.tsx";
 import { SidePanel } from "@/components/shell/console.tsx";
 import { SceneFoot } from "@/components/learning/next-scene.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
@@ -99,7 +99,6 @@ export function CpuSide({
     const recall = lesson.content.recall(runs);
     items = items.concat(
       recapItems({
-        explorer: "cpu",
         points: lesson.content.recapPoints(result, runs).map(keepUnits),
         misconceptions: misconceptions.map((m) => ({ ...m, check: keepUnits(m.check) })),
         recall,
@@ -112,8 +111,6 @@ export function CpuSide({
             last: question.id,
           });
         },
-        summary,
-        next: nextLesson(LESSONS, lesson.id),
         pointClass: "m-0",
       }),
     );
@@ -219,9 +216,21 @@ export function CpuSide({
               }
             }
             pager={nowPager}
+            summary={snap.finished && summary}
             label="해설"
           />
-          <div className="flex items-center gap-2.5 pt-3">
+          {snap.finished && (
+            <RecapActions
+              explorer="cpu"
+              pager={nowPager}
+              recall={lesson.content.recall(runs)}
+              answers={picked}
+              summary={summary}
+              next={nextLesson(LESSONS, lesson.id)}
+              onCompare={onCompare}
+            />
+          )}
+          <div className="flex items-center gap-2.5 pt-3 empty:hidden">
             {onCustom && intro && (
               <Button
                 variant="filled"
@@ -246,17 +255,6 @@ export function CpuSide({
                     앞선 장면에서 다시 예측 <ArrowRightIcon aria-hidden="true" />
                   </>
                 )}
-              </Button>
-            )}
-            {snap.finished && (
-              <Button
-                variant="filled"
-                data-action="compare"
-                data-conclusion=""
-                className="min-w-0 flex-auto"
-                onClick={onCompare}
-              >
-                {LABELS.compareEnd}
               </Button>
             )}
           </div>

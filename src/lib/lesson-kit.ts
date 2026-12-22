@@ -30,6 +30,7 @@ export const LABELS = {
   wrong: (answer: string) => `정답은 ${answer}입니다.`,
   compare: "두 방식 비교",
   compareEnd: "결과 비교 →",
+  compareDone: "결과 비교",
   compareSub: "같은 입력 · 다른 방식",
   replayMode: "이 방식으로 다시 보기",
   backToFork: "갈림길로 돌아가기",

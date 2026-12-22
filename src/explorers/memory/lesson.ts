@@ -3,7 +3,7 @@
 // Prose names a frame "프레임 0"; "F0" is only a compact label in the scene
 // and tables. LRU compares the 마지막 접근, FIFO the 적재 순서.
 import { eul, eun, ga, josa } from "@/lib/josa.ts";
-import { BELADY_STRING, countFaults } from "./policies.ts";
+import { countFaults } from "./policies.ts";
 import type {
   Algorithm,
   Frame,
@@ -108,10 +108,8 @@ function stepKey(step: Step, run: Run) {
   const total = run.references.length;
   if (step.index === 0)
     return "페이지 부재(page fault)는 오류가 아니라 요청한 페이지가 RAM에 없는 상황입니다. 그때 운영체제가 저장장치에서 페이지를 읽어 옵니다.";
-  if (step.index === total) {
-    const belady = [3, 4].map((frames) => countFaults(BELADY_STRING, frames, "fifo").faults);
-    return `Belady의 모순(Belady's anomaly): FIFO는 프레임을 늘려도 부재가 늘 수 있습니다. ${eun(BELADY_STRING.join("\u00a0"))} 프레임 3개에서 ${belady[0]}회, 4개에서 ${belady[1]}회입니다. LRU와 OPT는 스택 알고리즘이라 이런 일이 없습니다.`;
-  }
+  if (step.index === total)
+    return `접근 순서와 프레임 수가 같아도, 내보낼 페이지를 고르는 기준이 다르면 부재 횟수가 달라집니다. ${algorithm === "fifo" ? "LRU였다면" : "FIFO였다면"} 몇 번이었을지 결과 비교에서 확인해 보세요.`;
   if (step.index === 1)
     return "그 페이지를 처음 참조할 때의 부재를 강제 부재(compulsory miss)라고 합니다. RAM이 가득 차 있으면 강제 부재에도 교체가 일어날 수 있습니다.";
   if (step.index === 2)
@@ -133,7 +131,9 @@ function stepKey(step: Step, run: Run) {
     step.victim !== null &&
     step.index === run.steps.find((entry) => entry.victim !== null)!.index
   )
-    return "이 실험은 읽기만 하므로 내보낸 페이지를 저장장치에 다시 쓸 필요가 없습니다. 저장장치의 원본은 남아 있고, 비워진 프레임을 다른 페이지에 씁니다.";
+    return algorithm === "fifo"
+      ? "FIFO는 적재 순서만 봅니다. 방금 다시 읽은 페이지라도 가장 먼저 들어왔으면 내보냅니다."
+      : "LRU는 마지막 접근만 봅니다. 먼저 들어온 페이지라도 최근에 다시 읽었으면 남습니다.";
   if (step.compulsory)
     return `${eun(step.page)} 처음 참조해 강제 부재이지만, RAM이 가득 차 있어 교체도 일어났습니다. 강제 부재는 어떤 정책으로도 피할 수 없습니다.`;
   if (algorithm === "lru") {
