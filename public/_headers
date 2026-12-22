@@ -1,3 +1,6 @@
-# Built files carry a hash of their contents in the name, so a copy never goes stale.
+# Built files carry a hash of their contents in the name, so going from one
+# explorer to the next need not ask for the shared ones again. Only minutes,
+# not a year: these rules also reach a 404, and a file missed in the middle of
+# a deploy would stay missing in that browser for as long.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=300
