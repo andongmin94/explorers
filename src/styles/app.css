@@ -302,6 +302,22 @@
   inline-size: var(--lq-button-icon, 16px);
   block-size: var(--lq-button-icon, 16px);
 }
+/* The primary button is one solid accent fill. The library lays its glass on
+   it (a refraction arc, and a white sheen on hover and press) that looks like
+   a scratch and washes the white label out: here it only gets darker. */
+.explorer-glass .lq-button.lq-button-primary.lg-button[data-lq][data-slot] {
+  --lq-button-hover: color-mix(in srgb, var(--lg-accent), black 9%);
+  --lq-button-press: color-mix(in srgb, var(--lg-accent), black 20%);
+  background-image: linear-gradient(rgb(255 255 255 / 10%), transparent 60%);
+}
+.explorer-glass .lq-button.lq-button-primary.lg-button[data-lq][data-slot]::after {
+  display: none;
+}
+/* Its focus ring is the same blue as the fill: draw it white, inside. */
+.explorer-glass .lq-button.lq-button-primary.lg-button[data-lq][data-slot]:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+}
 /* An answered choice key (aria-disabled, prediction.tsx) stays legible. */
 .explorer-glass .lq-button[data-lq][aria-disabled="true"]:not(:disabled, [aria-busy="true"]) {
   opacity: 1;

@@ -501,3 +501,29 @@ test("transaction: the words on the devices are readable on a phone @phone", asy
     }
   }
 });
+
+test("the start key is one solid blue: hover and press darken it, never wash it out", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const slug of ["protocol", "cpu", "memory", "transaction", "disk", "git"]) {
+    await page.goto(`/${slug}/`);
+    const key = page.locator('[data-action="play"], [data-action="toggle"]').first();
+    await expect(key).toContainText("학습 시작");
+    const look = () =>
+      key.evaluate((el) => {
+        const canvas = document.createElement("canvas").getContext("2d", {
+          willReadFrequently: true,
+        })!;
+        canvas.fillStyle = getComputedStyle(el).backgroundColor;
+        canvas.fillRect(0, 0, 1, 1);
+        const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data;
+        return { light: r + g + b, image: getComputedStyle(el).backgroundImage };
+      });
+    const rest = await look();
+    expect(rest.image, slug).not.toContain("url(");
+    await key.hover();
+    await expect.poll(async () => (await look()).light, { message: slug }).toBeLessThan(rest.light);
+    expect((await look()).image, slug).toBe(rest.image);
+  }
+});
