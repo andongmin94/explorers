@@ -80,24 +80,25 @@ export function ProtocolDeck({
         </Button>
         <Button
           variant="plain"
-          size="icon"
           data-action="next"
           aria-label="다음 단계"
           title="다음 단계 (→)"
           disabled={nextDisabled}
           onClick={controller.next}
         >
+          {/* Below 375px the words leave the play key too little room. */}
+          <span className="max-[374px]:sr-only">단계</span>
           <ChevronRightIcon aria-hidden="true" />
         </Button>
         <Button
           variant="plain"
           data-action="step"
-          title="사건 하나만 진행"
+          aria-label="다음 사건"
+          title="다음 사건 하나만 진행"
           disabled={done}
           onClick={controller.stepEvent}
         >
-          {/* Below 375px the words leave the play key too little room. */}
-          <span className="max-[374px]:sr-only">다음 사건</span>
+          <span className="max-[374px]:sr-only">사건</span>
           <SkipForwardIcon aria-hidden="true" />
         </Button>
       </ButtonGroup>

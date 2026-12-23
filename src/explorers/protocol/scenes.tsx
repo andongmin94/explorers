@@ -73,7 +73,7 @@ export function ProtocolScenes({
       className={cn(
         sceneBoxClass,
         "pe-scene simulation overflow-hidden",
-        "phone:aspect-[4/3] phone:max-h-(--scene-max-phone) phone:w-full",
+        "phone:aspect-[5/4] phone:max-h-(--scene-max-phone) phone:w-full",
         view === "sequence" && "is-sequence",
       )}
     >

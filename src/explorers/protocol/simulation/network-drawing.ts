@@ -46,6 +46,11 @@ const PACKET_COLORS: Record<string, string> = {
   grey: "var(--pk-grey)",
 };
 
+// A phone is narrow: there the laptop stands in front of the router instead of
+// far to its left (and the authoritative server in front of the hub), so the
+// scene is drawn larger and the words on the devices stay readable.
+const PHONE = globalThis.matchMedia?.("(max-width: 759px)").matches ?? false;
+
 // Footprints (back-left corner, width along x, depth along y).
 interface Footprint {
   x: number;
@@ -68,6 +73,10 @@ const DEVICES: Record<string, Footprint> = {
   root: { x: 8, y: -0.1, w: 4.2, d: 4.2 },
   mx: { x: 8, y: -0.1, w: 4.2, d: 4.2 },
   auth: { x: 1.4, y: 8, w: 4.2, d: 4.2 },
+  ...(PHONE && {
+    client: { x: 0, y: 10.6, w: 5, d: 3.4 },
+    auth: { x: 8, y: 5.9, w: 4.2, d: 4.2 },
+  }),
 };
 const LAPTOP_SCREEN_HEIGHT = 2.6;
 const SERVER_UNIT = 0.75;
@@ -135,6 +144,19 @@ const LINKS: Record<string, Point[]> = {
     [3.5, 4],
     [3.5, 8],
   ],
+  ...(PHONE && {
+    "client>router": [
+      [0, 12],
+      [-2.5, 12],
+      [-2.5, 7.8],
+    ],
+    "internet>auth": [
+      [4, 3.2],
+      [6.4, 3.2],
+      [6.4, 8],
+      [8, 8],
+    ],
+  }),
 };
 const CABLE_WIDTH = 6;
 const CABLE_GAP = CABLE_WIDTH * 1.15; // cable(): distance between bus conductors
@@ -293,6 +315,16 @@ const CALLOUTS: Record<string, Callout> = {
   root: { dx: 52, dy: -30, anchor: "start" },
   mx: { dx: 52, dy: -30, anchor: "start" },
   auth: { dx: -36, dy: 44, anchor: "end", front: true, z: 0.8 },
+  ...(PHONE && {
+    client: { dx: 30, dy: 44, anchor: "start", front: true, z: 0.1 },
+    internet: { dx: 30, dy: 46, anchor: "middle", z: PLINTH_HEIGHT, front: true },
+    dns: { dx: 34, dy: -58, anchor: "end" },
+    web: { dx: -6, dy: -66, anchor: "middle" },
+    tld: { dx: -6, dy: -48, anchor: "middle" },
+    root: { dx: 98, dy: 12, anchor: "start", front: true, z: 0.8 },
+    mx: { dx: 56, dy: 44, anchor: "middle", front: true, z: 0.8 },
+    auth: { dx: 60, dy: 40, anchor: "start", front: true, z: 0.8 },
+  }),
 };
 // A short, wide stage (e.g. 1280 × 720) has no height to spare: the labels
 // move beside their devices instead of above or below them.
@@ -555,6 +587,7 @@ export {
   NETWORK_SHORT_LABELS,
   NETWORK_TOKEN_SLOTS,
   NETWORK_VIEWBOX,
+  PHONE,
   PACKET_COLORS,
   SCREEN_WIDTH,
   renderNetworkDiagram,

@@ -11,6 +11,7 @@ import {
   NETWORK_NOTE_ANCHORS,
   NETWORK_ROUTES,
   PACKET_COLORS,
+  PHONE,
   SCREEN_WIDTH,
 } from "./network-drawing.ts";
 import {
@@ -36,7 +37,7 @@ const CAMERA_MOVE_DURATION_MS = 1100;
 // labels fill CAMERA_FILL of the stage. Close-ups never zoom past
 // CAMERA_MAX_ZOOM (CSS px per user unit; the laptop alone may go closer so its
 // address bar stays readable) or below CAMERA_MIN_WIDTH user units across.
-const CAMERA_FILL = 0.88;
+const CAMERA_FILL = PHONE ? 0.97 : 0.88;
 const CAMERA_MIN_WIDTH = 470;
 const CAMERA_MAX_ZOOM: Record<string, number> = { client: 1.7, default: 1.3 };
 const LABEL_MAX_SCALE = 2.2;
@@ -648,7 +649,9 @@ function createNetworkAnimation(networkSvg: WireData) {
   /** Build a packet marker, trailing dots, and its translated payload label. */
   function createPacketVisual(color: string, label: string, payload = [], locked = false) {
     const translatedLabel = translate(label);
-    const translatedPayload = payload.map((fieldText) => translate(fieldText));
+    // A small scene shows the label alone: the tag is as wide as that label.
+    const compact = networkSvg.classList.contains("compact-network");
+    const translatedPayload = compact ? [] : payload.map((fieldText) => translate(fieldText));
     // A few fading marks on the floor behind the token.
     const trail = PACKET_TRAIL_OFFSETS.map((_trailOffset, index) =>
       createNetworkSvgElement(

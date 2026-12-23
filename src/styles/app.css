@@ -217,7 +217,7 @@
    a white pane. At rest it is a near-solid knob with a hairline; while
    dragged it turns back into the clear lens. */
 .explorer-glass .lq-slider-lens.lg-glass {
-  --lg-glass: color-mix(in srgb, var(--lg-surface) 94%, transparent);
+  --lg-glass: var(--lg-surface);
   box-shadow:
     inset 0 1px 1px var(--lq-rim-light),
     0 0 0 0.5px rgb(0 0 0 / 14%),
@@ -225,7 +225,7 @@
     0 3px 8px -2px rgb(0 0 0 / 14%);
 }
 :root[data-theme="dark"] .explorer-glass .lq-slider-lens.lg-glass {
-  --lg-glass: color-mix(in srgb, #636366 94%, transparent);
+  --lg-glass: #636366;
   box-shadow:
     inset 0 1px 1px rgb(255 255 255 / 25%),
     inset 0 0 0 0.5px rgb(255 255 255 / 12%),

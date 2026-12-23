@@ -133,25 +133,25 @@ export function CpuDeck({ playback, snap }: { playback: Playback; snap: Playback
         </Button>
         <Button
           variant="plain"
-          size="icon"
           data-action="step"
           title="1 ms 다음 (→)"
           aria-label="1 ms 다음"
-          className="size-8"
           disabled={snap.finished}
           onClick={() => playback.step()}
         >
+          {/* Below 375px, and beside the scene, the words leave the play key too little room. */}
+          <span className="max-[374px]:sr-only beside:sr-only">1 ms</span>
           <ChevronRightIcon aria-hidden="true" />
         </Button>
         <Button
           variant="plain"
           data-action="event"
+          aria-label="다음 사건"
           title="다음 사건까지 재생"
           disabled={snap.finished}
           onClick={() => playback.nextEvent()}
         >
-          {/* Below 375px, and beside the scene, the words leave the play key too little room. */}
-          <span className="max-[374px]:sr-only beside:sr-only">다음 사건</span>
+          <span className="max-[374px]:sr-only beside:sr-only">사건</span>
           <SkipForwardIcon aria-hidden="true" />
         </Button>
       </ButtonGroup>

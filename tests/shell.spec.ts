@@ -527,3 +527,59 @@ test("the start key is one solid blue: hover and press darken it, never wash it 
     expect((await look()).image, slug).toBe(rest.image);
   }
 });
+
+test("protocol: every scene is drawn large on a phone and no two names overlap", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const lesson of ["http", "dns", "smtp", "ftp"]) {
+    await page.goto(`/protocol/?lesson=${lesson}`);
+    const scene = page.locator("svg.network");
+    await expect(scene).not.toHaveClass(/is-booting/);
+    // CSS px per scene unit.
+    await expect
+      .poll(
+        () =>
+          scene.evaluate((el) => {
+            const svg = el as unknown as SVGSVGElement;
+            return svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+          }),
+        { message: lesson },
+      )
+      .toBeGreaterThan(0.48);
+    const names = await scene.evaluate((svg) =>
+      [...svg.querySelectorAll<SVGElement>(".node")]
+        .filter((node) => getComputedStyle(node).opacity !== "0")
+        .flatMap((node) => [...node.querySelectorAll('[data-layout="tall"] .iso-callout-label')])
+        .map((label) => {
+          const { left, right, top, bottom } = label.getBoundingClientRect();
+          return { text: label.textContent!, left, right, top, bottom };
+        }),
+    );
+    expect(names.length, lesson).toBeGreaterThanOrEqual(4);
+    for (const [i, a] of names.entries()) {
+      expect(a.left, `${lesson} ${a.text}`).toBeGreaterThanOrEqual(0);
+      expect(a.right, `${lesson} ${a.text}`).toBeLessThanOrEqual(390);
+      for (const b of names.slice(i + 1)) {
+        const apart =
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+        expect(apart, `${lesson}: ${a.text} / ${b.text}`).toBe(true);
+      }
+    }
+  }
+});
+
+test("protocol and cpu: the two next keys say how far each one goes @phone", async ({ page }) => {
+  for (const [slug, near] of [
+    ["protocol", "단계"],
+    ["cpu", "1 ms"],
+  ] as const) {
+    await page.goto(`/${slug}/`);
+    const deck = page.locator('[data-plate="deck"] [role="toolbar"]');
+    await expect(deck.getByText(near, { exact: true })).toBeVisible();
+    await expect(deck.getByText("사건", { exact: true })).toBeVisible();
+    await expect(deck.getByRole("button", { name: "다음 사건" })).toBeEnabled();
+    // The words leave the play key room for its longest label.
+    expect(await deck.evaluate((el) => el.scrollWidth <= el.clientWidth), slug).toBe(true);
+  }
+});
