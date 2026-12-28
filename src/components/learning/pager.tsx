@@ -114,9 +114,18 @@ export function PagedList({
       lastReset.current = resetKey;
     };
     layout();
-    const observer = new ResizeObserver(() => layout());
+    // Showing or hiding the pager resizes this same list. Keep the initial layout
+    // synchronous and process subsequent resizes outside the observer callback.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(layout);
+    });
     observer.observe(list);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 
   return (

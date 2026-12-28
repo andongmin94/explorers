@@ -28,6 +28,7 @@ test("validate: Korean messages per field", () => {
   assert.match(bad({ requests: "10, abc" }).requests!, /‘abc’는 0부터 199까지의 정수가 아닙니다/);
   assert.match(bad({ requests: "1,2,3,4,5,6,7,8,9,10,11,12,13" }).requests!, /12개까지/);
   assert.match(bad({ requests: "10, 20, 10" }).requests!, /10번 실린더가 두 번/);
+  assert.match(bad({ requests: "01, 1, 79" }).requests!, /1번 실린더가 두 번/);
   assert.match(bad({ a: "sstf", b: "sstf" }).pair!, /서로 다른 두 방식/);
 });
 
@@ -36,6 +37,9 @@ test("the URL query round-trips; a broken query falls back with a reason", () =>
   const broken = readInput("?lesson=custom&head=900&q=1,2");
   assert.deepEqual(broken.input, DEFAULT_INPUT);
   assert.match(broken.problem!, /기본 입력으로 엽니다/);
+  assert.match(readInput("?lesson=custom&algs=foo,look").problem!, /두 방식/);
+  assert.match(readInput("?lesson=custom&dir=sideways").problem!, /진행 방향/);
+  assert.equal(readInput("?lesson=custom&q=1,2,3").problem, null);
   assert.equal(readInput("?lesson=custom").problem, null);
 });
 
@@ -82,6 +86,11 @@ test("custom lessons run any pair and keep the generic text true", () => {
               const q = lesson.predictionFor(alg, i + 1);
               assert.equal(q.choices.filter((c) => c.correct).length, 1);
               assert.ok(q.choices.length <= 6);
+              for (const choice of q.choices) {
+                if (!choice.why.includes("의 선택입니다.")) continue;
+                const methods = choice.why.split("의 선택입니다.")[0].split("·");
+                assert.equal(new Set(methods).size, methods.length, choice.why);
+              }
             }
           }
           const recap = lesson.recapFor(alg);

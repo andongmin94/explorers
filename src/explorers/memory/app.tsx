@@ -32,23 +32,10 @@ import type { Lesson, Quiz } from "./types.ts";
 /** Progress of this lesson: its 핵심 장면 and 확인 문제. */
 function lessonProgress(lesson: Lesson): Progress {
   const runs = runsFor(lesson);
-  return createProgress(progressIdFor("memory", LESSONS, lesson.id), {
+  return createProgress(progressIdFor("memory", LESSONS, lesson), {
     scenes: lesson.milestones(runs).length,
     recall: lesson.recap(runs, extrasFor(lesson)).recall.length,
   });
-}
-
-function useProgressSummary(progress: Progress) {
-  const [cache] = useState(() => ({ value: progress.summary() }));
-  return useSyncExternalStore(
-    (fn) =>
-      progress.onChange((summary) => {
-        cache.value = summary;
-        fn();
-      }),
-    () => cache.value,
-    () => cache.value,
-  );
 }
 
 /**
@@ -87,7 +74,7 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
   const [progress] = useState(() => lessonProgress(lesson));
   const [playback] = useState(() => new Playback(lesson, progress));
   const snap = usePlayback(playback);
-  const summary = useProgressSummary(progress);
+  const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("now");
   const [recordTab, setRecordTab] = useState<RecordTab>("history");
@@ -315,9 +302,9 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
           setCompareOpen(false);
           void playback.replayMode(id);
         }}
-        onTurningPoint={() => {
+        onTurningPoint={(index) => {
           setCompareOpen(false);
-          void playback.seek(lesson.fork);
+          void playback.seek(index);
         }}
       />
     </ExplorerPage>

@@ -12,7 +12,7 @@ import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { Muted } from "@/components/ui/typography.tsx";
-import { createProgress, type Progress } from "@/lib/lesson-kit.ts";
+import { createProgress } from "@/lib/lesson-kit.ts";
 import { currentLesson, progressIdFor } from "@/lib/lesson-rail.ts";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { useMediaQuery } from "@/lib/use-media-query.ts";
@@ -29,19 +29,6 @@ import { GitRecords, type RecordTab } from "./records.tsx";
 import { GitSide, stepView, type SideTab } from "./side.tsx";
 import { CONSOLE_QUERY, FileWell } from "./well.tsx";
 
-function useProgressSummary(progress: Progress) {
-  const [cache] = useState(() => ({ value: progress.summary() }));
-  return useSyncExternalStore(
-    (fn) =>
-      progress.onChange((summary) => {
-        cache.value = summary;
-        fn();
-      }),
-    () => cache.value,
-    () => cache.value,
-  );
-}
-
 export function App() {
   /* The lesson this page runs (?lesson=…, the bare page opens the first). */
   const lesson = useMemo(() => currentLesson(LESSONS), []);
@@ -54,7 +41,7 @@ export function App() {
   );
   const [playback] = useState(() => new Playback(lesson, progress));
   const snap = usePlayback(playback);
-  const summary = useProgressSummary(progress);
+  const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("now");
   const [recordTab, setRecordTab] = useState<RecordTab>("log");

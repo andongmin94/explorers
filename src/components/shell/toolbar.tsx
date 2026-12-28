@@ -182,7 +182,8 @@ export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; 
             className="size-3.5 text-vlabel-2 transition-transform duration-150 group-data-popup-open/switcher:rotate-180 motion-reduce:transition-none"
           />
         </MenuTrigger>
-        <MenuContent aria-label="탐색기 목록">
+        {/* The menu matches the resting switcher, even while the glass key scales on press. */}
+        <MenuContent aria-label="탐색기 목록" className="min-[1100px]:w-[260px]">
           {explorers.map((explorer) => {
             const here = explorer.slug === current;
             const Icon = EXPLORER_ICONS[explorer.slug];

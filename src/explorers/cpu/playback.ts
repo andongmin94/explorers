@@ -34,8 +34,8 @@ export interface PlaybackSnapshot {
 }
 
 export class Playback {
-  readonly lesson: Lesson;
-  private progress: Progress;
+  lesson: Lesson;
+  progress: Progress;
   private scene: SchedulerScene | null = null;
   private reducedMotion =
     typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -281,8 +281,12 @@ export class Playback {
     this.algorithm = algorithm;
     this.reconfigure();
   }
-  setQuantum(quantum: number) {
+  setQuantum(quantum: number, experiment?: { lesson: Lesson; progress: Progress }) {
     if (quantum === this.quantum) return;
+    if (experiment) {
+      this.lesson = experiment.lesson;
+      this.progress = experiment.progress;
+    }
     this.quantum = quantum;
     this.reconfigure();
   }

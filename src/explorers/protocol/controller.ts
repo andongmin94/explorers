@@ -222,15 +222,15 @@ export class ProtocolController {
   /* ---------- lessons ---------- */
 
   /** Open a protocol; the open one starts over. */
-  selectLesson(lessonId: string, first = false) {
+  selectLesson(lessonId: string, fromUrl = false) {
     this.wanted = lessonId;
     this.dismissFailure();
-    if (!first && this.lesson.id === lessonId && this.player) return this.resetLesson();
+    if (!fromUrl && this.lesson.id === lessonId && this.player) return this.resetLesson();
     const lesson = loadedLesson(lessonId);
     if (!lesson) {
       loadLesson(lessonId).then(
         () => {
-          if (this.wanted === lessonId) this.selectLesson(lessonId, first);
+          if (this.wanted === lessonId) this.selectLesson(lessonId, fromUrl);
         },
         () => {
           if (this.wanted !== lessonId) return;
@@ -250,8 +250,8 @@ export class ProtocolController {
     const stops = this.stops;
     this.playback = null;
     // Each lesson has its own URL (?lesson=…), so a reload keeps it.
-    if (!first && typeof history !== "undefined") {
-      history.replaceState(null, "", lessonUrl(lessonId));
+    if (!fromUrl && typeof history !== "undefined") {
+      history.pushState(null, "", lessonUrl(lessonId));
     }
     // Asynchronous notifications must not read a newer lesson.
     const player = createLessonPlayer(

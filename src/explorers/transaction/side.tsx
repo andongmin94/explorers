@@ -115,6 +115,14 @@ export function TxSide({
   const active = milestones.findLastIndex((m) => m.index <= snap.index);
   const nextNo = conclusion ? -1 : milestones.findIndex((m) => m.index > snap.index);
   const next = milestones[nextNo];
+  // A prediction may sit between two key scenes. Keep the direct jump available too.
+  const upcoming =
+    !snap.busy && !quiz && next
+      ? steps.find(
+          (s) => s.index > snap.index && s.index < next.index && page.prediction(s, snap.mode),
+        )
+      : undefined;
+  const offered = quiz ?? (upcoming && page.prediction(upcoming, snap.mode));
   const milestoneItems: PagedItem[] = milestones.map((m, i) => {
     const seen = snap.done >= m.index;
     return {
@@ -249,15 +257,18 @@ export function TxSide({
               onCompare={onCompare}
             />
           )}
-          {quiz && (
+          {offered && (
             <div className="grid gap-2.5 pt-3">
               <Button
                 variant="filled"
-                data-action="predict"
+                data-action={upcoming ? "predict-ahead" : "predict"}
                 className="w-full"
-                onClick={() => onPredict(quiz)}
+                onClick={async () => {
+                  if (upcoming) await player.jump(upcoming.index);
+                  onPredict(offered);
+                }}
               >
-                {LABELS.predict(page.predictionTarget(quiz))}
+                {LABELS.predict(page.predictionTarget(offered))}
               </Button>
             </div>
           )}

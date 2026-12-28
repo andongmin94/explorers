@@ -122,7 +122,8 @@ export function validate(
     errors.requests = `‘${bad[0]}’${josa(bad[0], "은/는").slice(bad[0].length)} 0부터 ${limit}까지의 정수가 아닙니다. 쉼표나 공백으로 구분합니다.`;
   else if (parts.length > MAX_REQUESTS)
     errors.requests = `요청은 ${MAX_REQUESTS}개까지 넣을 수 있습니다. 지금 ${parts.length}개입니다.`;
-  const dup = parts.find((p, i) => parts.indexOf(p) !== i && INT.test(p));
+  const requests = parts.map(Number);
+  const dup = requests.find((p, i) => requests.indexOf(p) !== i);
   if (!errors.requests && dup !== undefined)
     errors.requests = `${dup}번 실린더가 두 번 들어 있습니다. 같은 실린더는 한 번만 넣습니다.`;
   if (draft.a === draft.b) errors.pair = "서로 다른 두 방식을 고릅니다.";
@@ -130,7 +131,7 @@ export function validate(
   return {
     ok: true,
     input: {
-      requests: parts.map(Number),
+      requests,
       head,
       max,
       direction: draft.direction,
@@ -149,21 +150,28 @@ export function readInput(search: string): { input: CustomInput; problem: string
   const q = new URLSearchParams(search);
   if (!["head", "max", "dir", "q", "algs"].some((k) => q.has(k)))
     return { input: DEFAULT_INPUT, problem: null };
-  const algs = (q.get("algs") ?? "").split(",");
+  const fallback = (reason: string) => ({
+    input: DEFAULT_INPUT,
+    problem: `주소의 입력을 쓸 수 없어 기본 입력으로 엽니다. ${reason}`,
+  });
+  const algs = q.get("algs")?.split(",") ?? DEFAULT_INPUT.pair;
+  if (algs.length !== 2 || !isAlgorithm(algs[0]) || !isAlgorithm(algs[1]))
+    return fallback("FCFS, SSTF, SCAN, LOOK, C-SCAN 중에서 두 방식을 고릅니다.");
+  const direction = q.get("dir") ?? DEFAULT_INPUT.direction;
+  if (direction !== "up" && direction !== "down")
+    return fallback("헤드의 진행 방향은 up 또는 down으로 지정합니다.");
   const draft: Draft = {
     head: q.get("head") ?? String(DEFAULT_INPUT.head),
     max: q.get("max") ?? String(DEFAULT_INPUT.max),
-    direction: q.get("dir") === "up" ? "up" : "down",
+    direction,
     requests: q.get("q") ?? DEFAULT_INPUT.requests.join(","),
-    a: isAlgorithm(algs[0]) ? algs[0] : DEFAULT_INPUT.pair[0],
-    b: isAlgorithm(algs[1]) ? algs[1] : DEFAULT_INPUT.pair[1],
+    a: algs[0],
+    b: algs[1],
   };
   const result = validate(draft);
-  if (result.ok) return { input: result.input, problem: null };
-  return {
-    input: DEFAULT_INPUT,
-    problem: `주소의 입력을 쓸 수 없어 기본 입력으로 엽니다. ${Object.values(result.errors)[0]}`,
-  };
+  return result.ok
+    ? { input: result.input, problem: null }
+    : fallback(Object.values(result.errors)[0]);
 }
 
 /** The query of an input (lesson=custom first). */

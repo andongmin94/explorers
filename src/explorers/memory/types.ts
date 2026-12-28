@@ -155,6 +155,7 @@ export interface Extras {
 export type Runs = Record<string, Run>;
 
 export interface Lesson {
+  progressKey?: string;
   id: string;
   name: string;
   sub: string;
@@ -163,7 +164,7 @@ export interface Lesson {
   pages: readonly string[];
   modeLabel: string;
   modes: Mode[];
-  fork: number;
+  fork: number | null;
   rules: [string, string][];
   milestones(runs: Runs): Milestone[];
   describe(step: Step, run: Run, mode: Mode): StepDescription;

@@ -159,7 +159,9 @@ test("custom lesson: the generic text holds for any input", () => {
     const recap = lesson.recap(runs, extras);
     for (const q of recap.recall)
       assert.equal(q.choices.filter((c) => c.correct).length, 1, `${id} ${q.id}`);
-    assert.ok(lesson.fork >= 0 && lesson.fork < config.refs.length, id);
+    const [a, b] = config.policies;
+    const split = runs[a].steps.findIndex((step, i) => step.victim !== runs[b].steps[i].victim);
+    assert.equal(lesson.fork, split < 0 ? null : split - 1, id);
     count++;
   }
   assert.ok(count > 300);

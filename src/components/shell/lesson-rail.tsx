@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Label, VisuallyHidden } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { explorers } from "@/lib/explorers.ts";
-import { lessonStatus, type LessonStatus, type Progress } from "@/lib/lesson-kit.ts";
+import { lessonStatus, summaryStatus, type LessonStatus, type Progress } from "@/lib/lesson-kit.ts";
 import { lessonHref, progressIdFor, type RailLesson } from "@/lib/lesson-rail.ts";
 import { GlassLayer } from "./plate.tsx";
 import { useRail, useRailButton } from "./page.tsx";
@@ -24,20 +24,6 @@ const STATUS_TEXT: Record<LessonStatus, string> = {
 };
 
 const STATUS_ICON = { new: CircleIcon, progress: ContrastIcon, done: CircleCheckIcon } as const;
-
-/** Re-render on every progress change of the open lesson (the others cannot change here). */
-function useProgressVersion(progress: Progress | null) {
-  const version = useRef(0);
-  return useSyncExternalStore(
-    (fn) =>
-      progress?.onChange(() => {
-        version.current++;
-        fn();
-      }) ?? (() => {}),
-    () => version.current,
-    () => 0,
-  );
-}
 
 export function LessonRail({
   explorer,
@@ -52,12 +38,12 @@ export function LessonRail({
   lessons: RailLesson[];
   current: string;
   /** The open lesson's progress, so its dot and percentage follow. */
-  progress: Progress | null;
+  progress: Progress;
 }) {
   const rail = useRail();
   const railButton = useRailButton();
   const ref = useRef<HTMLElement>(null);
-  useProgressVersion(progress);
+  const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   // The tab names the lesson first: several open tabs tell apart.
   useEffect(() => {
@@ -115,7 +101,10 @@ export function LessonRail({
       <nav className="min-h-0 flex-1 overflow-auto px-2.5 pt-0.5 pb-2.5 [scrollbar-width:thin] console:rail-column:overflow-hidden">
         <div className="grid">
           {lessons.map((lesson, i) => {
-            const { status, ratio } = lessonStatus(progressIdFor(explorer, lessons, lesson.id));
+            const { status, ratio } =
+              lesson.id === current
+                ? summaryStatus(summary)
+                : lessonStatus(progressIdFor(explorer, lessons, lesson));
             const here = lesson.id === current;
             const Icon = STATUS_ICON[status];
             const detail =

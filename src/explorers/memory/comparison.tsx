@@ -23,9 +23,10 @@ export function MemoryComparison({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onReplayMode: (id: string) => void;
-  onTurningPoint: () => void;
+  onTurningPoint: (index: number) => void;
 }) {
   const lesson = playback.lesson;
+  const { fork } = lesson;
   const { runs, extras, total } = playback;
   const other = lesson.modes.find((m) => m.id !== mode)!;
   const start = lesson.milestones(runs)[0];
@@ -41,7 +42,7 @@ export function MemoryComparison({
       conclusion={conclusionOf(playback)}
       otherLabel={`${ro(other.label)} 다시 보기`}
       onTryOther={() => onReplayMode(other.id)}
-      onFork={onTurningPoint}
+      onFork={fork === null ? undefined : () => onTurningPoint(fork)}
     >
       <SheetSection>
         <div className="grid grid-cols-2 gap-[18px] phone:grid-cols-1">

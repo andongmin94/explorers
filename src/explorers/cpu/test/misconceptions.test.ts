@@ -98,6 +98,12 @@ test("custom input: parse, validate and share through the URL", () => {
   assert.deepEqual(parseCustom(`?${customQuery(config)}`), { config, errors: [] });
   assert.deepEqual(burstsFromText("5 4 3"), [5, 4, 3]);
   assert.deepEqual(burstsFromText("5→4→3"), [5, 4, 3]);
+  assert.deepEqual(burstsFromText("5->4->3"), [5, 4, 3]);
+  assert.deepEqual(burstsFromText("5-4-3"), [5, 4, 3]);
+  for (const input of ["-5", "5--4-3", "5 -4 3", "5, -4, 3"]) {
+    assert.ok(burstsFromText(input).some(Number.isNaN), input);
+  }
+  assert.match(parseCustom("?lesson=custom&jobs=0:-5").errors.join(" "), /P1의 구간 길이/);
   assert.ok(Number.isNaN(burstsFromText("5 x")[1]));
   assert.deepEqual(processesOf(config)[0], {
     id: "P1",

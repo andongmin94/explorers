@@ -12,7 +12,7 @@ import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { cn } from "@/lib/cn.ts";
-import { createProgress, LABELS, type Progress } from "@/lib/lesson-kit.ts";
+import { createProgress, LABELS } from "@/lib/lesson-kit.ts";
 import { progressIdFor } from "@/lib/lesson-rail.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { TxDeck } from "./deck.tsx";
@@ -24,19 +24,6 @@ import { TxRecords, type RecordTab } from "./records.tsx";
 import { TxComparison, TxPrediction } from "./sheets.tsx";
 import { TxSide, type SideTab } from "./side.tsx";
 import type { Quiz } from "./types.ts";
-
-function useProgressSummary(progress: Progress) {
-  const [cache] = useState(() => ({ value: progress.summary() }));
-  return useSyncExternalStore(
-    (fn) =>
-      progress.onChange((summary) => {
-        cache.value = summary;
-        fn();
-      }),
-    () => cache.value,
-    () => cache.value,
-  );
-}
 
 /** Progress of one lesson, under its own id (transaction, transaction:deadlock, …). */
 function lessonProgress(page: TxPage) {
@@ -65,7 +52,7 @@ export function App({ page }: { page: TxPage }) {
       }),
   );
   const snap = usePlayer(player);
-  const summary = useProgressSummary(progress);
+  const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("lesson");
   const [recordTab, setRecordTab] = useState<RecordTab>("timeline");

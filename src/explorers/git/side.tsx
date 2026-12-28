@@ -421,6 +421,11 @@ export function GitSide({
           items={items}
           className="paged-blocks"
         />
+        {ended && milestones.length !== lesson.sceneTotal && (
+          <p className="m-0 pt-2 text-caption text-label-2">
+            학습 진도는 rebase 경로 기준입니다. 두 방식의 공통 장면도 포함합니다.
+          </p>
+        )}
         <SceneFoot
           scene={
             next && {

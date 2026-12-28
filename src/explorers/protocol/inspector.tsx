@@ -67,6 +67,15 @@ export function PacketInspector({
   const onConsole = useMediaQuery(CONSOLE);
   const tall = useMediaQuery(TALL);
   const frame = getEncodedLessonPackets(lesson)[index];
+  const visible = controller.visiblePackets();
+  function packetKey(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    if (event.key === "ArrowLeft") controller.stepInspector(-1);
+    else if (event.key === "ArrowRight") controller.stepInspector(1);
+    else if (event.key === "Escape") controller.closeInspector();
+    else return;
+    event.preventDefault();
+  }
   const packet = getLessonPackets(lesson)[index];
   const row = packet.row!;
   const [tab, setTab] = useState<"tree" | "hex">("tree");
@@ -258,7 +267,9 @@ export function PacketInspector({
           <Button
             variant="filled"
             size="icon-sm"
+            onKeyDown={packetKey}
             data-ins="prev"
+            disabled={index === visible[0]}
             aria-label={translate("Previous packet")}
             title={translate("Previous packet (←)")}
             onClick={() => controller.stepInspector(-1)}
@@ -268,7 +279,9 @@ export function PacketInspector({
           <Button
             variant="filled"
             size="icon-sm"
+            onKeyDown={packetKey}
             data-ins="next"
+            disabled={index === visible.at(-1)}
             aria-label={translate("Next packet")}
             title={translate("Next packet (→)")}
             onClick={() => controller.stepInspector(1)}
@@ -278,6 +291,7 @@ export function PacketInspector({
           <Button
             variant="filled"
             size="icon-sm"
+            onKeyDown={packetKey}
             data-ins="close"
             aria-label={translate("Close")}
             title={translate("Close (Esc)")}

@@ -10,7 +10,7 @@ import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Label } from "@/components/ui/typography.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
-import { createProgress, LABELS, type Progress } from "@/lib/lesson-kit.ts";
+import { createProgress, LABELS } from "@/lib/lesson-kit.ts";
 import { currentLesson, progressIdFor } from "@/lib/lesson-rail.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { DiskComparison } from "./comparison.tsx";
@@ -24,29 +24,16 @@ import { DiskPrediction, type Quiz } from "./prediction.tsx";
 import { DiskRecords, type RecordTab } from "./records.tsx";
 import { DiskSide, type SideTab } from "./side.tsx";
 
-function useProgressSummary(progress: Progress) {
-  const [cache] = useState(() => ({ value: progress.summary() }));
-  return useSyncExternalStore(
-    (fn) =>
-      progress.onChange((summary) => {
-        cache.value = summary;
-        fn();
-      }),
-    () => cache.value,
-    () => cache.value,
-  );
-}
-
 const RECORD_TABS: RecordTab[] = ["path", "log", "results"];
 
 export function App() {
   const lesson = useMemo(() => buildLesson(currentLesson(LESSONS).id), []);
   const [progress] = useState(() =>
-    createProgress(progressIdFor("disk", LESSONS, lesson.id), lesson.totals),
+    createProgress(progressIdFor("disk", LESSONS, lesson), lesson.totals),
   );
   const [playback] = useState(() => new Playback(lesson, progress));
   const snap = usePlayback(playback);
-  const summary = useProgressSummary(progress);
+  const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   // Deep link: &record=log picks a records tab, &dialog=compare|predict opens one.
   const [query] = useState(() => new URLSearchParams(location.search));

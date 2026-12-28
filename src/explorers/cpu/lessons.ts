@@ -4,7 +4,7 @@
 // the RR / FCFS content in lesson.js; the others use policy-lesson.js. The
 // last one, 직접 실험, runs the learner's own jobs (custom.ts) with generic text.
 // Source: OSTEP ch. 7 (7.3 FIFO, 7.4 SJF, 7.5 STCF, 7.6 RR).
-import { DEFAULT_CUSTOM, MAX_JOBS, processesOf, type CustomConfig } from "./custom.ts";
+import { customQuery, DEFAULT_CUSTOM, MAX_JOBS, processesOf, type CustomConfig } from "./custom.ts";
 import { DEFAULT_PROCESSES, simulate } from "./engine.ts";
 import {
   buildMilestones,
@@ -514,6 +514,7 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
   return {
     id: "custom",
     name: LABELS.custom,
+    progressKey: customQuery(config),
     sub: "내 작업으로 비교",
     title: `직접 만든 작업 ${processes.length}개`,
     question: "내가 만든 작업에서는 어느 방식이 더 나을까요?",

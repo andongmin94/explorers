@@ -12,7 +12,7 @@
 // OPT, LRU and stack algorithms, second-chance).
 import { LABELS } from "@/lib/lesson-kit.ts";
 import { eul, eun, ga, josa } from "@/lib/josa.ts";
-import { DEFAULT_CUSTOM, pagesOf, type CustomConfig } from "./custom.ts";
+import { customQuery, DEFAULT_CUSTOM, pagesOf, type CustomConfig } from "./custom.ts";
 import { REFERENCE_STRING, replacementOrder, simulate } from "./engine.ts";
 import { buildMilestones, describeStep, predictionFor, recapFor } from "./lesson.ts";
 import { belady, clockLru, customMisconceptions, fifoLru, optLru } from "./misconceptions.ts";
@@ -266,6 +266,7 @@ type KeyText = string | ((step: Step, run: Run) => string);
 /** The data of lessons 02–04. */
 interface ScriptedData {
   id: string;
+  progressKey?: string;
   name: string;
   sub: string;
   references: readonly string[];
@@ -280,7 +281,7 @@ interface ScriptedData {
   quizzes: Record<string, QuizSpec[]>;
   keys: Record<string, Record<number, KeyText>>;
   fallbackKey: (step: Step, run: Run) => string;
-  fork: number;
+  fork: number | null;
   forkText: (runs: Runs, extras: Extras) => string;
   compareNote: (runs: Runs, extras: Extras) => string;
   recap: (runs: Runs, extras: Extras) => Recap;
@@ -995,6 +996,7 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
   return scripted({
     id: "custom",
     name: LABELS.custom,
+    progressKey: customQuery(config),
     sub: "내 접근 순서로 비교",
     references: refs,
     pages: pagesOf(refs),
@@ -1029,7 +1031,7 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
             : ` 같은 접근에서 ${topic(other.algorithm)} ${eul(theirs)} 내보냈습니다.`;
       return `${topic(run.algorithm)} ${CRITERION[run.algorithm]} 내보내는 정책이라 ${eul(step.victim!)} 골랐습니다.${same}`;
     },
-    fork: fork !== null ? fork - 1 : first !== null ? first - 1 : 0,
+    fork: fork !== null ? fork - 1 : null,
     forkText: () =>
       fork !== null
         ? `<b>갈림길은 ${fork}번째 ${refs[fork - 1]}입니다.</b> ${topic(a)} ${eul(victimAt(ra, fork))}, ${topic(b)} ${eul(victimAt(rb, fork))} 내보냅니다. 그 뒤로는 RAM에 남은 페이지가 달라 적중과 부재가 갈릴 수 있습니다.`

@@ -33,9 +33,50 @@ test("progress counts scenes, comparison and recall, and persists", () => {
   assert.equal(createProgress("memory", { scenes: 1, store: s }).summary().scenesSeen, 0);
 });
 
+test("stale tabs keep previous scenes, first predictions, correct retries and comparisons", () => {
+  const options = { store: store(), scenes: 2, recall: 1 };
+  const a = createProgress("memory", options);
+  const b = createProgress("memory", options);
+  const initial = a.summary();
+  assert.equal(a.summary(), initial);
+  a.markScene(0);
+  assert.notEqual(a.summary(), initial);
+  a.markPrediction("p", false);
+  a.markRecall("q", true);
+  a.markCompared();
+  b.markPrediction("p", true);
+  b.markRecall("q", false);
+  b.markScene(1);
+  const saved = createProgress("memory", options).summary();
+  assert.equal(saved.scenesSeen, 2);
+  assert.equal(saved.predictionsRight, 0);
+  assert.equal(saved.predictionsAnswered, 1);
+  assert.equal(saved.recallRight, 1);
+  assert.equal(saved.done, true);
+  a.reset();
+  b.markScene(2);
+  assert.equal(b.summary().scenesSeen, 1);
+  assert.equal(b.summary().compared, false);
+});
+
+test("progress stays usable when storage writes are blocked", () => {
+  const blocked = {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error("blocked");
+    },
+  };
+  const p = createProgress("memory", { store: blocked, scenes: 1, recall: 1 });
+  p.markScene(0);
+  p.markRecall("a", true);
+  p.markCompared();
+  assert.equal(p.summary().done, true);
+});
+
 test("experiment order wraps", () => {
   assert.equal(nextExperiment("transaction")?.id, "disk");
   assert.equal(nextExperiment("git")?.id, "protocol");
+  assert.equal(nextExperiment("disk")?.title, "Git 브랜치와 병합");
   assert.equal(LABELS.wrong("8"), "정답은 8입니다.");
 });
 

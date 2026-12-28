@@ -21,25 +21,38 @@ function loadLessonProgress(): Record<string, LessonProgress> {
     return {};
   }
 }
-const lessonProgress = loadLessonProgress();
+let lessonProgress = loadLessonProgress();
+let inMemory = false;
 // The React page re-renders the rail and the toolbar when progress changes.
 const listeners = new Set<() => void>();
 let version = 0;
 /** Subscribe to progress changes (for useSyncExternalStore); returns the unsubscribe. */
 function subscribeProgress(listener: () => void) {
+  if (!listeners.size) globalThis.addEventListener?.("storage", onStorage);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
+    if (!listeners.size) globalThis.removeEventListener?.("storage", onStorage);
   };
 }
 /** A number that changes whenever progress changes. */
 const progressVersion = () => version;
+function publish() {
+  version++;
+  listeners.forEach((listener) => listener());
+}
+function onStorage(event: StorageEvent) {
+  if (inMemory || (event.key !== PROGRESS_STORAGE_KEY && event.key !== null)) return;
+  lessonProgress = loadLessonProgress();
+  publish();
+}
 function saveLessonProgress() {
   try {
     localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(lessonProgress));
-  } catch {}
-  version++;
-  listeners.forEach((listener) => listener());
+  } catch {
+    inMemory = true;
+  }
+  publish();
 }
 /** The lesson has been started: it shows as under way from now on. */
 function recordLessonProgress(lesson: Pick<Lesson, "id">, playback: PlaybackState) {
@@ -62,7 +75,11 @@ function getLessonStatus(lesson: LessonRef): LessonStatus {
   return progress?.started || progress?.scenes?.length ? "progress" : "new";
 }
 const sharedProgress = createProgress("protocol");
-const entry = (lesson: Pick<Lesson, "id">) => (lessonProgress[lesson.id] ??= {});
+// Read before each edit so a background tab keeps other lessons and earlier answers.
+function entry(lesson: Pick<Lesson, "id">) {
+  if (!inMemory) lessonProgress = loadLessonProgress();
+  return (lessonProgress[lesson.id] ??= {});
+}
 
 /** A 핵심 장면 (a step with a prediction) was reached. */
 function markKeyScene(lesson: Lesson, step: number) {

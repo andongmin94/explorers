@@ -104,8 +104,15 @@ test("progress counts the 핵심 장면 and the 확인 문제, not the steps pla
     if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
     else delete (globalThis as { localStorage?: Storage }).localStorage;
   });
-  const { getLessonCompletion, getLessonStatus, markKeyScene, markRecall, recordLessonProgress } =
-    await import("../progress.ts");
+  const {
+    getLessonCompletion,
+    getLessonStatus,
+    markKeyScene,
+    markRecall,
+    recordLessonProgress,
+    markPrediction,
+    getLearningSummary,
+  } = await import("../progress.ts");
   const lesson = lessonsById.http;
   const entry = protocolCatalog.find((p) => p.id === "http")!;
   let state: WireData;
@@ -129,6 +136,15 @@ test("progress counts the 핵심 장면 and the 확인 문제, not the steps pla
     assert.equal(getLessonCompletion(entry), 0);
     assert.equal(getLessonStatus(entry), "progress");
 
+    // Another tab has saved its own prediction and started a different lesson.
+    const key = "protocol-explorer:progress:v1";
+    const other = JSON.parse(saved.get(key)!);
+    other.http.predictions = { 1: false };
+    other.https = { started: true };
+    saved.set(key, JSON.stringify(other));
+    markPrediction(lesson, 1, true);
+    assert.equal(getLearningSummary(lesson).predictionsRight, 0);
+
     // Every 핵심 장면 reached: the 확인 문제 is still open, however it was watched.
     getKeySteps(lesson).forEach((step) => markKeyScene(lesson, step));
     do {
@@ -144,6 +160,8 @@ test("progress counts the 핵심 장면 and the 확인 문제, not the steps pla
     markRecall(lesson, question, true);
     assert.equal(getLessonCompletion(entry), 1);
     assert.equal(getLessonStatus(entry), "done");
+    assert.deepEqual(JSON.parse(saved.get(key)!).https, { started: true });
+    assert.deepEqual(JSON.parse(saved.get(key)!).http.predictions, { 1: false });
   } finally {
     player.dispose();
   }

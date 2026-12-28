@@ -4,7 +4,7 @@
 //   01 FCFS vs SSTF (lesson.ts)   02 SCAN vs LOOK   03 C-SCAN vs SCAN (lesson-sweep.ts)
 //   04 직접 실험: the learner's input and two methods (lesson-custom.ts, custom-input.ts)
 import { LABELS, type RecallQuestion } from "@/lib/lesson-kit.ts";
-import { DEFAULT_INPUT, readInput, type CustomInput } from "./custom-input.ts";
+import { DEFAULT_INPUT, queryOf, readInput, type CustomInput } from "./custom-input.ts";
 import { INITIAL_HEAD, look, MAX_CYLINDER, REQUESTS, scan, simulate } from "./engine.ts";
 import * as one from "./lesson.ts";
 import { customLesson } from "./lesson-custom.ts";
@@ -13,6 +13,7 @@ import { fcfsSstfMisconceptions, sweepMisconceptions } from "./misconceptions.ts
 import type { Algorithm, DiskInput, LessonApi, Milestone, Run } from "./types.ts";
 
 export interface LessonMeta {
+  progressKey?: string;
   id: "fcfs-sstf" | "scan-look" | "cscan" | "custom";
   name: string;
   sub: string;
@@ -22,7 +23,12 @@ export const LESSONS: LessonMeta[] = [
   { id: "fcfs-sstf", name: "FCFS와 SSTF", sub: "도착 순서 · 가까운 순서" },
   { id: "scan-look", name: "SCAN과 LOOK", sub: "엘리베이터 · 끝까지 갈까" },
   { id: "cscan", name: "C-SCAN과 SCAN", sub: "한 방향 순환 · 고른 대기" },
-  { id: "custom", name: LABELS.custom, sub: "내 요청 큐로 두 방식 비교" },
+  {
+    id: "custom",
+    name: LABELS.custom,
+    progressKey: queryOf(DEFAULT_INPUT).slice(1),
+    sub: "내 요청 큐로 두 방식 비교",
+  },
 ];
 
 export interface Lesson extends LessonMeta, LessonApi {
@@ -62,7 +68,7 @@ export function buildLesson(
       ]),
     );
     return finish(
-      meta,
+      { ...meta, progressKey: queryOf(input).slice(1) },
       number,
       runs,
       input,

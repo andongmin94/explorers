@@ -128,16 +128,16 @@ export class Playback {
       return;
     }
     this.started = true;
-    this.render();
-    void scene.update(this.run.steps[0]);
     // Deep link to a moment: ?lesson=conflict&step=12&choice=both (add &animate to play into it).
     const query = new URLSearchParams(globalThis.location?.search ?? "");
     if (this.lesson.variants.some((v) => v.id === query.get("choice"))) {
       this.choice = query.get("choice");
       this.run = this.lesson.simulate(this.choice);
     }
+    this.render();
+    void scene.update(this.run.steps[0]);
     const startAt = Number(query.get("step"));
-    if (startAt > 0) {
+    if (Number.isInteger(startAt) && startAt > 0) {
       if (query.has("animate"))
         void this.move(startAt - 1, false).then(() => this.move(startAt, true));
       else void this.move(startAt, false);
@@ -199,11 +199,10 @@ export class Playback {
     this.completed = index;
     this.busy = false;
     this.paused = false;
-    // Progress counts the 핵심 장면 of the lesson's main path.
-    if (
-      lesson.guidedStops(lesson.defaultVariant).includes(index) &&
-      (lesson.gate || this.choice === lesson.defaultVariant)
-    )
+    // Both merge options in the first lesson have the same four stops.
+    // A shorter path (merge in the rebase lesson) shares only the pre-fork scenes.
+    const main = lesson.guidedStops(lesson.defaultVariant);
+    if (main.includes(index) && (index <= lesson.fork || this.guidedStops().length === main.length))
       this.progress.markScene(index);
     this.render();
     if (
@@ -224,8 +223,11 @@ export class Playback {
     void this.move(this.index + 1, true);
   }
   reset() {
-    this.pause();
     this.choice = this.lesson.defaultVariant;
+    this.restart();
+  }
+  private restart() {
+    this.pause();
     this.run = this.lesson.simulate(this.choice);
     this.completed = 0;
     this.settled.clear();
@@ -240,7 +242,7 @@ export class Playback {
       this.show("resolution");
       return;
     }
-    if (this.completed === this.lastIndex() && !this.busy) this.reset();
+    if (this.completed === this.lastIndex() && !this.busy) this.restart();
     this.playing = this.busy ? this.resumeAutomatically : true;
     this.paused = false;
     this.scene?.resume();

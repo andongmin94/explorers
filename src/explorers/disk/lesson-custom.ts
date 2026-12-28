@@ -265,7 +265,7 @@ export function customLesson(
     const pending = step.before.pending.map((r) => ({ ...r, distance: Math.abs(r.cylinder - at) }));
     const right = step.request!;
     const picks = new Map<number, Algorithm[]>();
-    for (const m of [...pair, "sstf", "fcfs", "scan", "cscan"] as Algorithm[]) {
+    for (const m of new Set<Algorithm>([...pair, "sstf", "fcfs", "scan", "cscan"])) {
       if (m === alg) continue;
       const id = pick(m, step.before.pending, at, d, { max })!.request.id;
       picks.set(id, [...(picks.get(id) ?? []), m]);

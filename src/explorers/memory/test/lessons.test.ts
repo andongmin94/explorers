@@ -252,7 +252,12 @@ for (const lesson of LESSONS) {
     // 비교 and 정리.
     assert.ok(lesson.forkText(runs, extras).includes("갈림길"));
     assert.ok(lesson.compareNote(runs, extras).length > 10);
-    assert.ok(Number.isInteger(lesson.fork) && lesson.fork >= 0 && lesson.fork < total);
+    assert.ok(
+      lesson.fork !== null &&
+        Number.isInteger(lesson.fork) &&
+        lesson.fork >= 0 &&
+        lesson.fork < total,
+    );
     const recap = lesson.recap(runs, extras);
     assert.ok(recap.points.length >= 2 && recap.points.length <= 3);
     assert.ok(recap.recall.length >= 1 && recap.recall.length <= 2);

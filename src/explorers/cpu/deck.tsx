@@ -24,7 +24,15 @@ import { LABELS } from "@/lib/lesson-kit.ts";
 import { METHODS } from "./lessons.ts";
 import type { Playback, PlaybackSnapshot } from "./playback.ts";
 
-export function CpuDeck({ playback, snap }: { playback: Playback; snap: PlaybackSnapshot }) {
+export function CpuDeck({
+  playback,
+  snap,
+  onQuantum,
+}: {
+  playback: Playback;
+  snap: PlaybackSnapshot;
+  onQuantum: (value: number) => void;
+}) {
   const lesson = playback.lesson;
   const hasQuantum = lesson.methods.includes("rr");
   const rr = snap.algorithm === "rr";
@@ -83,7 +91,7 @@ export function CpuDeck({ playback, snap }: { playback: Playback; snap: Playback
               step={1}
               value={snap.quantum}
               disabled={!rr}
-              onValueChange={(value) => playback.setQuantum(value as number)}
+              onValueChange={(value) => onQuantum(value as number)}
               thumbLabel="시간 할당량"
               thumbProps={{ "aria-valuetext": `${snap.quantum}밀리초` }}
               className="my-0.5"

@@ -110,7 +110,9 @@ export function processesOf(config: CustomConfig): ProcessDef[] {
 export function burstsFromText(text: string): number[] {
   const parts = text
     .trim()
-    .split(/[\s,·\-→>]+/)
+    .replaceAll("->", "→")
+    .replace(/(\d)-(?=\d)/g, "$1 ")
+    .split(/[\s,·→>]+/)
     .filter(Boolean);
   return parts.map((part) => (/^\d+$/.test(part) ? Number(part) : Number.NaN));
 }
@@ -187,7 +189,7 @@ export function parseCustom(search: string): { config: CustomConfig; errors: str
       const [arrival, bursts = ""] = part.split(":");
       return {
         arrival: /^\d+$/.test(arrival) ? Number(arrival) : Number.NaN,
-        bursts: burstsFromText(bursts.replaceAll("-", " ")),
+        bursts: burstsFromText(bursts),
       };
     });
   const config = {

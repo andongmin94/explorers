@@ -58,7 +58,7 @@ export const EXPERIMENTS: Experiment[] = [
   { id: "memory", href: "/memory/", title: "페이지 교체" },
   { id: "transaction", href: "/transaction/", title: "트랜잭션과 잠금" },
   { id: "disk", href: "/disk/", title: "디스크 스케줄링" },
-  { id: "git", href: "/git/", title: "Git 병합 충돌" },
+  { id: "git", href: "/git/", title: "Git 브랜치와 병합" },
 ];
 
 export function nextExperiment(id: string): Experiment | null {
@@ -148,65 +148,81 @@ export function createProgress(
   { scenes = 0, recall = 0, compare = true, store = defaultStore() }: ProgressOptions = {},
 ): Progress {
   const empty = (): ProgressState => ({ scenes: [], predictions: {}, recall: {}, compared: false });
-  let all = readAll(store);
-  const state: ProgressState = Object.assign(empty(), all[id]);
-  state.totals = { scenes, recall, compare };
+  const totals = { scenes, recall, compare };
+  const saved = readAll(store)[id];
+  let state = { ...empty(), ...saved, totals };
+  let snapshot = summarize(state);
   const listeners = new Set<(summary: ProgressSummary) => void>();
 
-  function save() {
-    all = readAll(store);
+  function publish() {
+    snapshot = summarize(state);
+    listeners.forEach((fn) => fn(snapshot));
+  }
+
+  // Apply just this action to the latest record, including marks from other tabs.
+  function update(change: (current: ProgressState) => void) {
+    const all = readAll(store);
+    state = { ...empty(), ...all[id], totals };
+    change(state);
     all[id] = state;
     try {
       store.setItem(STORE_KEY, JSON.stringify(all));
     } catch {
-      /* private mode: keep in memory */
+      store = memoryStore();
+      store.setItem(STORE_KEY, JSON.stringify({ [id]: state }));
     }
-    const s = summary();
-    listeners.forEach((fn) => fn(s));
+    publish();
   }
 
-  const summary = () => summarize(state);
+  function onStorage(event: StorageEvent) {
+    if (event.key !== STORE_KEY && event.key !== null) return;
+    state = { ...empty(), ...readAll(store)[id], totals };
+    publish();
+  }
 
-  // Record the totals right away so the rail knows them before any answer.
-  if (!all[id] || JSON.stringify(all[id].totals) !== JSON.stringify(state.totals)) save();
+  // Record totals even before the first answer so the rail knows them.
+  if (JSON.stringify(saved?.totals) !== JSON.stringify(totals)) update(() => {});
 
   return {
     hasScene: (id) => state.scenes.includes(String(id)),
     markScene(sceneId) {
       const key = String(sceneId);
-      if (!state.scenes.includes(key)) {
-        state.scenes.push(key);
-        save();
-      }
+      if (state.scenes.includes(key)) return;
+      update((current) => {
+        if (!current.scenes.includes(key)) current.scenes.push(key);
+      });
     },
     markPrediction(predId, correct) {
       const key = String(predId);
-      if (!(key in state.predictions)) {
-        state.predictions[key] = Boolean(correct);
-        save();
-      }
+      if (key in state.predictions) return;
+      update((current) => {
+        current.predictions[key] ??= Boolean(correct);
+      });
     },
     markCompared() {
-      if (!state.compared) {
-        state.compared = true;
-        save();
-      }
+      if (!state.compared)
+        update((current) => {
+          current.compared = true;
+        });
     },
     markRecall(recallId, correct) {
       const key = String(recallId);
-      if (!state.recall[key]) {
-        state.recall[key] = Boolean(correct);
-        save();
-      }
+      if (state.recall[key]) return;
+      update((current) => {
+        current.recall[key] ||= Boolean(correct);
+      });
     },
-    summary,
+    summary: () => snapshot,
     onChange(fn) {
+      if (!listeners.size) globalThis.addEventListener?.("storage", onStorage);
       listeners.add(fn);
-      return () => listeners.delete(fn);
+      return () => {
+        listeners.delete(fn);
+        if (!listeners.size) globalThis.removeEventListener?.("storage", onStorage);
+      };
     },
     reset() {
-      Object.assign(state, empty(), { totals: state.totals });
-      save();
+      update((current) => Object.assign(current, empty()));
     },
   };
 }
@@ -221,7 +237,8 @@ function readAll(store: ProgressStore): Record<string, ProgressState> {
 
 function summarize(state: ProgressState): ProgressSummary {
   const totals = state.totals ?? { scenes: 0, recall: 0, compare: true };
-  const recallRight = Object.values(state.recall ?? {}).filter(Boolean).length;
+  const right = Object.values(state.recall ?? {}).filter(Boolean).length;
+  const recallRight = Math.min(right, totals.recall || right);
   const predictions = Object.values(state.predictions ?? {});
   const scenesSeen = Math.min(
     state.scenes?.length ?? 0,
@@ -264,7 +281,10 @@ export function lessonStatus(
 ): { status: LessonStatus; ratio: number } {
   const state = readAll(store)[id];
   if (!state) return { status: "new", ratio: 0 };
-  const s = summarize(state);
+  return summaryStatus(summarize(state));
+}
+
+export function summaryStatus(s: ProgressSummary): { status: LessonStatus; ratio: number } {
   const touched = s.scenesSeen || s.predictionsAnswered || s.compared || s.recallRight;
   return { status: s.done ? "done" : touched ? "progress" : "new", ratio: s.ratio };
 }

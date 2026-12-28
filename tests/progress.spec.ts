@@ -1,0 +1,177 @@
+import { expect, test, type Page } from "@playwright/test";
+
+test.use({ reducedMotion: "reduce" });
+
+const progress = (page: Page) => page.locator('[data-slot="progress"]:visible');
+const seek = (page: Page) => page.locator('[data-plate="deck"] input[type=range]').last();
+
+async function recall(page: Page, id: string, choice: number) {
+  await page.locator('[data-action="recall"]:visible').click();
+  await page.locator(`[data-recall="${id}"] [data-choice="${choice}"]`).click();
+}
+
+test("memory: an older tab sees and preserves the other tab's progress", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await page.goto("/memory/");
+  await other.goto("/memory/");
+  const current = 'a[aria-current="page"]';
+  await expect(other.locator(current)).toBeVisible();
+  for (let i = 0; i < 10; i++) await page.locator('[data-action="next"]').click();
+  await expect(page.locator(current)).toContainText("67%");
+  await expect(other.locator(current)).toContainText("67%");
+  await other.locator('[data-action="next"]').click();
+  await other.locator('header [data-action="compare"]').click();
+  await expect(progress(page)).toContainText("비교 완료");
+  await page.reload();
+  await expect(page.locator(current)).toContainText("78%");
+});
+
+test("memory: a new frame count gets its own verdict and the old input keeps its answers", async ({
+  page,
+}) => {
+  await page.goto("/memory/?lesson=custom");
+  await seek(page).press("End");
+  await recall(page, "custom-better", 0);
+  await recall(page, "custom-cold", 0);
+  await expect(progress(page)).toContainText("확인 문제 2/2");
+  await page.locator('header [data-action="custom"]').click();
+  await page.locator('[data-preset="belady"]').click();
+  await page.locator('[data-action="custom-run"]').click();
+  await expect(page).toHaveURL(/frames=4/);
+  await seek(page).press("End");
+  await expect(progress(page)).toContainText("확인 문제 0/2");
+  await recall(page, "custom-better", 0);
+  await expect(progress(page)).toContainText("확인 문제 0/2");
+  await page.goto("/memory/?lesson=custom&refs=ABCDABEABCDE&frames=3&policies=fifo,lru");
+  await seek(page).press("End");
+  await expect(progress(page)).toContainText("확인 문제 2/2");
+});
+
+test("disk: switching algorithms never carries answers into another queue comparison", async ({
+  page,
+}) => {
+  const url = "/disk/?lesson=custom&head=50&q=90,45,10&algs=";
+  await page.goto(url + "fcfs,sstf&step=3");
+  await recall(page, "custom-first-fcfs", 2);
+  await recall(page, "custom-less", 2);
+  await recall(page, "custom-first-sstf", 1);
+  await expect(progress(page)).toContainText("확인 문제 3/3");
+  await page.goto(url + "scan,look&step=3");
+  await expect(progress(page)).toContainText("확인 문제 0/3");
+  await recall(page, "custom-first-scan", 1);
+  await expect(progress(page)).toContainText("확인 문제 1/3");
+});
+
+test("disk: a link to the last request agrees with its progress line on first paint", async ({
+  page,
+}) => {
+  await page.goto("/disk/?algo=sstf&step=8");
+  await expect(page.locator("#eyebrow")).toContainText("FCFS 0/4 · SSTF 2/5");
+  await expect(progress(page)).toContainText("핵심 장면 2/9");
+  await expect(page.locator('a[aria-current="page"]')).toContainText("15%");
+});
+
+test("disk and git: fractional step links open safely at the start", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/disk/?step=1.5");
+  await expect(seek(page)).toHaveValue("0");
+  await page.goto("/git/?lesson=conflict&step=2.5");
+  await expect(page.locator("#step-count")).toHaveText("00");
+  expect(errors).toEqual([]);
+});
+
+test("cpu: the quantum changes the saved experiment, form and shared URL together", async ({
+  page,
+}) => {
+  await page.goto("/cpu/?lesson=custom");
+  await seek(page).press("End");
+  await recall(page, "custom-wait", 1);
+  await expect(progress(page)).toContainText("확인 문제 1/2");
+  const quantum = page.locator('[data-plate="deck"] input[type=range]').first();
+  await quantum.press("End");
+  await expect(page).toHaveURL(/q=5/);
+  await expect(quantum).toBeFocused();
+  await page.locator('header [data-action="custom"]').click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.locator("input[type=range]")).toHaveValue("5");
+  await sheet.locator('[data-custom="bursts"]').first().fill("-5");
+  await expect(sheet.locator('[data-action="custom-run"]')).toBeDisabled();
+  await page.reload();
+  await expect(quantum).toHaveValue("5");
+  await seek(page).press("End");
+  await expect(progress(page)).toContainText("확인 문제 0/2");
+});
+
+test("git: replay keeps the selected merge and credits its four scenes", async ({ page }) => {
+  await page.goto("/git/");
+  await page.locator('[data-speed="2"]').click();
+  await page.locator('[data-action="guided"]').click();
+  await page.locator('header [data-action="compare"]').click();
+  await page.locator('[data-action="try-other"]').click();
+  const play = page.locator('[data-action="play"]');
+  await expect(play).toHaveAccessibleName("다시 재생", { timeout: 15000 });
+  await expect(page.locator("#lesson-title")).toContainText("병합 커밋 C2");
+  await play.click();
+  await expect(play).toHaveAccessibleName("일시정지");
+  await expect(play).toHaveAccessibleName("다시 재생", { timeout: 15000 });
+  await expect(page.locator("#lesson-title")).toContainText("병합 커밋 C2");
+  await expect(progress(page)).toContainText("핵심 장면 4/4");
+});
+
+test("protocol: back and forward restore lessons and the packet buttons keep their shortcuts", async ({
+  page,
+}) => {
+  await page.goto("/protocol/");
+  await page.locator('button[data-lesson="https"]').click();
+  await expect(page).toHaveTitle(/^HTTPS ·/);
+  await page.goBack();
+  await expect(page).toHaveTitle(/^HTTP ·/);
+  await page.goForward();
+  await expect(page).toHaveTitle(/^HTTPS ·/);
+  await page.locator('[data-speed="2"]').click();
+  await page.locator('[data-action="guided"]').click();
+  await seek(page).press("End");
+  await expect(page.locator('tr[data-packet="7"]')).toBeAttached({ timeout: 15000 });
+  const row = page.locator("tr[data-packet]:visible").first();
+  const index = Number(await row.getAttribute("data-packet"));
+  await row.click();
+  const inspector = page.locator("section.pe-inspector");
+  await page.locator('[data-ins="next"]').click();
+  await expect(inspector).toHaveAttribute("data-index", String(index + 1));
+  await page.keyboard.press("ArrowLeft");
+  await expect(inspector).toHaveAttribute("data-index", String(index));
+  await page.keyboard.press("ArrowRight");
+  await expect(inspector).toHaveAttribute("data-index", String(index + 1));
+  await page.keyboard.press("Escape");
+  await expect(inspector).toBeHidden();
+});
+
+for (const [mode, prediction, next] of [
+  ["naive", "09", "10"],
+  ["locked", "07", "08"],
+]) {
+  test(`transaction: the ${mode} stock prediction and the next scene are both reachable`, async ({
+    page,
+  }) => {
+    await page.goto("/transaction/");
+    await page.locator(`[data-mode="${mode}"]`).click();
+    const goToSix = async () => {
+      await page.locator('[data-tab="scenes"]').click();
+      await page.locator('[data-milestone][data-seek="6"]').click();
+      await page.locator('[data-tab="lesson"]').click();
+    };
+    await goToSix();
+    await page.locator('[data-action="predict-ahead"]').click();
+    await expect(page.locator("#step-count")).toHaveText(prediction);
+    await expect(page.getByRole("dialog")).toContainText("최종 확정 재고");
+    await page.keyboard.press("Escape");
+    await goToSix();
+    await page.locator('[data-action="next-scene"]').click();
+    await expect(page.locator("#step-count")).toHaveText(next);
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+}

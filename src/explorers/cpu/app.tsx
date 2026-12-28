@@ -34,23 +34,10 @@ function lessonProgress(lesson: Lesson): Progress {
     quantum: lesson.quantum ?? 2,
     processes: lesson.processes,
   });
-  return createProgress(progressIdFor("cpu", LESSONS, lesson.id), {
+  return createProgress(progressIdFor("cpu", LESSONS, lesson), {
     scenes: lesson.content.milestones(first).length,
     recall: lesson.content.recall(lessonRuns(lesson)).length,
   });
-}
-
-function useProgressSummary(progress: Progress) {
-  const [cache] = useState(() => ({ value: progress.summary() }));
-  return useSyncExternalStore(
-    (fn) =>
-      progress.onChange((summary) => {
-        cache.value = summary;
-        fn();
-      }),
-    () => cache.value,
-    () => cache.value,
-  );
 }
 
 const isPhone = () => window.matchMedia("(max-width: 759px)").matches;
@@ -63,7 +50,10 @@ const isStacked = () => window.matchMedia("(max-width: 1099px)").matches;
  */
 export function App() {
   const base = useMemo(() => currentLesson(LESSONS), []);
-  const [custom, setCustom] = useState(() => parseCustom(globalThis.location?.search ?? ""));
+  const [custom, setCustom] = useState(() => ({
+    ...parseCustom(globalThis.location?.search ?? ""),
+    runId: 0,
+  }));
   const isCustom = base.id === "custom";
   const lesson = useMemo(
     () => (isCustom ? customLesson(custom.config) : base),
@@ -71,14 +61,10 @@ export function App() {
   );
   const run = (config: CustomConfig) => {
     history.replaceState(null, "", `?${customQuery(config)}`);
-    setCustom({ config, errors: [] });
+    setCustom({ config, errors: [], runId: custom.runId + 1 });
   };
   return (
-    <LessonView
-      key={isCustom ? customQuery(custom.config) : base.id}
-      lesson={lesson}
-      custom={isCustom ? { ...custom, run } : null}
-    />
+    <LessonView key={custom.runId} lesson={lesson} custom={isCustom ? { ...custom, run } : null} />
   );
 }
 
@@ -88,12 +74,21 @@ interface CustomState {
   run: (config: CustomConfig) => void;
 }
 
-function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | null }) {
-  const lessonNumber = String(LESSONS.findIndex((l) => l.id === lesson.id) + 1).padStart(2, "0");
-  const [progress] = useState(() => lessonProgress(lesson));
-  const [playback] = useState(() => new Playback(lesson, progress));
+function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: CustomState | null }) {
+  const [playback] = useState(() => new Playback(initial, lessonProgress(initial)));
   const snap = usePlayback(playback);
-  const summary = useProgressSummary(progress);
+  const { lesson, progress } = playback;
+  const lessonNumber = String(LESSONS.findIndex((l) => l.id === lesson.id) + 1).padStart(2, "0");
+  const changeQuantum = (quantum: number) => {
+    if (quantum === snap.quantum) return;
+    if (!custom) return playback.setQuantum(quantum);
+    // Keep the slider mounted during a drag, but change the experiment and its saved marks together.
+    const config = { ...custom.config, quantum };
+    const next = customLesson(config);
+    history.replaceState(null, "", "?" + customQuery(config));
+    playback.setQuantum(quantum, { lesson: next, progress: lessonProgress(next) });
+  };
+  const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("now");
   const [recordTab, setRecordTab] = useState<RecordTab>("timeline");
@@ -227,7 +222,7 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
             onSelect={(id) => selectProcess(id)}
           />
         </Stage>
-        <CpuDeck playback={playback} snap={snap} />
+        <CpuDeck playback={playback} snap={snap} onQuantum={changeQuantum} />
         <CpuSide
           playback={playback}
           snap={snap}
@@ -288,9 +283,10 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
       />
       {custom && (
         <CpuCustomSheet
+          key={snap.quantum}
           open={customOpen}
           onOpenChange={setCustomOpen}
-          config={custom.config}
+          config={{ ...custom.config, quantum: lesson.quantum ?? custom.config.quantum }}
           problems={custom.errors}
           onRun={(config) => {
             setCustomOpen(false);

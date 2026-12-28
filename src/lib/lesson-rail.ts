@@ -14,6 +14,8 @@ export interface RailLesson {
   name: string;
   sub?: string;
   href?: string;
+  /** Canonical input for an experiment whose questions depend on the settings. */
+  progressKey?: string;
 }
 
 /** The lesson named by ?lesson=…, or the first one. */
@@ -42,6 +44,13 @@ export function nextLesson(
 }
 
 /** Progress id for a lesson of this explorer (see lessonId in lesson-kit.ts). */
-export function progressIdFor(explorer: string, lessons: RailLesson[], id: string): string {
-  return lessonId(explorer, id, lessons[0].id);
+export function progressIdFor(
+  explorer: string,
+  lessons: RailLesson[],
+  lesson: string | RailLesson,
+): string {
+  const { id, progressKey } =
+    typeof lesson === "string" ? (lessons.find((l) => l.id === lesson) ?? { id: lesson }) : lesson;
+  const base = lessonId(explorer, id, lessons[0].id);
+  return progressKey ? base + "?" + progressKey : base;
 }

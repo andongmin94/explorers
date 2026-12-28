@@ -80,7 +80,8 @@ export class Playback {
       algo && (lesson.algorithms as string[]).includes(algo)
         ? (algo as Algorithm)
         : lesson.algorithms[0];
-    this.index = this.committed = Math.max(0, Math.min(this.n, Number(q.get("step")) || 0));
+    const step = Number(q.get("step"));
+    this.index = this.committed = Number.isInteger(step) ? Math.max(0, Math.min(this.n, step)) : 0;
     this.phaseStep = this.current();
     this.head = this.phaseStep.state.head;
     this.shownTotal = this.phaseStep.state.total;

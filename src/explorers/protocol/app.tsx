@@ -9,7 +9,7 @@ import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Led, Readout } from "@/components/ui/content.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
-import { ProtocolController, useController, type Snapshot } from "./controller.ts";
+import { initialLessonId, ProtocolController, useController, type Snapshot } from "./controller.ts";
 import { ProtocolDeck } from "./deck.tsx";
 import { translate } from "./i18n.ts";
 import { LoadNotice } from "./load-notice.tsx";
@@ -51,7 +51,14 @@ export function App({ lesson: first }: { lesson: Lesson }) {
   const { lesson, playback } = snap;
   const sheetOpen = snap.quiz !== null;
 
-  useEffect(() => () => controller.dispose(), [controller]);
+  useEffect(() => {
+    const restore = () => controller.selectLesson(initialLessonId(), true);
+    window.addEventListener("popstate", restore);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      controller.dispose();
+    };
+  }, [controller]);
   useEffect(() => {
     document.title = `${lesson.name} · 프로토콜 탐색기`;
   }, [lesson.name]);
