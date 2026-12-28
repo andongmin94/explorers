@@ -79,13 +79,12 @@ export function PacketInspector({
   const row = packet.row!;
   const [tab, setTab] = useState<"tree" | "hex">("tree");
   const [lit, setLit] = useState<Lit | null>(null);
-  const [note, setNote] = useState("");
+  const note = lit?.field != null ? frame.fields[lit.field]?.note : undefined;
   // Keep the navigation buttons mounted so keyboard focus survives packet changes.
   const [packetIndex, setPacketIndex] = useState(index);
   if (packetIndex !== index) {
     setPacketIndex(index);
     setLit(null);
-    setNote("");
   }
   const pager = usePager();
   const { page } = usePagerState(pager);
@@ -149,7 +148,10 @@ export function PacketInspector({
       .filter(([field]) => field.layer === layer.id && !field.hidden)
       .map(([field, i]): PagedItem => {
         const fieldNote = field.note ? translate(field.note) : "";
-        const ranged = field.to > field.from;
+        const lightField = () => {
+          setLit({ from: field.from, to: field.to, field: i });
+          if (onConsole && field.to > field.from) bytePager.show(Math.floor(field.from / pageSize));
+        };
         return {
           key: `f${i}`,
           element: (
@@ -164,14 +166,8 @@ export function PacketInspector({
                 lit?.field === i && "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]",
                 "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
               )}
-              onMouseEnter={() => {
-                if (ranged) {
-                  setLit({ from: field.from, to: field.to, field: i });
-                  if (onConsole) bytePager.show(Math.floor(field.from / pageSize));
-                }
-                setNote(fieldNote);
-              }}
-              onFocus={() => setNote(fieldNote)}
+              onMouseEnter={lightField}
+              onFocus={lightField}
             >
               <span className={cn("text-label-2", field.heading && "font-semibold")}>
                 {translate(field.name)}
@@ -335,13 +331,15 @@ export function PacketInspector({
               title={translate(layer.name)}
               className={cn(
                 `c-${layerColor(layer.id)}`,
-                "flex min-w-0 cursor-pointer flex-col gap-px rounded-[6px] border-0 px-2 pt-[7px] pb-[5px] text-left text-caption text-label",
+                "flex min-w-0 cursor-pointer flex-col gap-px rounded-[6px] border-0 px-2 pt-[7px] pb-[5px] text-left text-caption text-label min-[760px]:min-w-max",
                 "bg-[color-mix(in_srgb,var(--c)_10%,transparent)] shadow-[inset_0_3px_0_var(--c)] console:flex-row console:items-baseline console:gap-1.5",
               )}
               style={{ flex: Math.max(length, frame.bytes.length * 0.045) }}
               onClick={() => {
+                setLit(null);
                 setTab("tree");
                 pager.showKey(`l-${layer.id}-${layer.from}`);
+                if (onConsole) bytePager.show(Math.floor(layer.from / pageSize));
               }}
             >
               <b className="truncate font-semibold">
@@ -381,10 +379,10 @@ export function PacketInspector({
               aria-live="polite"
               className="m-0 min-h-[1.5em] self-center overflow-hidden text-caption leading-[1.5] text-ellipsis whitespace-nowrap text-label-2"
             >
-              {note || "ⓘ 표시가 있는 필드에 마우스를 올리면 설명이 나옵니다"}
+              {note ? translate(note) : "ⓘ 표시가 있는 필드에 마우스를 올리면 설명이 나옵니다"}
             </p>
           )}
-          <Pager pager={pager} label="필드 쪽" className="pt-1" />
+          <Pager pager={pager} label="필드 쪽" className="pt-1" onNavigate={() => setLit(null)} />
         </div>
         <div
           ref={hexRef}
@@ -404,7 +402,14 @@ export function PacketInspector({
             <span className="ms-1.5">
               {translate("{n} in this frame", { n: frame.bytes.length })}
             </span>
-            {onConsole && <Pager pager={bytePager} label="바이트 쪽" className="ms-auto pt-0" />}
+            {onConsole && (
+              <Pager
+                pager={bytePager}
+                label="바이트 쪽"
+                className="ms-auto pt-0"
+                onNavigate={() => setLit(null)}
+              />
+            )}
           </div>
           {hexRows.map((at) => (
             <HexRow

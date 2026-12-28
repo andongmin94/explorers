@@ -10,7 +10,7 @@ import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { LABELS } from "@/lib/lesson-kit.ts";
-import { currentLesson } from "@/lib/lesson-rail.ts";
+import { currentLesson, replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { CpuComparison } from "./comparison.tsx";
 import { customQuery, parseCustom, type CustomConfig } from "./custom.ts";
@@ -61,7 +61,9 @@ interface CustomState {
 }
 
 function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: CustomState | null }) {
-  const [playback] = useState(() => new Playback(initial));
+  const [playback] = useState(
+    () => new Playback(initial, custom && !custom.errors.length ? location.search : ""),
+  );
   const snap = usePlayback(playback);
   const { lesson, progress } = playback;
   const lessonNumber = String(LESSONS.findIndex((l) => l.id === lesson.id) + 1).padStart(2, "0");
@@ -89,6 +91,13 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
   };
 
   useEffect(() => playback.select(selected), [playback, selected, snap.algorithm]);
+  useEffect(() => {
+    if (custom && !custom.errors.length && !snap.transitioning && !isPhone())
+      replaceLessonQuery({
+        algo: snap.algorithm === lesson.methods[0] ? null : snap.algorithm,
+        step: snap.time < 0 ? null : snap.time,
+      });
+  }, [custom, lesson, snap.algorithm, snap.time, snap.transitioning]);
 
   // Back at the start on a phone: bring the stage into view.
   useEffect(() => {
@@ -184,6 +193,11 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
           lessons={LESSONS}
           current={lesson.id}
           progress={progress}
+          experiment={
+            lesson.progressKey && !custom?.errors.length && !snap.transitioning
+              ? { progressKey: lesson.progressKey, algo: snap.algorithm, step: snap.time }
+              : undefined
+          }
         />
         <Stage
           label="스케줄러"
@@ -226,6 +240,7 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
           snap={snap}
           tab={recordTab}
           onTab={setRecordTab}
+          onPause={() => playback.pause()}
           selected={selected}
           onSeek={(t) => playback.seek(t)}
           onSelect={(id) => selectProcess(id)}

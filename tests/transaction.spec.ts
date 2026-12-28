@@ -51,6 +51,21 @@ for (const path of [
   });
 }
 
+test("non-SQL actions omit the empty event heading and keep the explanation", async ({ page }) => {
+  await page.goto("/transaction/");
+  await stepTo(page, 5);
+  await expect(page.locator("#lesson-title")).toContainText("10 − 1 = 9");
+  await expect(page.locator("#event-section")).toHaveCount(0);
+  await stepTo(page, 6);
+  await expect(page.locator("#current-sql")).toContainText("UPDATE");
+  await page.goto("/transaction/deadlock.html");
+  for (const event of [7, 8]) {
+    await stepTo(page, event);
+    await expect(page.locator("#lesson-title")).toContainText(event === 7 ? "순환" : "롤백");
+    await expect(page.locator("#event-section")).toHaveCount(0);
+  }
+});
+
 test("the event log pages back to an earlier error without rewinding the simulation", async ({
   page,
 }) => {

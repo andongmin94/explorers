@@ -5,7 +5,7 @@ import { ComparisonSheet, SheetSection } from "@/components/learning/comparison.
 import { Button } from "@/components/ui/button.tsx";
 import { Note } from "@/components/ui/content.tsx";
 import { rowClass, Table, Td, Th } from "@/components/ui/table.tsx";
-import { Text } from "@/components/ui/typography.tsx";
+import { Text, VisuallyHidden } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { ro } from "@/lib/josa.ts";
 import { RESOLUTIONS } from "./engine.ts";
@@ -112,6 +112,7 @@ function Resolutions({
                       onClick={() => onPlay(r.id)}
                     >
                       {r.id === choice ? "다시 보기" : "이 해결안으로"}
+                      <VisuallyHidden> · {r.label}</VisuallyHidden>
                     </Button>
                   </Td>
                 </tr>

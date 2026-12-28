@@ -67,14 +67,17 @@ export class Playback {
     this.onRewind = fn;
   }
 
-  constructor(lesson: Lesson) {
+  constructor(lesson: Lesson, search = "") {
     this.lesson = lesson;
-    this.algorithm = lesson.methods[0];
+    const q = new URLSearchParams(search);
+    this.algorithm = lesson.methods.find((method) => method === q.get("algo")) ?? lesson.methods[0];
     this.quantum = lesson.quantum ?? 2;
     this.result = this.run();
     this.progress = this.lessonProgress();
     this.pre = preFrame(this.result);
-    this.displayedFrame = this.pre;
+    const step = Number(q.get("step") ?? -1);
+    if (Number.isInteger(step) && step >= 0 && step <= this.result.stats.makespan) this.time = step;
+    this.displayedFrame = this.frameOf(this.time);
   }
 
   /* ---------- store ---------- */

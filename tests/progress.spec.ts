@@ -30,6 +30,43 @@ for (const [slug, field, invalid] of [
   });
 }
 
+for (const [slug, input, other, algorithm, condition] of [
+  ["cpu", "jobs=0:4,1:3,2:1&q=3&methods=rr,srtf", "sjf", "srtf", "jobs"],
+  ["memory", "refs=FGHFGH&frames=3&policies=clock,opt", "clock", "opt", "refs"],
+  ["disk", "head=50&max=199&q=55,60,80&dir=up&algs=scan,cscan", "cscan", "cscan", "q"],
+]) {
+  test(`${slug}: the rail resumes the most recent input, progress, method and position`, async ({
+    page,
+  }) => {
+    await page.goto(`/${slug}/?lesson=custom&${input}`);
+    const method = page.locator(
+      `[data-plate="deck"] [data-${slug === "memory" ? "mode" : "algorithm"}="${algorithm}"]`,
+    );
+    await method.click();
+    await seek(page).press("End");
+    const link = page.locator('a[data-lesson="custom"]');
+    await expect(link).toContainText(/\d+%/);
+    const percent = (await link.innerText()).match(/\d+%/)![0];
+    const last = await seek(page).inputValue();
+    await page.locator(`a[data-lesson="${other}"]`).click();
+    await expect(link).toContainText("직접 실험 이어하기");
+    await expect(link).toContainText(percent);
+    const defaults = page.getByRole("link", { name: "기본 조건으로 열기" });
+    await expect(defaults).toHaveAttribute("href", "./?lesson=custom");
+    await link.click();
+    await expect(method).toBeChecked();
+    await expect(seek(page)).toHaveValue(last);
+    expect(new URL(page.url()).searchParams.get(condition)).toBe(
+      new URLSearchParams(input).get(condition),
+    );
+    await expect(link).toContainText(percent);
+    await seek(page).press("ArrowLeft");
+    await expect(seek(page)).toHaveValue(String(Number(last) - 1));
+    await page.reload();
+    await expect(seek(page)).toHaveValue(String(Number(last) - 1));
+  });
+}
+
 async function recall(page: Page, id: string, choice: number) {
   await page.locator('[data-action="recall"]:visible').click();
   await page.locator(`[data-recall="${id}"] [data-choice="${choice}"]`).click();
@@ -251,7 +288,7 @@ test("protocol: recall opens from scenes and the next lesson starts on its expla
   await expect(page.locator('[data-tab="lesson"]')).toHaveAttribute("aria-selected", "true");
 });
 
-test("protocol: switching packets clears the checksum note and highlighted bytes", async ({
+test("protocol: layer names fit and fields, bytes and packets share one selection", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -264,11 +301,33 @@ test("protocol: switching packets clears the checksum note and highlighted bytes
     .filter({ hasText: "HTTP/1.1 200 OK" })
     .click({ timeout: 15000 });
   const inspector = page.locator(".pe-inspector");
+  const layers = inspector.locator("button[data-layer] b");
+  await expect(layers).toHaveText(["Ethernet", "IPv4", "TCP", "HTTP"]);
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await layers.evaluateAll((labels) =>
+      labels.every((label) => label.clientWidth > 0 && label.scrollWidth <= label.clientWidth + 1),
+    ),
+  ).toBe(true);
   const field = inspector.locator("[data-field]").filter({ hasText: "헤더 체크섬" });
   const next = inspector.getByRole("button", { name: "다음 필드 쪽" });
   while (!(await field.isVisible()) && (await next.isEnabled())) await next.click();
   await field.hover();
   const note = inspector.locator('.pe-ins-tree > p[aria-live="polite"]');
+  await expect(note).toContainText("TTL");
+  await expect(inspector.locator('[data-i="24"][data-lit]').first()).toBeAttached();
+  await inspector.locator('button[data-layer="eth"]').click();
+  await expect(note).not.toContainText("TTL");
+  await expect(inspector.locator("[data-lit]")).toHaveCount(0);
+  await inspector.locator('[data-tab="hex"]').click();
+  await inspector.locator('.pe-hx[data-i="24"]').hover();
+  await expect(note).toContainText("TTL");
+  await inspector.locator('.pe-hx[data-i="0"]').hover();
+  await expect(note).not.toContainText("TTL");
+  await expect(inspector.locator(".pe-hx[data-lit]")).toHaveCount(6);
+  await inspector.locator('[data-tab="tree"]').click();
+  while (!(await field.isVisible()) && (await next.isEnabled())) await next.click();
+  await field.focus();
   await expect(note).toContainText("TTL");
   await expect(inspector.locator('[data-i="24"][data-lit]').first()).toBeAttached();
   const prev = inspector.locator('[data-ins="prev"]');

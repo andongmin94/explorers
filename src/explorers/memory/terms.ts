@@ -6,9 +6,12 @@ import type { Algorithm, Lesson } from "./types.ts";
 /** The sub-stages of one access, shown in the stage head's status capsule. */
 export const STAGES = ["조회", "판정", "프레임 선택", "적재", "CPU 읽기"];
 
-export const TERMS: [string, string][] = [
+export const modelTerms = ({ pages }: Lesson): [string, string][] => [
   ["가상 주소", "프로그램이 보는 주소. 실제 RAM 위치와 따로 매겨집니다."],
-  ["페이지", "가상 주소 공간을 같은 크기로 나눈 단위. A~E 다섯 개"],
+  [
+    "페이지",
+    `가상 주소 공간을 같은 크기로 나눈 단위. 이 실험에서는 ${pages.join("·")} 총 ${pages.length}개입니다.`,
+  ],
   ["프레임", "RAM을 같은 크기로 나눈 칸. 프레임 0부터 번호를 매깁니다(F0, F1 …)."],
   ["페이지 테이블", "페이지마다 상주 여부와 프레임 번호를 적은 표"],
   ["MMU", "주소 변환 장치. 접근마다 페이지 테이블로 가상 주소를 RAM 주소로 바꿉니다."],
@@ -47,7 +50,10 @@ export const TERMS: [string, string][] = [
 /** 이 실험의 규칙: the lesson's own rules, then the model's limits. */
 export const modelRules = (lesson: Lesson): [string, string][] => [
   ...lesson.rules,
-  ["원본", "A~E는 저장장치(SSD)에 원본이 있는 읽기 전용 페이지입니다."],
+  [
+    "원본",
+    `페이지 ${lesson.pages.join("·")}의 원본은 저장장치(SSD)에 있습니다. 이 실험에서는 읽기만 합니다.`,
+  ],
   ["빈 칸", "빈 프레임이 있으면 교체 없이 적재합니다."],
   ["쓰기", "내보내는 사본은 수정되지 않아 저장장치에 다시 쓰지 않습니다."],
   [

@@ -294,7 +294,6 @@ export const lostUpdatePage: TxPage = {
   predictionTarget: () => "최종 재고",
   predictionWhere: () => "T1 커밋 직후",
   wrongAnswer: (quiz) => quiz.options.find((o) => o.id === quiz.answerId)!.label,
-  hideEmptySql: false,
   changes,
   noChange: "DB 상태는 바뀌지 않았습니다.",
   scope: {

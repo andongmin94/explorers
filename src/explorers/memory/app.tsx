@@ -12,7 +12,8 @@ import { Led, Readout } from "@/components/ui/content.tsx";
 import { VisuallyHidden } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { createProgress, LABELS, type Progress } from "@/lib/lesson-kit.ts";
-import { currentLesson, progressIdFor } from "@/lib/lesson-rail.ts";
+import { currentLesson, progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
+import { PHONE } from "@/lib/use-media-query.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { MemoryComparison } from "./comparison.tsx";
 import { customQuery, parseCustom, type CustomConfig } from "./custom.ts";
@@ -75,7 +76,9 @@ interface CustomState {
 function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | null }) {
   const lessonNumber = String(LESSONS.findIndex((l) => l.id === lesson.id) + 1).padStart(2, "0");
   const [progress] = useState(() => lessonProgress(lesson));
-  const [playback] = useState(() => new Playback(lesson, progress));
+  const [playback] = useState(
+    () => new Playback(lesson, progress, custom && !custom.errors.length ? location.search : ""),
+  );
   const snap = usePlayback(playback);
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
@@ -89,6 +92,13 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
   const [answered, setAnswered] = useState<ReadonlySet<string>>(() => new Set());
 
   const { run, mode, index, busy } = snap;
+  useEffect(() => {
+    if (custom && !custom.errors.length && !matchMedia(PHONE).matches)
+      replaceLessonQuery({
+        algo: mode.id === lesson.modes[0].id ? null : mode.id,
+        step: snap.committed || null,
+      });
+  }, [custom, lesson, mode.id, snap.committed]);
   const next = run.steps[index + 1];
   const nextQuiz = !busy && next ? lesson.predict(next, run, mode) : null;
   const asked = quiz ?? nextQuiz;
@@ -186,6 +196,11 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
           lessons={LESSONS}
           current={lesson.id}
           progress={progress}
+          experiment={
+            lesson.progressKey && !custom?.errors.length
+              ? { progressKey: lesson.progressKey, algo: mode.id, step: snap.committed }
+              : undefined
+          }
         />
         <Stage
           label="페이지 접근"

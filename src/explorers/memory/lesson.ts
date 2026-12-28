@@ -59,11 +59,19 @@ function victimReason(step: Step, algorithm: Algorithm) {
 }
 
 /** The current access in one compact label: "이번 접근 · D 부재 · A 교체". */
-function eventLabel(step: Step) {
+export function eventLabel(step: Step) {
   if (step.index === 0) return "";
   if (step.hit) return `${step.page} 적중`;
   if (step.victim === null) return `${step.page} 부재 · 빈 프레임 ${step.frameIndex}`;
   return `${step.page} 부재 · ${step.victim} 교체`;
+}
+
+/** Between guided stops the heading describes this access, not the previous stop. */
+export function accessTitle(step: Step) {
+  if (step.hit) return `${step.page} 적중 · ${frameName(step.frameIndex)}에서 바로 읽습니다`;
+  return step.victim === null
+    ? `${step.page} 부재 · 빈 ${frameName(step.frameIndex)}에 적재합니다`
+    : `${step.page} 부재 · ${eul(step.victim)} 내보냅니다`;
 }
 
 function stepBody(step: Step, run: Run) {
@@ -162,7 +170,7 @@ export function describeStep(step: Step, run: Run): StepDescription {
     title:
       step.index === run.references.length
         ? "같은 접근 순서, 다른 부재 횟수"
-        : titles[chapter.index],
+        : (titles[step.index] ?? accessTitle(step)),
     body: stepBody(step, run),
     goal:
       step.index === 0

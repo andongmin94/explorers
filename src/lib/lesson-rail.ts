@@ -18,6 +18,43 @@ export interface RailLesson {
   progressKey?: string;
 }
 
+/** Only the input is part of the progress id. The method and position belong to the link. */
+export interface Experiment {
+  progressKey: string;
+  algo: string;
+  step: number;
+}
+
+export function experimentHref({ progressKey, algo, step }: Experiment) {
+  return `./?${progressKey}&algo=${encodeURIComponent(algo)}&step=${step}`;
+}
+
+export function rememberExperiment(explorer: string, experiment: Experiment) {
+  try {
+    localStorage.setItem(`explorers:recent:${explorer}`, JSON.stringify(experiment));
+  } catch {
+    // The experiment also works when browser storage is unavailable.
+  }
+}
+
+export function recentExperiment(explorer: string, lesson: RailLesson): RailLesson {
+  if (lesson.id !== "custom" || !lesson.progressKey) return lesson;
+  try {
+    const saved = localStorage.getItem(`explorers:recent:${explorer}`);
+    if (!saved) return lesson;
+    const experiment: Experiment = JSON.parse(saved);
+    if (!experiment.progressKey.startsWith("lesson=custom&")) return lesson;
+    return {
+      ...lesson,
+      name: `${lesson.name} 이어하기`,
+      progressKey: experiment.progressKey,
+      href: experimentHref(experiment),
+    };
+  } catch {
+    return lesson;
+  }
+}
+
 /** The lesson named by ?lesson=…, or the first one. */
 export function currentLesson<L extends RailLesson>(
   lessons: L[],
@@ -49,9 +86,11 @@ export function replaceLessonQuery(values: Record<string, string | number | null
 export function nextLesson(
   lessons: RailLesson[],
   currentId: string,
+  explorer?: string,
 ): { href: string; title: string } | null {
   const i = lessons.findIndex((l) => l.id === currentId);
-  const next = i >= 0 ? lessons[i + 1] : null;
+  const entry = i >= 0 ? lessons[i + 1] : null;
+  const next = entry && explorer ? recentExperiment(explorer, entry) : entry;
   return next ? { href: lessonHref(lessons, next), title: next.name } : null;
 }
 

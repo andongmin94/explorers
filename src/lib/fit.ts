@@ -155,7 +155,8 @@ export const sentences = (text: string) => text.trim().split(/(?<=[.!?。])\s+(?
  * Show only the rows of a table body that fit its box, around the current row
  * (or the last row when none is current). Hidden rows stay in the DOM so
  * tables keep their behaviour; nothing scrolls. `box` bounds the table (header
- * included). Re-runs when `deps` change and when the box resizes.
+ * included). With a pager, show a newest-first log in fixed-height pages,
+ * returning to the newest entries when playback changes.
  */
 export function useRowWindow(
   box: RefObject<HTMLElement | null>,
@@ -164,19 +165,35 @@ export function useRowWindow(
   {
     current = (rows: HTMLTableRowElement[]) => rows.findIndex((r) => r.ariaCurrent === "true"),
     before = 0.4,
+    pager,
+  }: {
+    current?: (rows: HTMLTableRowElement[]) => number;
+    before?: number;
+    pager?: PagerStore;
   } = {},
 ) {
   useLayoutEffect(() => {
     const boxEl = box.current;
     const body = tbody.current;
     if (!boxEl || !body) return;
+    const rows = [...body.rows];
+    let fit = 1;
+    const showPage = () => {
+      const start = (pager?.page ?? 0) * fit;
+      rows.forEach((r, i) => (r.hidden = i < start || i >= start + fit));
+    };
+    pager?.show(0);
     const refresh = () => {
-      const rows = [...body.rows];
       rows.forEach((r) => (r.hidden = false));
       const head = boxEl.querySelector("thead")?.getBoundingClientRect().height ?? 0;
       const room = boxEl.clientHeight - head - 4;
       const rowH = rows[0]?.getBoundingClientRect().height || 1;
-      const fit = Math.max(1, Math.floor(room / rowH));
+      fit = Math.max(1, Math.floor(room / rowH));
+      if (pager) {
+        pager.set(pager.page, Math.max(1, Math.ceil(rows.length / fit)));
+        showPage();
+        return;
+      }
       if (rows.length <= fit) return;
       const cur = current(rows);
       const at = cur >= 0 ? cur : rows.length - 1;
@@ -185,9 +202,13 @@ export function useRowWindow(
       rows.forEach((r, i) => (r.hidden = i < start || i >= start + fit));
     };
     refresh();
+    const unsubscribe = pager?.subscribe(showPage);
     const observer = new ResizeObserver(refresh);
     observer.observe(boxEl);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      unsubscribe?.();
+    };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- callers pass what the rows depend on
   }, deps);
 }

@@ -110,9 +110,9 @@ export function customLesson(
   const RULES: Record<Algorithm, string> = {
     fcfs: "도착한 순서를 지킵니다. 헤드에서 멀리 있어도 먼저 들어온 요청을 먼저 처리합니다.",
     sstf: `현재 헤드에서 가장 가까운 요청을 고릅니다. ${SSTF_TIE}`,
-    scan: `진행 방향의 요청을 가까운 순서로 처리하고, 그쪽 요청이 없으면 디스크 끝(${edge})까지 간 뒤 방향을 바꿉니다.`,
-    look: "진행 방향의 요청을 가까운 순서로 처리하고, 그쪽 요청이 없으면 그 자리에서 방향을 바꿉니다.",
-    cscan: `진행 방향으로만 처리합니다. 끝(${edge})에 닿으면 처리 없이 반대쪽 끝(${otherEdge})으로 돌아가 같은 방향으로 다시 쓸어 옵니다. 이 복귀도 이동 칸으로 셉니다.`,
+    scan: `진행 방향의 요청부터 처리합니다. 반대쪽에만 요청이 남으면 디스크 끝(${edge})에서 방향을 바꿉니다.`,
+    look: "진행 방향의 요청부터 처리합니다. 반대쪽에만 요청이 남으면 그 자리에서 방향을 바꿉니다.",
+    cscan: `진행 방향으로만 처리합니다. 반대쪽에만 요청이 남으면 끝(${edge})에서 반대쪽 끝(${otherEdge})으로 복귀합니다. 이 복귀도 이동 칸으로 셉니다.`,
   };
 
   /* ---------- 핵심 장면 ---------- */
@@ -335,13 +335,20 @@ export function customLesson(
   }
 
   /* ---------- 비교 ---------- */
-  const STORY: Record<Algorithm, string> = {
-    fcfs: "도착 순서대로 오갑니다.",
-    sstf: "매번 현재 위치에서 가장 가까운 요청을 고릅니다.",
-    scan: `한 방향으로 쓸고, 끝(${edge})까지 간 뒤 돌아옵니다.`,
-    look: "한 방향으로 쓸고, 마지막 요청에서 돌아옵니다.",
-    cscan: `한 방향으로만 처리하고 끝에서 ${toOther} 복귀합니다.`,
-  };
+  function story(alg: Algorithm) {
+    if (alg === "fcfs") return "도착 순서대로 처리합니다.";
+    if (alg === "sstf") return "매번 현재 위치에서 가장 가까운 요청을 고릅니다.";
+    const run = runs[alg];
+    const turn = turnOf(run);
+    if (turn < 0) {
+      const last = run.steps[N].state.head;
+      const how = alg === "cscan" ? "반대쪽 끝으로 복귀하지 않고" : "방향을 바꾸지 않고";
+      return `${how} ${cyl(last)}에서 모든 요청을 마쳤습니다.`;
+    }
+    if (alg === "look") return `${cyl(run.steps[turn].before.head)}에서 바로 방향을 바꿨습니다.`;
+    if (alg === "scan") return `디스크 끝(${edge})에서 방향을 바꿨습니다.`;
+    return `디스크 끝(${edge})에서 반대쪽 끝 ${toOther} 복귀했습니다.`;
+  }
   const fork = runs[A].steps.findIndex(
     (s, i) => i > 0 && s.request!.id !== runs[B].steps[i].request!.id,
   );
@@ -423,7 +430,7 @@ export function customLesson(
     const farPos = position(alg, farId);
     return {
       points: [
-        `${name(alg)}: ${RULES[alg]} 이 입력에서 ${run.total}칸(최소 ${best}칸).`,
+        `${name(alg)}: ${isSweep(alg) ? story(alg) : RULES[alg]} 이 입력에서 ${run.total}칸(최소 ${best}칸).`,
         `처음 헤드에서 가장 먼 ${eun(cyl(far))} ${farPos}번째로 처리됐고 대기는 ${waitOf(alg, farId)}칸이었습니다.`,
         fork < 0
           ? sameOrder
@@ -454,7 +461,7 @@ export function customLesson(
     lessonAt,
     phaseText,
     predictionFor,
-    compareStory: STORY,
+    compareStory: { [A]: story(A), [B]: story(B) },
     compareExtra: (alg) =>
       `가장 먼 ${eun(cyl(far))} ${position(alg, farId)}번째, 대기 ${waitOf(alg, farId)}칸.`,
     compareNote,
@@ -545,7 +552,7 @@ export function customMisconceptions(
         algorithm: alg,
         scene: step ? (sceneOf(alg, step.index) ?? lastScene(alg)) : lastScene(alg),
         wrong: "SCAN은 마지막 요청에서 바로 방향을 바꾼다(LOOK과 같다).",
-        right: `SCAN은 그 방향에 요청이 없어도 끝(${edge})까지 간 뒤 돕니다. 마지막 요청에서 도는 것은 LOOK입니다.`,
+        right: `반대쪽에만 요청이 남으면 SCAN은 끝(${edge})에서, LOOK은 현재 위치에서 방향을 바꿉니다.`,
         check:
           step && step.via!.length
             ? `${step.path.join(" → ")}: 요청이 없는 ${edge}까지 ${Math.abs(step.before.head - edge)}칸을 더 가서 이번 이동이 ${step.distance}칸입니다.`

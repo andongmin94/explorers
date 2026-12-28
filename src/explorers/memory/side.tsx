@@ -25,7 +25,7 @@ import { nextLesson } from "@/lib/lesson-rail.ts";
 import { LESSONS } from "./lessons.ts";
 import { PageChip } from "./parts.tsx";
 import type { Playback, PlaybackSnapshot } from "./playback.ts";
-import { modelRules, NEXT_NOTE, TERMS } from "./terms.ts";
+import { modelRules, modelTerms, NEXT_NOTE } from "./terms.ts";
 import type { Algorithm, Frame, Quiz, Step } from "./types.ts";
 
 export type SideTab = "now" | "scenes" | "frames" | "scope";
@@ -298,7 +298,7 @@ export function MemorySide({
               pager={nowPager}
               recall={lesson.recap(playback.runs, playback.extras).recall}
               summary={summary}
-              next={nextLesson(LESSONS, lesson.id)}
+              next={nextLesson(LESSONS, lesson.id, "memory")}
               onCompare={onCompare}
             />
           )}
@@ -385,7 +385,7 @@ export function MemorySide({
                 aria-label="용어"
                 pager={termsPager}
                 resetKey="terms"
-                items={definitions(TERMS, "t")}
+                items={definitions(modelTerms(lesson), "t")}
                 className={cn(rows, "mt-1.5")}
               />
               <Pager pager={termsPager} label="용어" />

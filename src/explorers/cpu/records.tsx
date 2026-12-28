@@ -1,8 +1,9 @@
 // 관찰 기록: 실행 시간표 · 사건 기록 · 작업별 지표. The run chart is a
 // Swift-Charts-like timeline (capsule lanes, capsule bars in the job colours,
-// the accent playhead); the log shows a window of rows around the current one.
+// the accent playhead); the event log pages from the latest event back.
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { Pager, usePager } from "@/components/learning/pager.tsx";
 import { Records } from "@/components/shell/console.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Led } from "@/components/ui/content.tsx";
@@ -10,7 +11,8 @@ import { rowClass, Table, Td, Th } from "@/components/ui/table.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs.tsx";
 import { Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
-import { useRowWindow } from "@/lib/fit.ts";
+import { useRowWindow, type PagerStore } from "@/lib/fit.ts";
+import { PHONE, useMediaQuery } from "@/lib/use-media-query.ts";
 import { colorOf, number, recipe, stateNames } from "./format.ts";
 import { eventLabel } from "./lesson.ts";
 import type { Lesson } from "./lessons.ts";
@@ -46,6 +48,7 @@ export function CpuRecords({
   tab,
   onTab,
   selected,
+  onPause,
   onSeek,
   onSelect,
 }: {
@@ -54,10 +57,13 @@ export function CpuRecords({
   tab: RecordTab;
   onTab: (tab: RecordTab) => void;
   selected: string | null;
+  onPause: () => void;
   onSeek: (time: number) => void;
   onSelect: (id: string) => void;
 }) {
   const { result, time, frame } = snap;
+  const logPager = usePager();
+  const phone = useMediaQuery(PHONE);
   const hasIo = lesson.processes.some((p) => p.io.length);
   const entries = (time < 0 ? [] : result.frames.slice(0, time).concat(frame))
     .toReversed()
@@ -78,13 +84,25 @@ export function CpuRecords({
               작업별 지표
             </TabsTab>
           </TabsList>
-          <Label className="whitespace-nowrap phone:hidden">기록을 눌러 그 순간으로 이동</Label>
+          {tab === "log" && !phone ? (
+            <div className="flex items-center gap-3">
+              <Label className="whitespace-nowrap">최신순 · 기록을 눌러 이동</Label>
+              <Pager pager={logPager} label="사건 기록 쪽" className="pt-0" onNavigate={onPause} />
+            </div>
+          ) : (
+            <Label className="whitespace-nowrap phone:hidden">기록을 눌러 그 순간으로 이동</Label>
+          )}
         </PlateHead>
         <TabsPanel value="timeline" className={bodyClass}>
           <Timeline lesson={lesson} snap={snap} hasIo={hasIo} onSeek={onSeek} />
         </TabsPanel>
         <TabsPanel value="log" className={bodyClass}>
-          <EventLog entries={entries} snap={snap} onSeek={onSeek} />
+          <EventLog
+            entries={entries}
+            snap={snap}
+            onSeek={onSeek}
+            pager={phone ? undefined : logPager}
+          />
         </TabsPanel>
         <TabsPanel value="metrics" className={bodyClass}>
           <Metrics lesson={lesson} snap={snap} selected={selected} onSelect={onSelect} />
@@ -324,14 +342,16 @@ function EventLog({
   entries,
   snap,
   onSeek,
+  pager,
 }: {
+  pager?: PagerStore;
   entries: { t: number; e: PlaybackSnapshot["frame"]["events"][number] }[];
   snap: PlaybackSnapshot;
   onSeek: (time: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
-  useRowWindow(box, body, [entries.length, snap.time, snap.move]);
+  useRowWindow(box, body, [entries.length, snap.time, snap.move, snap.result, pager], { pager });
   return (
     <div
       ref={box}

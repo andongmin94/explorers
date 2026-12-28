@@ -13,7 +13,16 @@ import { Label, VisuallyHidden } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { explorers } from "@/lib/explorers.ts";
 import { lessonStatus, summaryStatus, type LessonStatus, type Progress } from "@/lib/lesson-kit.ts";
-import { lessonHref, progressIdFor, type RailLesson } from "@/lib/lesson-rail.ts";
+import {
+  experimentHref,
+  lessonHref,
+  progressIdFor,
+  recentExperiment,
+  rememberExperiment,
+  type Experiment,
+  type RailLesson,
+} from "@/lib/lesson-rail.ts";
+import { PHONE, useMediaQuery } from "@/lib/use-media-query.ts";
 import { GlassLayer } from "./plate.tsx";
 import { useRail, useRailButton } from "./page.tsx";
 
@@ -31,6 +40,7 @@ export function LessonRail({
   lessons,
   current,
   progress,
+  experiment,
 }: {
   explorer: string;
   /** The rail heading, e.g. "CPU 스케줄링". */
@@ -39,11 +49,21 @@ export function LessonRail({
   current: string;
   /** The open lesson's progress, so its dot and percentage follow. */
   progress: Progress;
+  experiment?: Experiment;
 }) {
   const rail = useRail();
   const railButton = useRailButton();
   const ref = useRef<HTMLElement>(null);
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
+  const phone = useMediaQuery(PHONE);
+  const { progressKey, algo, step } = experiment ?? {};
+  useEffect(() => {
+    if (!phone && progressKey && algo && step !== undefined)
+      rememberExperiment(explorer, { progressKey, algo, step });
+  }, [phone, explorer, progressKey, algo, step]);
+  const custom = lessons.find((lesson) => lesson.id === "custom");
+  const recent =
+    custom && !phone && current !== "custom" ? recentExperiment(explorer, custom) : custom;
 
   // The tab names the lesson first: several open tabs tell apart.
   useEffect(() => {
@@ -100,7 +120,8 @@ export function LessonRail({
       </div>
       <nav className="min-h-0 flex-1 overflow-auto px-2.5 pt-0.5 pb-2.5 [scrollbar-width:thin] console:rail-column:overflow-hidden">
         <div className="grid">
-          {lessons.map((lesson, i) => {
+          {lessons.map((entry, i) => {
+            const lesson = entry.id === "custom" && recent ? recent : entry;
             const { status, ratio } =
               lesson.id === current
                 ? summaryStatus(summary)
@@ -116,7 +137,11 @@ export function LessonRail({
             return (
               <a
                 key={lesson.id}
-                href={lessonHref(lessons, lesson)}
+                href={
+                  here && !phone && experiment
+                    ? experimentHref(experiment)
+                    : lessonHref(lessons, lesson)
+                }
                 data-lesson={lesson.id}
                 aria-current={here ? "page" : undefined}
                 title={lesson.sub ? `${lesson.name} · ${lesson.sub}` : lesson.name}
@@ -147,6 +172,14 @@ export function LessonRail({
               </a>
             );
           })}
+          {custom && recent !== custom && (
+            <a
+              href={lessonHref(lessons, custom)}
+              className="ms-6 rounded-small px-2 py-1.5 text-caption text-vlabel-2 hover:bg-glass-hover focus-visible:outline-accent"
+            >
+              기본 조건으로 열기
+            </a>
+          )}
         </div>
       </nav>
     </aside>

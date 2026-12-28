@@ -318,7 +318,6 @@ export function isolationPage(lessonId: ScenarioId): TxPage {
     predictionTarget: (quiz) => quiz.target!,
     predictionWhere: (quiz) => quiz.label!,
     wrongAnswer: (quiz) => quiz.options.find((o) => o.id === quiz.answerId)!.label,
-    hideEmptySql: true,
     changes,
     noChange: "DB 상태는 바뀌지 않았습니다.",
     scope: {

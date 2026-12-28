@@ -24,6 +24,23 @@ test("same request order still compares SCAN's trip to the edge with LOOK", () =
   }
 });
 
+test("comparison and recap describe only the turns taken on this input", () => {
+  for (const algs of ["scan,cscan", "look,scan"]) {
+    const lesson = buildLesson("custom", `?head=50&q=55,60,80&dir=up&algs=${algs}`);
+    for (const alg of lesson.algorithms) {
+      assert.equal(lesson.runs[alg].total, 30);
+      const story = lesson.compareStory[alg]!;
+      assert.match(story, /80번에서 모든 요청을 마쳤습니다/);
+      assert.ok(lesson.recapFor(alg).points[0].includes(story));
+    }
+  }
+  const turns = buildLesson("custom", "?head=50&q=60,40&dir=up&algs=scan,cscan");
+  assert.match(turns.compareStory.scan!, /199.*방향을 바꿨습니다/);
+  assert.match(turns.compareStory.cscan!, /199.*0으로 복귀했습니다/);
+  const look = buildLesson("custom", "?head=50&q=60,40&dir=up&algs=look,scan");
+  assert.match(look.compareStory.look!, /60번에서 바로/);
+});
+
 test("validate: Korean messages per field", () => {
   assert.ok(validate(draftOf(DEFAULT_INPUT)).ok);
   const bad = (patch: Partial<Draft>) => {

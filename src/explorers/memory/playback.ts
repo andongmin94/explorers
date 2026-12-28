@@ -55,14 +55,20 @@ export class Playback {
   private listeners = new Set<() => void>();
   private cached: PlaybackSnapshot | null = null;
 
-  constructor(lesson: Lesson, progress: Progress) {
+  constructor(lesson: Lesson, progress: Progress, search = "") {
     this.lesson = lesson;
     this.progress = progress;
     this.runs = runsFor(lesson);
     this.extras = extrasFor(lesson);
     this.milestones = lesson.milestones(this.runs);
     this.total = lesson.references.length;
-    this.modeId = lesson.modes[0].id;
+    const q = new URLSearchParams(search);
+    this.modeId = (lesson.modes.find((mode) => mode.id === q.get("algo")) ?? lesson.modes[0]).id;
+    const step = Number(q.get("step"));
+    if (Number.isInteger(step) && step > 0 && step <= this.total) {
+      this.index = this.committed = step;
+      this.markAccess(step);
+    }
   }
 
   /* ---------- store ---------- */
@@ -145,6 +151,14 @@ export class Playback {
       this.timer = setTimeout(() => void this.navigate(this.index + 1, true), 700 / this.speed);
   }
 
+  private markAccess(target: number) {
+    const stop = this.milestones.some((m) => m.index === target);
+    // The start screen is the first 핵심 장면: seen once the learner moves on.
+    if (target > 0) this.progress.markScene(0);
+    if (stop && target > 0) this.progress.markScene(target);
+    return stop;
+  }
+
   async navigate(target: number, animate = false, startPaused = false) {
     clearTimeout(this.timer);
     const token = ++this.revision;
@@ -167,10 +181,7 @@ export class Playback {
     this.busy = false;
     this.committed = target;
     this.motionPaused = false;
-    const stop = this.milestones.some((m) => m.index === target);
-    // The start screen is the first 핵심 장면: seen once the learner moves on.
-    if (target > 0) this.progress.markScene(0);
-    if (stop && target > 0) this.progress.markScene(target);
+    const stop = this.markAccess(target);
     if (target === this.total || (this.guided && stop)) this.playing = false;
     this.emit();
     this.schedule();

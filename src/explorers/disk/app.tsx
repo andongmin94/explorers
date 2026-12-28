@@ -155,6 +155,11 @@ export function App() {
           lessons={LESSONS}
           current={lesson.id}
           progress={progress}
+          experiment={
+            lesson.progressKey && !lesson.problem
+              ? { progressKey: lesson.progressKey, algo: snap.algorithm, step: snap.committed }
+              : undefined
+          }
         />
         <Stage
           label="요청 선택과 헤드 이동"

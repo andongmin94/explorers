@@ -12,6 +12,7 @@ import {
   runsFor,
 } from "../lessons.ts";
 import { victimHintsVisible } from "../lesson.ts";
+import { modelRules, modelTerms } from "../terms.ts";
 import type { Algorithm, Run } from "../types.ts";
 
 const byId = Object.fromEntries(LESSONS.map((lesson) => [lesson.id, lesson]));
@@ -23,6 +24,26 @@ const victims = (run: Run) =>
     .slice(1)
     .map((step) => step.victim ?? ".")
     .join("");
+
+test("between stops the heading follows the current access and selected policy", () => {
+  const lesson = customLesson({ refs: [..."ABACAA"], frames: 2, policies: ["lru", "fifo"] });
+  const runs = runsFor(lesson);
+  const title = (index: number, mode = lesson.modes[0]) => {
+    const run = runs[mode.id];
+    return lesson.describe(run.steps[index], run, mode).title;
+  };
+  assert.match(title(4), /다른 페이지/);
+  assert.match(title(5), /A 적중/);
+  assert.match(title(5, lesson.modes[1]), /A 부재.*내보냅니다/);
+});
+
+test("the glossary and storage rule use the pages in this experiment", () => {
+  const lesson = customLesson({ refs: [..."FGHFGH"], frames: 3, policies: ["clock", "opt"] });
+  const run = runsFor(lesson).clock;
+  assert.match(lesson.describe(run.steps[4], run, lesson.modes[0]).title, /F 적중/);
+  assert.match(modelTerms(lesson).find(([name]) => name === "페이지")![1], /F·G·H.*3개/);
+  assert.match(modelRules(lesson).find(([name]) => name === "원본")![1], /F·G·H/);
+});
 
 test("custom recap distinguishes different victims from different hits", () => {
   function explanation(refs: string) {

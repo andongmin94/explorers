@@ -30,6 +30,42 @@ for (const path of [
 }
 
 test.describe("Git lessons", () => {
+  test("commit history separates creation branches from current tips", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/git/?lesson=rebase&step=12");
+    await page.locator('[data-record="commits"]').click();
+    const rows = page.locator("#commit-rows tr");
+    await expect(rows.locator("td:nth-child(3)")).toHaveText([
+      "main",
+      "feature/title",
+      "main",
+      "feature/title",
+    ]);
+    await expect(rows.locator("td:nth-child(4)")).toHaveText([
+      "없음",
+      "없음",
+      "없음",
+      "main · feature/title",
+    ]);
+    await expect(rows.last()).toBeInViewport({ ratio: 1 });
+    await page.goto("/git/?lesson=conflict&choice=both&step=12");
+    await page.locator('[data-record="commits"]').click();
+    for (const width of [1100, 1280]) {
+      await page.setViewportSize({ width, height: 700 });
+      await expect(rows.last()).toBeInViewport({ ratio: 1 });
+      await expect(rows.first()).toBeVisible();
+    }
+  });
+
+  test("each conflict comparison action names its resolution", async ({ page }) => {
+    await page.goto("/git/?lesson=conflict&step=9");
+    await page.locator('header [data-action="compare"]').click();
+    for (const label of ["두 의도를 합치기", "main 문장 유지", "feature/title 문장 선택"])
+      await expect(
+        page.getByRole("dialog").getByRole("button", { name: `이 해결안으로 · ${label}` }),
+      ).toBeVisible();
+  });
+
   test("keyboard: → and ← move one event, R resets", async ({ page }) => {
     await page.goto("/git/");
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());

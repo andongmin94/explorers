@@ -14,7 +14,14 @@ import { LABELS } from "@/lib/lesson-kit.ts";
 import { eul, eun, ga, josa } from "@/lib/josa.ts";
 import { customQuery, DEFAULT_CUSTOM, pagesOf, type CustomConfig } from "./custom.ts";
 import { REFERENCE_STRING, replacementOrder, simulate } from "./engine.ts";
-import { buildMilestones, describeStep, predictionFor, recapFor } from "./lesson.ts";
+import {
+  accessTitle,
+  buildMilestones,
+  describeStep,
+  eventLabel,
+  predictionFor,
+  recapFor,
+} from "./lesson.ts";
 import { belady, clockLru, customMisconceptions, fifoLru, optLru } from "./misconceptions.ts";
 import type {
   Algorithm,
@@ -138,13 +145,6 @@ function genericBody(step: Step, run: Run, lesson: ScriptedData) {
   if (algorithm === "clock")
     return `${why} ${sweepText(step)} ${ga(step.victim!)} 나가고 ${eul(step.page)} ${frameName(step.frameIndex)}에 적재합니다.`;
   return `${why} ${topic(algorithm)} ${victimReason(step, algorithm)} 내보내고 ${eul(step.page)} ${frameName(step.frameIndex)}에 적재합니다.`;
-}
-
-function eventLabel(step: Step) {
-  if (step.index === 0) return "";
-  if (step.hit) return `${step.page} 적중`;
-  if (step.victim === null) return `${step.page} 부재 · 빈 프레임 ${step.frameIndex}`;
-  return `${step.page} 부재 · ${step.victim} 교체`;
 }
 
 /** Which simpler policy would have picked this page from the same RAM (for the why of a wrong choice). */
@@ -302,6 +302,7 @@ function scripted(data: ScriptedData): Lesson {
       const scenes = data.scenes;
       const chapter = scenes.findLast((m) => m.index <= step.index)!;
       const stop = scenes.findIndex((m) => m.index === step.index);
+      const heading = scenes[stop]?.heading;
       const total = run.references.length;
       const keyFn = data.keys[mode.id]?.[step.index] ?? data.keys.all?.[step.index];
       return {
@@ -312,9 +313,9 @@ function scripted(data: ScriptedData): Lesson {
             ? data.question
             : step.index === total
               ? data.endTitle
-              : typeof chapter.heading === "string"
-                ? chapter.heading
-                : (chapter.heading as Record<string, string>)[mode.id],
+              : typeof heading === "string"
+                ? heading
+                : (heading?.[mode.id] ?? accessTitle(step)),
         body: genericBody(step, run, data),
         goal: step.index === 0 ? data.goal : "",
         eventTitle: eventLabel(step),

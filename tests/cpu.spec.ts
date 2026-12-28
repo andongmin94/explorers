@@ -54,6 +54,35 @@ test("a long custom timeline keeps the time keys separate and jumps to the click
   }
 });
 
+test("the CPU log pages through all completed events without changing the clock", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(
+    "/cpu/?lesson=custom&jobs=0:9-9-9-9-9,1:8-9-8-9-9,2:9-1-2-9-3,3:9-9-9-9-9,4:9-6-9-9-9&q=1&methods=rr,srtf",
+  );
+  await page.getByRole("slider", { name: "시뮬레이션 시각" }).press("End");
+  await page.locator('[data-record="log"]').click();
+  const log = page.locator("#event-log");
+  const rows = log.locator("tr:visible");
+  const next = page.getByRole("button", { name: "다음 사건 기록 쪽" });
+  await expect(rows.first()).toContainText("120 ms");
+  await expect(next).toBeEnabled();
+  const seen = [];
+  do {
+    seen.push(...(await rows.allTextContents()));
+    if (await next.isDisabled()) break;
+    await next.click();
+  } while (seen.length < 255);
+  expect(seen).toHaveLength(255);
+  expect(seen).toEqual(await log.locator("tr").allTextContents());
+  await expect(page.locator("#clock")).toHaveText("120");
+  await rows.last().getByRole("button").click();
+  await expect(page.locator("#clock")).toHaveText("0");
+  await expect(next).toBeHidden();
+});
+
 test("idle gaps between arrivals count even without I/O", async ({ page }) => {
   await page.goto("/cpu/?lesson=custom&jobs=0:1,5:1&q=2&methods=sjf,fcfs");
   await page.getByRole("slider", { name: "시뮬레이션 시각" }).press("End");

@@ -354,14 +354,14 @@ function explanationItems({
   if (!snap.busy && lesson.goal)
     items.push({ key: "goal", text: lesson.goal, className: textClass });
   const sql = lessonStep.sql;
-  if (lessonStep.index !== 0 && !conclusion && (sql || !page.hideEmptySql))
+  if (lessonStep.index !== 0 && !conclusion && sql)
     items.push({
       key: "event",
       className: flat,
       node: (
         <div id="event-section">
           <Label>{LABELS.now} 사건</Label>
-          {sql && <Sql id="current-sql" sql={sql} />}
+          <Sql id="current-sql" sql={sql} />
         </div>
       ),
     });

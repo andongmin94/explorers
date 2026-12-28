@@ -79,8 +79,6 @@ export interface TxPage {
   predictionTarget: (quiz: Quiz) => string;
   predictionWhere: (quiz: Quiz) => string;
   wrongAnswer: (quiz: Quiz) => string;
-  /** Hide the 이번 사건 section of an event that sends no SQL (isolation lessons). */
-  hideEmptySql: boolean;
   /** DB 상태 · 직전 → 현재: labelled values of a state. */
   changes: (state: unknown) => [string, string][];
   noChange: string;

@@ -299,7 +299,7 @@ export function DiskSide({
               pager={lessonPager}
               recall={lesson.recall}
               summary={summary}
-              next={nextLesson(LESSONS, lesson.id)}
+              next={nextLesson(LESSONS, lesson.id, "disk")}
               onCompare={onCompare}
             />
           )}

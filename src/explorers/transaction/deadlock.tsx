@@ -321,7 +321,6 @@ export const deadlockPage: TxPage = {
   predictionTarget: () => "재개 후 B의 값",
   predictionWhere: () => "T2 롤백 직후",
   wrongAnswer: (quiz) => quiz.answerId,
-  hideEmptySql: false,
   changes,
   noChange: "잠금과 재고는 바뀌지 않았습니다.",
   scope: {

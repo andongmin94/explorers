@@ -178,10 +178,13 @@ export function Pager({
   pager,
   label = "페이지",
   className,
+  onNavigate,
 }: {
   pager: PagerStore;
   label?: string;
   className?: string;
+  /** Only when the reader turns a page, never on reflow or automatic follow. */
+  onNavigate?: () => void;
 }) {
   const { page, count } = usePagerState(pager);
   return (
@@ -195,7 +198,10 @@ export function Pager({
         size="icon-sm"
         aria-label={`이전 ${label}`}
         disabled={page === 0}
-        onClick={pager.prev}
+        onClick={() => {
+          onNavigate?.();
+          pager.prev();
+        }}
       >
         <ChevronLeftIcon aria-hidden="true" />
       </Button>
@@ -210,7 +216,10 @@ export function Pager({
         size="icon-sm"
         aria-label={`다음 ${label}`}
         disabled={page >= count - 1}
-        onClick={pager.next}
+        onClick={() => {
+          onNavigate?.();
+          pager.next();
+        }}
       >
         <ChevronRightIcon aria-hidden="true" />
       </Button>

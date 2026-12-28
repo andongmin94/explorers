@@ -191,12 +191,13 @@ function CommitLog({ lesson, snap }: { lesson: Lesson; snap: PlaybackSnapshot })
     c.parents.length === 0 ? "base" : c.branch === "main" ? "main" : "feature";
   return (
     <div ref={box} className={rowsBox}>
-      <Table>
+      <Table className="console-short:[&_td]:px-1.5 console-short:[&_td]:py-0.5 console-short:[&_th]:px-1.5">
         <thead>
           <tr>
             <Th>커밋</Th>
             <Th>부모</Th>
-            <Th>브랜치</Th>
+            <Th>생성 브랜치</Th>
+            <Th className="phone:hidden">현재 가리키는 브랜치</Th>
             <Th>메시지</Th>
             <Th>{lesson.commitColumn.label}</Th>
           </tr>
@@ -208,7 +209,12 @@ function CommitLog({ lesson, snap }: { lesson: Lesson; snap: PlaybackSnapshot })
                 <Led color={`var(--git-${colorOf(c)})`} className="me-[3px] align-[1px]" /> {c.id}
               </Td>
               <Td className="font-mono">{c.parents.join(" + ") || "없음"}</Td>
-              <Td className="font-mono">{c.orphan ? "없음" : c.branch}</Td>
+              <Td className="font-mono">{c.branch}</Td>
+              <Td className="font-mono phone:hidden">
+                {Object.keys(state.refs)
+                  .filter((branch) => state.refs[branch] === c.id)
+                  .join(" · ") || "없음"}
+              </Td>
               <Td>{c.message}</Td>
               <Td>{lesson.commitColumn.value(c.content)}</Td>
             </tr>
