@@ -6,6 +6,7 @@ import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import { Led } from "@/components/ui/content.tsx";
 import { rowClass, Td } from "@/components/ui/table.tsx";
 import { cn } from "@/lib/cn.ts";
+import type { PagerStore } from "@/lib/fit.ts";
 import type { ClientId } from "./types.ts";
 
 export const pad = (n: number) => String(n).padStart(2, "0");
@@ -135,31 +136,36 @@ export function FutureRow({ index }: { index: number }) {
 const DESKTOP = "(min-width: 1100px) and (min-height: 700px)";
 
 /**
- * Records tables never scroll: show the rows that fit the box, around the
- * current row (a little history before it, the rest after). Like useRowWindow
- * (src/lib/fit.ts), but it measures every row (rows differ in height here)
- * and leaves the table whole on narrow screens, where the page scrolls.
+ * Timelines follow the current row. Logs page through completed events,
+ * starting on the newest page. Narrow screens show the whole table.
  */
 export function useFollowRows(
   box: RefObject<HTMLElement | null>,
   deps: unknown[],
   {
     before = 0.4,
-    // Logs contain completed events only. Keep the newest one in view
-    // while the next event animates. Timelines supply their own anchor.
-    current = (tbody: HTMLTableSectionElement) => tbody.rows.item(tbody.rows.length - 1),
+    current,
+    pager,
   }: {
     before?: number;
     current?: (tbody: HTMLTableSectionElement) => HTMLTableRowElement | null;
+    pager?: PagerStore;
   } = {},
 ) {
   useLayoutEffect(() => {
     const boxEl = box.current;
     if (!boxEl) return;
     const desktop = matchMedia(DESKTOP);
+    let pages: HTMLTableRowElement[][] = [];
+    const showLog = () => {
+      pages.forEach((page, i) => {
+        for (const row of page) row.hidden = i !== pager?.page;
+      });
+    };
     const refresh = () => {
       const tbody = boxEl.querySelector("tbody");
-      if (!tbody) return;
+      pages = [];
+      if (!tbody) return pager?.set(0, 1);
       const rows = [...tbody.rows];
       rows.forEach((r) => (r.hidden = false));
       if (
@@ -168,11 +174,28 @@ export function useFollowRows(
         !boxEl.clientHeight ||
         boxEl.scrollHeight <= boxEl.clientHeight + 1
       )
+        return pager?.set(0, 1);
+      if (pager) {
+        // Hiding rows changes column widths and wrapping. Fit the actual
+        // visible rows, packing from the newest event back.
+        rows.forEach((row) => (row.hidden = true));
+        pages = [[]];
+        for (const row of rows.reverse()) {
+          row.hidden = false;
+          if (pages[0].length && boxEl.scrollHeight > boxEl.clientHeight + 1) {
+            for (const placed of pages[0]) placed.hidden = true;
+            pages.unshift([]);
+          }
+          pages[0].push(row);
+        }
+        pager.set(pages.length - 1, pages.length);
+        showLog();
         return;
+      }
       const heights = rows.map((r) => r.getBoundingClientRect().height);
       const total = heights.reduce((a, b) => a + b, 0);
       const room = boxEl.clientHeight - (boxEl.scrollHeight - total) - 2;
-      const cur = current(tbody);
+      const cur = current?.(tbody);
       // Before the first event nothing is current: show the table from its top.
       const at = cur && rows.includes(cur) ? rows.indexOf(cur) : 0;
       let start = at;
@@ -195,6 +218,7 @@ export function useFollowRows(
       }
     };
     refresh();
+    const unsubscribe = pager?.subscribe(showLog);
     let frame = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
@@ -205,6 +229,7 @@ export function useFollowRows(
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      unsubscribe?.();
       desktop.removeEventListener("change", refresh);
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- callers pass what the rows depend on

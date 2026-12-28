@@ -39,6 +39,17 @@ test("the comparison names the delayed I/O, both completion metrics and the zero
   assert.equal(same.caveat, "");
 });
 
+test("completion times that rise and then plateau are still monotone", () => {
+  const sweep = quantumSweep(simulate, [
+    { id: "P1", name: "A", arrival: 0, cpu: [2], io: [] },
+    { id: "P2", name: "B", arrival: 0, cpu: [1, 1], io: [1] },
+  ]);
+  const line = sweepSummary(sweep, 2);
+  assert.match(line, /전체 완료 4·5·5·5·5 ms/);
+  assert.match(line, /늦어지거나 그대로/);
+  assert.doesNotMatch(line, /단조 관계가 아닙니다/);
+});
+
 test("the quantum trade-off is computed from the engine at every slider position", () => {
   const sweep = quantumSweep(simulate, DEFAULT_PROCESSES);
   assert.deepEqual(

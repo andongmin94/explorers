@@ -38,7 +38,7 @@ const bodyClass = cn(
 );
 /** Rows of a list (kit Lists): hairlines between them. */
 const rows =
-  "m-0 grid list-none content-start p-0 [&>*]:flex [&>*]:min-h-9 [&>*]:items-center [&>*]:gap-2.5 [&>*]:border-b [&>*]:border-separator-soft [&>*]:px-0.5 [&>*]:py-[7px] [&>*]:keep-all [&>*:last-child]:border-b-0";
+  "m-0 grid list-none content-start p-0 console:auto-rows-max [&>*]:flex [&>*]:min-h-9 [&>*]:items-center [&>*]:gap-2.5 [&>*]:border-b [&>*]:border-separator-soft [&>*]:px-0.5 [&>*]:py-[7px] [&>*]:keep-all [&>*:last-child]:border-b-0";
 
 export function MemorySide({
   playback,

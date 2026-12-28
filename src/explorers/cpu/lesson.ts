@@ -137,16 +137,17 @@ export function sweepSummary(
   mark: (quantum: number, value: number) => string | number = (_quantum, value) => value,
 ) {
   const list = (key: keyof SweepRow) => sweep.map((row) => mark(row.quantum, row[key])).join("·");
-  const monotone = (key: keyof SweepRow) =>
+  const nonIncreasing = (key: keyof SweepRow) =>
     sweep.every((row, i) => i === 0 || row[key] <= sweep[i - 1][key]);
-  const switches = monotone("switches")
+  const switches = nonIncreasing("switches")
     ? "할당량을 키우면 전환은 줄거나 그대로이고"
     : "문맥 교환 횟수도 할당량에 따라 달라지고";
-  return `할당량 ${list("quantum")} ms → 문맥 교환 ${list("switches")}회, 전체 완료 ${list("makespan")} ms. ${switches}, 가장 긴 구간(${longest} ms) 이상이면 FCFS와 같습니다.${
-    monotone("makespan")
-      ? ""
-      : " 전체 완료는 입출력 겹침에 따라 달라져 할당량과 단조 관계가 아닙니다."
-  }`;
+  const finish = nonIncreasing("makespan")
+    ? ""
+    : sweep.every((row, i) => i === 0 || row.makespan >= sweep[i - 1].makespan)
+      ? " 이 입력에서 전체 완료 시각은 늦어지거나 그대로입니다."
+      : " 전체 완료는 입출력 겹침에 따라 달라져 할당량과 단조 관계가 아닙니다.";
+  return `할당량 ${list("quantum")} ms → 문맥 교환 ${list("switches")}회, 전체 완료 ${list("makespan")} ms. ${switches}, 가장 긴 구간(${longest} ms) 이상이면 FCFS와 같습니다.${finish}`;
 }
 
 /** Run the same jobs at every slider position, for the quantum trade-off. */

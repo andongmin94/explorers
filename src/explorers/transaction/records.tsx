@@ -1,6 +1,7 @@
 // 관찰 기록: 실행 순서 · 사건 기록 · 결과. The lesson draws each record
 // (page.Timeline, page.Log, page.Results); this is the frame: tabs, the hint
 // and the bodies that never scroll on the console.
+import { Pager, usePager } from "@/components/learning/pager.tsx";
 import { Records } from "@/components/shell/console.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs.tsx";
@@ -25,6 +26,7 @@ export function TxRecords({
   ...props
 }: RecordProps & { page: TxPage; tab: RecordTab; onTab: (tab: RecordTab) => void }) {
   const count = Math.max(0, props.snap.done);
+  const logPager = usePager();
   return (
     <Records aria-label="관찰 기록">
       <Tabs value={tab} onValueChange={(value) => onTab(value as RecordTab)}>
@@ -49,13 +51,16 @@ export function TxRecords({
               {page.resultsTab}
             </TabsTab>
           </TabsList>
-          <Label className="whitespace-nowrap phone:hidden">기록을 눌러 그 사건으로 이동</Label>
+          <div className="flex items-center gap-3">
+            <Label className="whitespace-nowrap phone:hidden">기록을 눌러 그 사건으로 이동</Label>
+            {tab === "log" && <Pager pager={logPager} label="사건 기록 쪽" className="pt-0" />}
+          </div>
         </PlateHead>
         <TabsPanel value="timeline" className={panelClass}>
           <page.Timeline {...props} />
         </TabsPanel>
         <TabsPanel value="log" className={panelClass}>
-          <page.Log {...props} />
+          <page.Log {...props} pager={logPager} />
         </TabsPanel>
         <TabsPanel value="results" className={panelClass}>
           <page.Results {...props} />

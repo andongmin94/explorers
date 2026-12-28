@@ -202,7 +202,11 @@ export function CpuPrediction({
                     String(follow.answer),
                     number === null ? null : String(number),
                   )}
-                  onClick={() => number === null && setNumber(n)}
+                  onClick={() => {
+                    if (number !== null) return;
+                    progress.markPrediction(prediction.id, n === follow.answer, "followUps");
+                    setNumber(n);
+                  }}
                 >
                   <b className="tabular-nums">{n}&nbsp;ms</b>
                 </ChoiceKey>

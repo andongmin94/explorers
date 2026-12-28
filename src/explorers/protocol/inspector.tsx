@@ -80,6 +80,13 @@ export function PacketInspector({
   const [tab, setTab] = useState<"tree" | "hex">("tree");
   const [lit, setLit] = useState<Lit | null>(null);
   const [note, setNote] = useState("");
+  // Keep the navigation buttons mounted so keyboard focus survives packet changes.
+  const [packetIndex, setPacketIndex] = useState(index);
+  if (packetIndex !== index) {
+    setPacketIndex(index);
+    setLit(null);
+    setNote("");
+  }
   const pager = usePager();
   const { page } = usePagerState(pager);
   const treeRef = useRef<HTMLDivElement>(null);

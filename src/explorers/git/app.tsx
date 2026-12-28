@@ -13,7 +13,7 @@ import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { Muted } from "@/components/ui/typography.tsx";
 import { createProgress } from "@/lib/lesson-kit.ts";
-import { currentLesson, progressIdFor } from "@/lib/lesson-rail.ts";
+import { currentLesson, progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { useMediaQuery } from "@/lib/use-media-query.ts";
 import { GitComparison } from "./comparison.tsx";
@@ -44,7 +44,21 @@ export function App() {
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("now");
-  const [recordTab, setRecordTab] = useState<RecordTab>("log");
+  const [recordTab, setRecordTab] = useState<RecordTab>(() => {
+    const record = new URLSearchParams(location.search).get("record");
+    return record === "commits" || record === "result" ? record : "log";
+  });
+  // The scene reads the initial link when it attaches, before its first render.
+  const started = snap.renders > 0;
+  useEffect(() => {
+    if (!started || snap.busy) return;
+    replaceLessonQuery({
+      choice: snap.choice === lesson.defaultVariant ? null : snap.choice,
+      step: snap.completed || null,
+      record: recordTab === "log" ? null : recordTab,
+      animate: null,
+    });
+  }, [started, snap.busy, snap.choice, snap.completed, lesson, recordTab]);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   // Any render of the step (a move) closes an open prediction, as before.

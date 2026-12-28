@@ -19,7 +19,7 @@ import {
 import { ISOLATION_LESSONS } from "./isolation-lesson.ts";
 import { isolationMisconceptions } from "./misconceptions.ts";
 import { createIsolationScene } from "./isolation-scene.ts";
-import type { RecordProps, TxPage, TxStep } from "./page.ts";
+import type { LogProps, RecordProps, TxPage, TxStep } from "./page.ts";
 import {
   alertText,
   Code,
@@ -176,9 +176,9 @@ export function isolationPage(lessonId: ScenarioId): TxPage {
     );
   }
 
-  function Log({ snap, steps, onSeek }: RecordProps) {
+  function Log({ snap, steps, onSeek, pager }: LogProps) {
     const box = useRef<HTMLDivElement>(null);
-    useFollowRows(box, [snap.mode, snap.index, snap.done]);
+    useFollowRows(box, [snap.mode, snap.done, pager], { pager });
     const done = steps.slice(1, snap.done + 1).map(asStep);
     const kind = (step: IsoStep) =>
       step.action === "decide"

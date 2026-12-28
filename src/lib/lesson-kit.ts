@@ -96,6 +96,7 @@ interface Totals {
 interface ProgressState {
   scenes: string[];
   predictions: Record<string, boolean>;
+  followUps: Record<string, boolean>;
   recall: Record<string, boolean>;
   compared: boolean;
   totals?: Totals;
@@ -106,6 +107,7 @@ export interface ProgressSummary {
   scenesTotal: number;
   predictionsAnswered: number;
   predictionsRight: number;
+  followUps?: { right: number; answered: number };
   compare: boolean;
   compared: boolean;
   recallRight: number;
@@ -118,7 +120,11 @@ export interface ProgressSummary {
 export interface Progress {
   markScene(sceneId: string | number): void;
   hasScene(sceneId: string | number): boolean;
-  markPrediction(predId: string | number, correct: boolean): void;
+  markPrediction(
+    predId: string | number,
+    correct: boolean,
+    group?: "predictions" | "followUps",
+  ): void;
   markCompared(): void;
   markRecall(recallId: string | number, correct: boolean): void;
   summary(): ProgressSummary;
@@ -149,7 +155,13 @@ export function createProgress(
   id: string,
   { scenes = 0, recall = 0, compare = true, store = defaultStore() }: ProgressOptions = {},
 ): Progress {
-  const empty = (): ProgressState => ({ scenes: [], predictions: {}, recall: {}, compared: false });
+  const empty = (): ProgressState => ({
+    scenes: [],
+    predictions: {},
+    followUps: {},
+    recall: {},
+    compared: false,
+  });
   const totals: Totals =
     typeof scenes === "number"
       ? { scenes, recall, compare }
@@ -197,11 +209,11 @@ export function createProgress(
         if (!current.scenes.includes(key)) current.scenes.push(key);
       });
     },
-    markPrediction(predId, correct) {
+    markPrediction(predId, correct, group = "predictions") {
       const key = String(predId);
-      if (key in state.predictions) return;
+      if (key in state[group]) return;
       update((current) => {
-        current.predictions[key] ??= Boolean(correct);
+        current[group][key] ??= Boolean(correct);
       });
     },
     markCompared() {
@@ -245,6 +257,7 @@ function summarize(state: ProgressState): ProgressSummary {
   const right = Object.values(state.recall ?? {}).filter(Boolean).length;
   const recallRight = Math.min(right, totals.recall || right);
   const predictions = Object.values(state.predictions ?? {});
+  const followUps = Object.values(state.followUps ?? {});
   const scenesSeen = totals.sceneIds
     ? totals.sceneIds.filter((id) => state.scenes.includes(id)).length
     : Math.min(state.scenes?.length ?? 0, totals.scenes || (state.scenes?.length ?? 0));
@@ -257,6 +270,9 @@ function summarize(state: ProgressState): ProgressSummary {
     scenesTotal: totals.scenes,
     predictionsAnswered: predictions.length,
     predictionsRight: predictions.filter(Boolean).length,
+    followUps: followUps.length
+      ? { right: followUps.filter(Boolean).length, answered: followUps.length }
+      : undefined,
     compare: totals.compare,
     compared,
     recallRight,
@@ -296,7 +312,11 @@ export function summaryStatus(s: ProgressSummary): { status: LessonStatus; ratio
 /** The progress line's parts: ["학습 진도", "핵심 장면 4/6", "예측 3/4", "비교 완료", "확인 문제 1/2"] and dots. */
 export function progressParts(s: ProgressSummary): { parts: string[]; total: number; got: number } {
   const parts: string[] = [LABELS.progress, `${LABELS.scene} ${s.scenesSeen}/${s.scenesTotal}`];
-  if (s.predictionsAnswered) parts.push(`예측 ${s.predictionsRight}/${s.predictionsAnswered}`);
+  if (s.predictionsAnswered)
+    parts.push(
+      `${s.followUps ? "배정 예측" : "예측"} ${s.predictionsRight}/${s.predictionsAnswered}`,
+    );
+  if (s.followUps) parts.push(`숫자 예측 ${s.followUps.right}/${s.followUps.answered}`);
   if (s.compare !== false) parts.push(`비교 ${s.compared ? "완료" : "전"}`);
   if (s.recallTotal) parts.push(`${LABELS.recall} ${s.recallRight}/${s.recallTotal}`);
   const total = s.scenesTotal + (s.compare !== false ? 1 : 0) + s.recallTotal;

@@ -195,3 +195,14 @@ test.describe("disk 직접 실험", () => {
     await expect(page.locator("#lcd-head")).toHaveText(/^53/);
   });
 });
+
+test("SCAN shows direct candidate distances separately from the trip to the edge", async ({
+  page,
+}) => {
+  await page.goto("/disk/?lesson=custom&head=50&q=100,120,180&dir=down&algs=scan,look&step=1");
+  await page.getByRole("tab", { name: "거리" }).click();
+  const last = page.locator('#remaining [data-key="last"]');
+  await expect(last).toContainText("직선거리");
+  await expect(last.locator("b + span")).toHaveText(["50칸", "70칸", "130칸"]);
+  await expect(last).toContainText("실제 이동 50 → 0 → 100 · 150칸");
+});

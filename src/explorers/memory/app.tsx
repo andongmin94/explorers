@@ -41,22 +41,25 @@ function lessonProgress(lesson: Lesson): Progress {
 /**
  * The page: the lesson named in the URL. 직접 실험 (?lesson=custom) builds its
  * lesson from the query (custom.ts); running a new input rewrites the query
- * and mounts a fresh lesson view, so playback and progress start over.
+ * and restarts playback, keeping saved progress for the same conditions.
  */
 export function App() {
   const base = useMemo(() => currentLesson(LESSONS), []);
-  const [custom, setCustom] = useState(() => parseCustom(globalThis.location?.search ?? ""));
+  const [custom, setCustom] = useState(() => ({
+    ...parseCustom(globalThis.location?.search ?? ""),
+    runId: 0,
+  }));
   const lesson = useMemo(
     () => (base.id === "custom" ? customLesson(custom.config) : base),
     [base, custom],
   );
   const run = (config: CustomConfig) => {
     history.replaceState(null, "", `?${customQuery(config)}`);
-    setCustom({ config, errors: [] });
+    setCustom({ config, errors: [], runId: custom.runId + 1 });
   };
   return (
     <LessonView
-      key={base.id === "custom" ? customQuery(custom.config) : base.id}
+      key={custom.runId}
       lesson={lesson}
       custom={base.id === "custom" ? { ...custom, run } : null}
     />

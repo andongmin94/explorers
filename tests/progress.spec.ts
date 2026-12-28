@@ -54,6 +54,20 @@ test("memory: an older tab sees and preserves the other tab's progress", async (
   await expect(page.locator(current)).toContainText("78%");
 });
 
+test("memory: running the same conditions restarts playback and keeps saved answers", async ({
+  page,
+}) => {
+  await page.goto("/memory/?lesson=custom");
+  await seek(page).press("End");
+  await recall(page, "custom-better", 0);
+  await expect(progress(page)).toContainText("확인 문제 1/2");
+  await page.locator('header [data-action="custom"]').click();
+  await page.locator('[data-action="custom-run"]').click();
+  await expect(seek(page)).toHaveValue("0");
+  await seek(page).press("End");
+  await expect(progress(page)).toContainText("확인 문제 1/2");
+});
+
 test("memory: a new frame count gets its own verdict and the old input keeps its answers", async ({
   page,
 }) => {
@@ -99,6 +113,37 @@ test("disk: a link to the last request agrees with its progress line on first pa
   await expect(page.locator('a[aria-current="page"]')).toContainText("15%");
 });
 
+test("disk: the scene link restores the algorithm, queue and last request after comparison", async ({
+  page,
+}) => {
+  await page.goto("/disk/?lesson=custom&head=50&q=40,60&dir=down&algs=scan,look&step=2");
+  await expect(page.locator("#lcd-total")).toHaveText(/^110/);
+  await page.locator('header [data-action="compare"]').click();
+  await page.locator('[data-action="try-other"]').click();
+  await expect(seek(page)).toHaveValue("0");
+  await expect(page).toHaveURL(/algo=look/);
+  await seek(page).press("End");
+  await expect(page).toHaveURL(/step=2/);
+  await page.reload();
+  await expect(page.locator('[data-algorithm="look"]')).toBeChecked();
+  await expect(page.locator("#lcd-total")).toHaveText(/^30/);
+});
+
+test("git: the scene link restores the new resolution and result after comparison", async ({
+  page,
+}) => {
+  await page.goto("/git/?lesson=conflict&step=12&choice=ours");
+  await page.locator('header [data-action="compare"]').click();
+  await page.locator('[data-compare="theirs"]').click();
+  await expect(page).toHaveURL(/choice=theirs/);
+  await seek(page).press("End");
+  await page.locator('[data-record="result"]').click();
+  await expect(page).toHaveURL(/record=result/);
+  await page.reload();
+  await expect(page.locator("#step-count")).toHaveText("12");
+  await expect(page.locator('[data-plate="records"]')).toContainText("feature/title 문장 선택");
+});
+
 test("disk and git: fractional step links open safely at the start", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -107,6 +152,24 @@ test("disk and git: fractional step links open safely at the start", async ({ pa
   await page.goto("/git/?lesson=conflict&step=2.5");
   await expect(page.locator("#step-count")).toHaveText("00");
   expect(errors).toEqual([]);
+});
+
+test("cpu: SRTF gives the arrival and scores the numeric follow-up separately", async ({
+  page,
+}) => {
+  await page.goto("/cpu/?lesson=custom&jobs=0:6,1:7,2:1&q=2&methods=srtf,sjf");
+  await page.locator('[data-action="predict"]').click();
+  await page.locator('[data-answer="P1"]').click();
+  await expect(page.locator("#quiz-follow")).toContainText("2 ms에 P3 도착, CPU 1 ms");
+  await page.locator('[data-number="2"]').click();
+  await expect(page.locator("#quiz-follow-feedback")).toContainText("정답은 1 ms");
+  await page.locator('[data-action="quiz-continue"]').click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await seek(page).press("End");
+  await expect(progress(page)).toContainText("배정 예측 1/1 · 숫자 예측 0/1");
+  await page.reload();
+  await seek(page).press("End");
+  await expect(progress(page)).toContainText("배정 예측 1/1 · 숫자 예측 0/1");
 });
 
 test("cpu: only stops on the selected scheduling path count toward its total", async ({ page }) => {
@@ -186,6 +249,33 @@ test("protocol: recall opens from scenes and the next lesson starts on its expla
   await page.locator('[data-next-lesson="https"]').click();
   await expect(page).toHaveTitle(/^HTTPS ·/);
   await expect(page.locator('[data-tab="lesson"]')).toHaveAttribute("aria-selected", "true");
+});
+
+test("protocol: switching packets clears the checksum note and highlighted bytes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/protocol/");
+  await page.locator('[data-speed="2"]').click();
+  await page.locator('[data-action="guided"]').click();
+  await seek(page).press("End");
+  await page
+    .locator("tr[data-packet]")
+    .filter({ hasText: "HTTP/1.1 200 OK" })
+    .click({ timeout: 15000 });
+  const inspector = page.locator(".pe-inspector");
+  const field = inspector.locator("[data-field]").filter({ hasText: "헤더 체크섬" });
+  const next = inspector.getByRole("button", { name: "다음 필드 쪽" });
+  while (!(await field.isVisible()) && (await next.isEnabled())) await next.click();
+  await field.hover();
+  const note = inspector.locator('.pe-ins-tree > p[aria-live="polite"]');
+  await expect(note).toContainText("TTL");
+  await expect(inspector.locator('[data-i="24"][data-lit]').first()).toBeAttached();
+  const prev = inspector.locator('[data-ins="prev"]');
+  await prev.click();
+  await expect(prev).toBeFocused();
+  await expect(note).not.toContainText("TTL");
+  await expect(inspector.locator("[data-lit]")).toHaveCount(0);
 });
 
 test("protocol: byte pages follow HTTP fields and keep the field page on return", async ({

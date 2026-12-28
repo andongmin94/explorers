@@ -18,7 +18,7 @@ import {
   describeStep,
   predictionFor,
 } from "./lesson.ts";
-import type { RecordProps, TxPage, TxStep } from "./page.ts";
+import type { LogProps, RecordProps, TxPage, TxStep } from "./page.ts";
 import {
   alertText,
   Code,
@@ -133,9 +133,9 @@ function Timeline({ snap, steps, onSeek }: RecordProps) {
   );
 }
 
-function Log({ snap, steps, onSeek }: RecordProps) {
+function Log({ snap, steps, onSeek, pager }: LogProps) {
   const box = useRef<HTMLDivElement>(null);
-  useFollowRows(box, [snap.mode, snap.index, snap.done]);
+  useFollowRows(box, [snap.mode, snap.done, pager], { pager });
   const { entries, counts } = describeEventLog(steps.slice(1, snap.done + 1).map(asStep));
   return (
     <div ref={box} id="record-log" className={recordBodyClass}>

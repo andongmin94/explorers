@@ -230,3 +230,30 @@ test("직접 실험: runs the learner's input and keeps it in the URL", async ({
   await expect(page.getByRole("dialog")).toContainText("기본 조건으로 실행했습니다");
   expect(errors).toEqual([]);
 });
+
+test("memory term pages give wrapped definitions enough space", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/memory/");
+  await page.locator('[data-tab="scope"]').click();
+  await page.evaluate(() => document.fonts.ready);
+  const next = page.getByRole("button", { name: "다음 용어" });
+  await expect(next).toBeVisible();
+  const seen: string[] = [];
+  for (;;) {
+    const rows = await page.locator("#terms > div:visible").evaluateAll((items) =>
+      items.map((row) => ({
+        key: row.getAttribute("data-key")!,
+        fits: [...row.children].every(
+          (cell) => cell.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + 1,
+        ),
+      })),
+    );
+    for (const row of rows) {
+      expect(row.fits, row.key).toBe(true);
+      seen.push(row.key);
+    }
+    if (await next.isDisabled()) break;
+    await next.click();
+  }
+  expect(new Set(seen).size).toBe(await page.locator("#terms dt").count());
+});

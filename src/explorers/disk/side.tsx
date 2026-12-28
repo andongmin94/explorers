@@ -434,7 +434,7 @@ function distanceBlocks(
 ): PagedItem[] {
   const { busy, committed } = snap;
   const state = step.state;
-  const cells = (list: DiskRequest[], dist: (r: DiskRequest) => string) => (
+  const cells = (list: (DiskRequest | Candidate)[]) => (
     <div
       className={cn(
         "mt-3 grid grid-cols-4 gap-x-2 gap-y-2.5",
@@ -449,7 +449,7 @@ function distanceBlocks(
               {r.cylinder}
             </b>
             <span className="text-caption text-label-2">
-              {chosen ? `${step.distance}칸` : dist(r)}
+              {"distance" in r ? `${r.distance}칸` : "?칸"}
             </span>
           </span>
         );
@@ -462,10 +462,12 @@ function distanceBlocks(
           key: "last",
           node: (
             <div>
-              <Label>직전 선택 · 헤드 {step.before.head}에서 잰 거리</Label>
-              {cells(
-                step.candidates.toSorted((a, b) => a.id - b.id),
-                (r) => `${(r as Candidate).distance}칸`,
+              <Label>직전 선택 · 헤드 {step.before.head}에서 직선거리</Label>
+              {cells(step.candidates.toSorted((a, b) => a.id - b.id))}
+              {step.path.length > 2 && (
+                <p className="mt-2.5 text-caption text-label-2">
+                  실제 이동 {step.path.join(" → ")} · {step.distance}칸
+                </p>
               )}
             </div>
           ),
@@ -494,7 +496,7 @@ function distanceBlocks(
         node: (
           <div>
             <Label>다음 후보 · 헤드 {state.head}</Label>
-            {cells(state.pending, () => "?칸")}
+            {cells(state.pending)}
             <p className="mt-2.5 text-caption leading-[1.6] text-label-2 keep-all">{fix(hint)}</p>
           </div>
         ),

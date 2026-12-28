@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 
 import type { Misconception, RecallQuestion } from "@/lib/lesson-kit.ts";
+import type { PagerStore } from "@/lib/fit.ts";
 import type { LessonId } from "./lessons.ts";
 import type { PlayerSnapshot } from "./player.ts";
 import type { PhaseReport, TxScene } from "./stage.ts";
@@ -31,6 +32,10 @@ export interface RecordProps {
   snap: PlayerSnapshot;
   steps: TxStep[];
   onSeek: (index: number) => void;
+}
+
+export interface LogProps extends RecordProps {
+  pager: PagerStore;
 }
 
 export interface ComparisonColumn {
@@ -92,7 +97,7 @@ export interface TxPage {
   sources: Source[];
   resultsTab: string;
   Timeline: (props: RecordProps) => ReactNode;
-  Log: (props: RecordProps) => ReactNode;
+  Log: (props: LogProps) => ReactNode;
   Results: (props: RecordProps) => ReactNode;
   comparison: {
     title: string;

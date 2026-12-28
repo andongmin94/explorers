@@ -15,6 +15,15 @@ import type { Algorithm } from "../types.ts";
 
 const draft = (patch: Partial<Draft>): Draft => ({ ...draftOf(DEFAULT_INPUT), ...patch });
 
+test("same request order still compares SCAN's trip to the edge with LOOK", () => {
+  const lesson = buildLesson("custom", "?head=50&q=40,60&dir=down&algs=scan,look");
+  for (const alg of lesson.algorithms) {
+    const recap = lesson.recapFor(alg).points.join(" ");
+    assert.match(recap, /순서는 같습니다.*SCAN 110칸, LOOK 30칸.*80칸 덜/);
+    assert.doesNotMatch(recap, /갈리는 입력/);
+  }
+});
+
 test("validate: Korean messages per field", () => {
   assert.ok(validate(draftOf(DEFAULT_INPUT)).ok);
   const bad = (patch: Partial<Draft>) => {

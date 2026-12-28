@@ -33,6 +33,18 @@ export function lessonHref(lessons: RailLesson[], lesson: RailLesson): string {
   return lesson.id === lessons[0].id ? "./" : `./?lesson=${encodeURIComponent(lesson.id)}`;
 }
 
+/** Keep a scene link current without adding history entries for individual steps. */
+export function replaceLessonQuery(values: Record<string, string | number | null>) {
+  const url = new URL(location.href);
+  for (const [key, value] of Object.entries(values)) {
+    if (value === null) url.searchParams.delete(key);
+    else url.searchParams.set(key, String(value));
+  }
+  // Keep the disk experiment's comma-separated queue readable.
+  url.search = url.searchParams.toString().replaceAll("%2C", ",");
+  if (url.href !== location.href) history.replaceState(history.state, "", url);
+}
+
 /** Next lesson in this explorer, or null after the last one (for the 정리 link). */
 export function nextLesson(
   lessons: RailLesson[],

@@ -11,7 +11,7 @@ import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Label } from "@/components/ui/typography.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { createProgress, LABELS } from "@/lib/lesson-kit.ts";
-import { currentLesson, progressIdFor } from "@/lib/lesson-rail.ts";
+import { currentLesson, progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { DiskComparison } from "./comparison.tsx";
 import { DiskDeck } from "./deck.tsx";
@@ -92,6 +92,16 @@ export function App() {
     if (query.get("dialog") === "input" && lesson.custom) openInput();
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, on load
   }, []);
+
+  useEffect(() => {
+    replaceLessonQuery({
+      algo: snap.algorithm === lesson.algorithms[0] ? null : snap.algorithm,
+      step: snap.committed || null,
+      record: recordTab === "path" ? null : recordTab,
+      play: null,
+      dialog: null,
+    });
+  }, [lesson, snap.algorithm, snap.committed, recordTab]);
 
   // Keyboard: Space play/pause, ←/→ one request, R back to the start (not
   // while a sheet is open or a control has focus). Hidden tab: pause.

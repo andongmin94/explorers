@@ -291,6 +291,23 @@ test("custom scheduling distinguishes ready jobs, CPU bursts and returns from I/
   }
 });
 
+test("SRTF follow-ups disclose upcoming arrivals and returns before the burst could end", () => {
+  const follow = (jobs: string, time: number) => {
+    const processes = processesOf(parseCustom(`?jobs=${jobs}`).config);
+    const run = simulate({ algorithm: "srtf", processes });
+    return byId.custom.content.prediction(run, time)!.followUp!;
+  };
+  const early = follow("0:6,1:7,2:1", 0);
+  assert.match(early.context!, /2 ms에 P3 도착, CPU 1 ms/);
+  assert.equal(early.answer, 1);
+  const tie = follow("0:6,1:7,5:1", 0);
+  assert.match(tie.context!, /5 ms에 P3 도착, CPU 1 ms/);
+  assert.equal(tie.answer, 5);
+  const io = follow("0:1-3-1,0:6,2:7", 1);
+  assert.match(io.context!, /4 ms에 P1 입출력 완료, CPU 1 ms/);
+  assert.equal(io.answer, 2);
+});
+
 test("03: the predictions ask about the preemption and the keep", () => {
   const srtf = lessonRuns(byId.srtf).srtf;
   const preempt = byId.srtf.content.prediction(srtf, 0)!;

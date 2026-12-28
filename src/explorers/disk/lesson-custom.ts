@@ -346,21 +346,19 @@ export function customLesson(
     (s, i) => i > 0 && s.request!.id !== runs[B].steps[i].request!.id,
   );
   const forkName = fork === 1 ? "첫" : `${fork}번째`;
+  const ta = runs[A].total;
+  const tb = runs[B].total;
+  const totals =
+    ta === tb
+      ? `합계는 둘 다 ${ta}칸입니다.`
+      : `${name(A)} ${ta}칸, ${name(B)} ${tb}칸으로 ${nj(name(ta < tb ? A : B), "이/가")} ${Math.abs(ta - tb)}칸 덜 움직입니다.`;
+  const sameOrder = `요청 처리 순서는 같습니다. ${totals}`;
   function compareNote() {
-    const ta = runs[A].total;
-    const tb = runs[B].total;
-    const head2 =
+    const comparison =
       fork < 0
-        ? `이 입력에서는 두 방식이 같은 순서로 처리합니다${ta === tb ? "" : `(이동은 ${name(A)} ${ta}칸, ${name(B)} ${tb}칸)`}.`
-        : `갈림길은 ${forkName} 선택입니다. ${nj(name(A), "은/는")} ${cyl(runs[A].steps[fork].request!.cylinder)}, ${nj(name(B), "은/는")} ${cyl(runs[B].steps[fork].request!.cylinder)}으로 갑니다.`;
-    const tail =
-      ta === tb
-        ? `합계는 둘 다 ${ta}칸입니다.`
-        : `합계는 ${name(A)} ${ta}칸, ${name(B)} ${tb}칸으로 ${nj(name(ta < tb ? A : B), "이/가")} ${Math.abs(ta - tb)}칸 덜 움직입니다.`;
-    return `${head2} ${fork < 0 ? "" : tail} 이 입력의 최소 이동은 ${best}칸(${bestRoute})입니다.`.replace(
-      /\s+/g,
-      " ",
-    );
+        ? sameOrder
+        : `갈림길은 ${forkName} 선택입니다. ${nj(name(A), "은/는")} ${cyl(runs[A].steps[fork].request!.cylinder)}, ${nj(name(B), "은/는")} ${cyl(runs[B].steps[fork].request!.cylinder)}으로 갑니다. ${totals}`;
+    return `${comparison} 이 입력의 최소 이동은 ${best}칸(${bestRoute})입니다.`;
   }
 
   /* ---------- 정리 ---------- */
@@ -402,8 +400,6 @@ export function customLesson(
         }),
     };
   }
-  const ta = runs[A].total;
-  const tb = runs[B].total;
   const lessQuestion: RecallQuestion = {
     id: "custom-less",
     question: `이 입력에서 전체 이동이 더 짧은 방식은?`,
@@ -430,7 +426,7 @@ export function customLesson(
         `${name(alg)}: ${RULES[alg]} 이 입력에서 ${run.total}칸(최소 ${best}칸).`,
         `처음 헤드에서 가장 먼 ${eun(cyl(far))} ${farPos}번째로 처리됐고 대기는 ${waitOf(alg, farId)}칸이었습니다.`,
         fork < 0
-          ? "두 방식이 이 입력에서는 같은 순서였습니다. 갈리는 입력을 직접 찾아보세요."
+          ? sameOrder
           : `두 방식은 ${forkName} 선택에서 갈립니다. 결과 비교에서 두 경로를 나란히 보세요.`,
       ],
       recall: N === 1 ? [lessQuestion] : [firstQuestion(alg), lessQuestion],

@@ -399,6 +399,23 @@ export function stepNotes(frame: Frame, result: SimResult, spec?: PolicySpec): S
 
 /* ---------- 예측 ---------- */
 
+/** Only arrivals and I/O already in flight can interrupt the current burst. */
+function srtfContext(result: SimResult, at: Frame, remaining: number) {
+  const upcoming = [
+    ...result.processes
+      .filter((p) => p.arrival > at.t)
+      .map((p) => ({ time: p.arrival, id: p.id, event: "도착" })),
+    ...at.blocked.map((p) => ({ time: at.t + p.remaining, id: p.id, event: "입출력 완료" })),
+  ]
+    .filter(({ time }) => time < at.t + remaining)
+    .sort((a, b) => a.time - b.time)
+    .map(
+      ({ time, id, event }) =>
+        `${time} ms에 ${id} ${event}, CPU ${at.states[id].burstRemaining} ms`,
+    );
+  return `남은 시간보다 짧아야 선점 · ${upcoming.join(" · ") || "이 구간에 새로 준비될 작업 없음"}`;
+}
+
 /**
  * The next CPU decision with more than one candidate after `time`. Every
  * unfinished job is offered (the running one too), each with its own why.
@@ -494,7 +511,7 @@ export function prediction(result: SimResult, time: number): Prediction | null {
     const cut = segment.reason === "preempt";
     followUp = {
       question: `${josa(chosen, "는")} ${t} ms부터 CPU를 몇 ms 연속으로 쓸까요?`,
-      context: `${chosen} 남은 CPU ${len(chosen)} ms${algorithm === "srtf" ? " · 더 짧은 작업이 오면 선점" : algorithm === "rr" ? ` · 할당량 ${result.quantum} ms` : " · 비선점"}`,
+      context: `${chosen} 남은 CPU ${len(chosen)} ms · ${algorithm === "srtf" ? srtfContext(result, at, len(chosen)) : algorithm === "rr" ? `할당량 ${result.quantum} ms` : "비선점"}`,
       answer,
       choices: numberChoices(answer, { min: 1, seed }),
       explanation: cut

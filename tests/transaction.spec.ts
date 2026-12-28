@@ -51,6 +51,27 @@ for (const path of [
   });
 }
 
+test("the event log pages back to an earlier error without rewinding the simulation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/transaction/?lesson=write-skew");
+  await page.locator('[data-mode="ser"]').click();
+  const seek = page.locator('[data-plate="deck"] input[type=range]').last();
+  await seek.press("End");
+  await page.locator('[data-record="log"]').click();
+  const log = page.locator("#record-log");
+  await expect(log.locator('[data-row-seek="14"]')).toBeVisible();
+  const previous = page.getByRole("button", { name: "이전 사건 기록 쪽" });
+  const error = log.locator('[data-row-seek="10"]');
+  while (!(await error.isVisible()) && (await previous.isEnabled())) await previous.click();
+  await expect(error).toBeVisible();
+  await expect(error).toContainText("40001");
+  await expect(seek).toHaveValue("14");
+  await seek.press("ArrowLeft");
+  await expect(log.locator('[data-row-seek="13"]')).toBeVisible();
+});
+
 test("the event log follows the latest completed event throughout a commit", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
