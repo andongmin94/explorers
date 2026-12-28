@@ -134,8 +134,9 @@ for (const [slug, title] of Object.entries(EXPLORERS)) {
       await page.setViewportSize({ width, height });
       await expect
         .poll(async () => {
-          const box = (await play.boundingBox())!;
-          return box.y + box.height;
+          // A resize can briefly leave the button without a layout box.
+          const box = await play.boundingBox();
+          return box ? box.y + box.height : Infinity;
         }, `${width}x${height}`)
         .toBeLessThanOrEqual(height);
     }
