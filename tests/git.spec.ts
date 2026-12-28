@@ -60,10 +60,13 @@ test.describe("Git lessons", () => {
   test("each conflict comparison action names its resolution", async ({ page }) => {
     await page.goto("/git/?lesson=conflict&step=9");
     await page.locator('header [data-action="compare"]').click();
-    for (const label of ["두 의도를 합치기", "main 문장 유지", "feature/title 문장 선택"])
-      await expect(
-        page.getByRole("dialog").getByRole("button", { name: `이 해결안으로 · ${label}` }),
-      ).toBeVisible();
+    for (const label of ["두 의도를 합치기", "main 문장 유지", "feature/title 문장 선택"]) {
+      const button = page
+        .getByRole("dialog")
+        .getByRole("button", { name: `이 해결안으로 · ${label}` });
+      await expect(button).toBeVisible();
+      await expect(button.locator(".lq-button-state[data-current]")).toHaveText("이 해결안으로");
+    }
   });
 
   test("keyboard: → and ← move one event, R resets", async ({ page }) => {
