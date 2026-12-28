@@ -182,9 +182,8 @@ export function sweepMisconceptions(
       id: "cscan-return",
       algorithm: "cscan",
       scene: sceneAt(scenes, "cscan", ret.index),
-      wrong: "C-SCAN의 복귀 이동(끝 → 반대쪽 끝)은 공짜다.",
-      right:
-        "복귀도 헤드 팔이 움직인 거리입니다. 이 레슨은 이동에 넣어 셉니다(교재에 따라 빼기도 함).",
+      wrong: "C-SCAN은 복귀할 때 이동 비용이 들지 않는다.",
+      right: "헤드가 움직이므로 복귀 거리도 셉니다. 교재에 따라 빼기도 합니다.",
       check: `${ret.path.join(" → ")} = ${retLegs.join(" + ")} = ${ret.distance}칸. 복귀 ${back}칸을 빼면 ${ret.distance - back}칸입니다.`,
     },
     {

@@ -834,7 +834,10 @@ export function createSchedulerScene(
   const observer = new ResizeObserver(() => {
     const kind = kindFor();
     if (kind === L.kind) {
-      frame();
+      // On a phone the viewBox sets the height. Measuring the labels again
+      // on that height change can move the controls by a fraction of a pixel
+      // every frame. The narrow layout only depends on the content and fonts.
+      if (kind === "wide") frame();
       return;
     }
     const run = activeRun;
@@ -847,6 +850,7 @@ export function createSchedulerScene(
     }
   });
   observer.observe(host);
+  document.fonts.addEventListener("loadingdone", frame);
 
   return {
     update,
@@ -876,6 +880,7 @@ export function createSchedulerScene(
     destroy() {
       cancelRun();
       observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", frame);
       stopLabels?.();
       host.replaceChildren();
     },

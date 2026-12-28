@@ -63,7 +63,7 @@ for (const slug of pages.slice(1)) {
 
 test("cpu: the time marker stands on its number at every width", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const width of [390, 768, 1440]) {
+  for (const width of [375, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/cpu/");
     for (let i = 0; i < 3; i++) await page.locator('[data-action="step"]').first().click();

@@ -148,7 +148,7 @@ export function sweepLesson(
         return kind === "scan-look"
           ? `요청이 없는 ${edge}까지 ${Math.abs(step.before.head - edge)}칸을 더 간 뒤 돌아와 ${c}번까지 ${step.distance}칸. LOOK이라면 ${step.before.head}에서 바로 돕니다.`
           : `${edge}에서 돌아 ${c}번까지 ${step.distance}칸(대기 ${w}칸). 돌아선 직후의 구간 ${edge}–${run.steps[0].state.head}은 방금 지나온 곳이라 처리할 요청이 없습니다.`;
-      return `${edge}에서 반대쪽 끝 199로 복귀(199칸)한 뒤 ${c}번까지, 모두 ${step.distance}칸. ${c}번의 대기는 ${w}칸입니다.`;
+      return `복귀 199칸을 포함해 ${step.distance}칸 이동했습니다. ${c}번은 ${w}칸을 기다렸습니다.`;
     }
     const left = step.state.pending;
     if (kind === "scan-look") {
@@ -200,7 +200,7 @@ export function sweepLesson(
     let body: string;
     if (index === turn[alg]) {
       if (alg === "cscan")
-        body = `${side}에 남은 요청이 없어 끝 ${edge}에 닿은 뒤 처리 없이 199로 돌아갔고, 다시 ${side}으로 쓸며 ${eul(`${c}번`)} 처리했습니다.`;
+        body = `${edge}에서 199까지는 요청을 건너뛰고, 다시 ${side}으로 가며 ${eul(`${c}번`)} 처리했습니다.`;
       else if (alg === "scan")
         body = `${side}에 남은 요청이 없어 끝(${edge})까지 간 뒤 방향을 바꿔 가장 가까운 ${eul(`${c}번`)} 처리했습니다.`;
       else
