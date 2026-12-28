@@ -54,6 +54,22 @@ test("a long custom timeline keeps the time keys separate and jumps to the click
   }
 });
 
+test("a single job has no prediction and the explanation follows the CPU", async ({ page }) => {
+  for (const [job, description] of [
+    ["0:1-3-1", "CPU가 쉽니다"],
+    ["0:5", "같은 작업이 새 할당량을 받습니다"],
+  ]) {
+    await page.goto(`/cpu/?lesson=custom&jobs=${job}&q=2&methods=rr,fcfs`);
+    await expect(page.locator('[data-action="custom-open"]')).toBeVisible();
+    await expect(page.locator('[data-action="predict"]')).toHaveCount(0);
+    const next = page.locator('[data-action="next-scene"]');
+    await next.click();
+    await expect(next).not.toContainText(/다른 작업 실행|차례 넘기기/);
+    await next.click();
+    await expect(page.locator("#now-pages")).toContainText(description);
+  }
+});
+
 test("a misconception shows at its 핵심 장면", async ({ page }) => {
   await page.goto("/cpu/");
   // P2 arrives at 1 ms and first runs at 2 ms: the 2 ms scene sets it right.

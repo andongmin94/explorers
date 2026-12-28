@@ -89,8 +89,13 @@ export function CpuCustomSheet({
   const edit = (key: number, patch: Partial<Row>) =>
     setRows((list) => list.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
+  const changeOpen = (next: boolean) => {
+    if (!next) load(config);
+    onOpenChange(next);
+  };
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={changeOpen}>
       <SheetContent aria-labelledby={`${ids}-title`} className="w-[min(640px,calc(100vw-24px))]">
         <SheetHead>
           <Label>{LABELS.custom} · 같은 작업 · 두 방식</Label>
@@ -268,7 +273,7 @@ export function CpuCustomSheet({
             </SheetSection>
           </SheetBody>
           <SheetFoot>
-            <Button type="button" variant="filled" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="filled" onClick={() => changeOpen(false)}>
               취소
             </Button>
             <Button

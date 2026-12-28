@@ -178,7 +178,8 @@ export class Playback {
   async move(next: number, motion = false) {
     const lesson = this.lesson;
     let target = Math.max(0, Math.min(this.lastIndex(), next));
-    if (lesson.gate && target > this.gate && !this.choice) {
+    const needsResolution = lesson.gate && target > this.gate && !this.choice;
+    if (needsResolution) {
       target = this.gate;
       this.playing = false;
     }
@@ -212,6 +213,7 @@ export class Playback {
     )
       this.playing = false;
     this.emit();
+    if (needsResolution) this.show("resolution");
     this.schedule();
   }
   jump(next: number) {

@@ -52,6 +52,14 @@ const eul = (w: string | number) => josa(w, "을/를");
 const SIDE: Record<Direction, string> = { down: "바깥쪽", up: "안쪽" };
 const route = (step: Step) => step.path.join(" → ");
 const moveSign = (step: Step) => Math.sign(step.state.head - step.before.head);
+const SSTF_TIE = "거리가 같으면 먼저 도착한 요청을 고릅니다.";
+
+function sstfTie(step: Step) {
+  const [first, second] = step.candidates;
+  return second && first.distance === second.distance
+    ? `${cyl(first.cylinder)}과 ${eun(cyl(second.cylinder))} 모두 헤드에서 ${first.distance}칸 떨어져 있습니다. 먼저 도착한 ${eul(cyl(first.cylinder))} 선택합니다.`
+    : "";
+}
 
 /** The step where a sweep runs out of requests on its side (-1: never). */
 export const turnOf = (run: Run) =>
@@ -93,7 +101,7 @@ export function customLesson(
 
   const RULES: Record<Algorithm, string> = {
     fcfs: "도착한 순서를 지킵니다. 헤드에서 멀리 있어도 먼저 들어온 요청을 먼저 처리합니다.",
-    sstf: "현재 헤드에서 거리가 가장 짧은 요청을 고릅니다. 요청을 마칠 때마다 다시 잽니다.",
+    sstf: `현재 헤드에서 가장 가까운 요청을 고릅니다. ${SSTF_TIE}`,
     scan: `진행 방향의 요청을 가까운 순서로 처리하고, 그쪽 요청이 없으면 디스크 끝(${edge})까지 간 뒤 방향을 바꿉니다.`,
     look: "진행 방향의 요청을 가까운 순서로 처리하고, 그쪽 요청이 없으면 그 자리에서 방향을 바꿉니다.",
     cscan: `진행 방향으로만 처리합니다. 끝(${edge})에 닿으면 처리 없이 반대쪽 끝(${otherEdge})으로 돌아가 같은 방향으로 다시 쓸어 옵니다. 이 복귀도 이동 칸으로 셉니다.`,
@@ -155,6 +163,7 @@ export function customLesson(
       return `${step.before.head}에서 바로 방향을 바꿔 ${cyl(c)}까지 ${step.distance}칸. 끝(${edge})까지 가지 않았습니다.`;
     }
     const runnerUp = alg === "sstf" ? step.candidates[1] : undefined;
+    if (runnerUp?.distance === step.distance) return SSTF_TIE;
     if (
       runnerUp &&
       index > 1 &&
@@ -192,7 +201,9 @@ export function customLesson(
         .reduce<Candidate | null>((a, b) => (!a || b.distance < a.distance ? b : a), null);
       body = `${eun(`요청 ${step.request!.id}번`)} 남은 요청 중 가장 먼저 도착했습니다.${nearer && nearer.distance < step.distance ? ` 더 가까운 ${cyl(nearer.cylinder)}(${nearer.distance}칸)이 있어도 도착 순서를 따릅니다.` : ""}`;
     } else if (alg === "sstf")
-      body = `직전 헤드 ${step.before.head}에서 가장 가까운 요청이 ${cyl(c)}이었습니다. 다음 선택은 새 위치 ${eul(c)} 기준으로 합니다.`;
+      body =
+        sstfTie(step) ||
+        `직전 헤드 ${step.before.head}에서 가장 가까운 요청이 ${cyl(c)}이었습니다. 다음 선택은 새 위치 ${eul(c)} 기준으로 합니다.`;
     else if (index === turnOf(runs[alg]))
       body =
         alg === "cscan"
@@ -229,7 +240,8 @@ export function customLesson(
           alg === "fcfs"
             ? "OS 스케줄러가 남은 요청 중 먼저 도착한 요청을 큐에서 고릅니다. 가까운 위치인지는 선택 기준이 아닙니다."
             : alg === "sstf"
-              ? `OS 스케줄러가 현재 헤드 ${step.before.head}에서 가장 가까운 요청을 고릅니다. 거리는 |${r.cylinder} − ${step.before.head}| = ${Math.abs(r.cylinder - step.before.head)}입니다.`
+              ? sstfTie(step) ||
+                `OS 스케줄러가 현재 헤드 ${step.before.head}에서 가장 가까운 요청을 고릅니다. 거리는 |${r.cylinder} − ${step.before.head}| = ${Math.abs(r.cylinder - step.before.head)}입니다.`
               : turning
                 ? `${sideNow}에 남은 요청이 없습니다. ${RULES[alg]}`
                 : `OS 스케줄러가 진행 방향(${sideNow})에서 현재 헤드 ${step.before.head}에 가장 가까운 요청을 고릅니다.`,
@@ -264,6 +276,7 @@ export function customLesson(
     const d = step.before.direction;
     const pending = step.before.pending.map((r) => ({ ...r, distance: Math.abs(r.cylinder - at) }));
     const right = step.request!;
+    const tie = alg === "sstf" ? sstfTie(step) : "";
     const picks = new Map<number, Algorithm[]>();
     for (const m of new Set<Algorithm>([...pair, "sstf", "fcfs", "scan", "cscan"])) {
       if (m === alg) continue;
@@ -279,13 +292,15 @@ export function customLesson(
     const why = (r: Candidate) => {
       if (r.id === right.id) {
         if (alg === "fcfs") return `남은 요청 중 가장 먼저 도착한 요청 ${r.id}번입니다.`;
-        if (alg === "sstf") return `헤드 ${at}에서 ${r.distance}칸으로 가장 가깝습니다.`;
+        if (alg === "sstf") return tie || `헤드 ${at}에서 ${r.distance}칸으로 가장 가깝습니다.`;
         if (!turning)
           return `진행 방향(${SIDE[d]})에서 가장 가까운 요청입니다: |${r.cylinder} − ${at}| = ${r.distance}칸.`;
         if (alg === "cscan")
           return `${SIDE[d]}에 요청이 없어 끝 ${edge}에서 ${toOther} 돌아간 뒤 다시 ${SIDE[d]}으로 쓸어 옵니다. 그 길에서 처음 만나는 요청입니다.`;
         return `${SIDE[d]}에 요청이 없어 방향을 바꾸고, 반대 방향에서 가장 가까운 ${cyl(r.cylinder)}으로 갑니다.`;
       }
+      if (tie && r.distance === step.distance)
+        return `${eun(cyl(r.cylinder))} 나중에 도착했습니다.`;
       const by = picks.get(r.id);
       if (by)
         return `${by.map(name).join("·")}의 선택입니다. ${name(alg)}: ${ALL_RULE_SHORT[alg]}.`;
@@ -293,7 +308,9 @@ export function customLesson(
     };
     return {
       question: "다음에 어느 실린더로 갈까요?",
-      prompt: `헤드 ${at}${isSweep(alg) ? `, 진행 방향 ${SIDE[d]}` : ""}. ${name(alg)}의 규칙(${ALL_RULE_SHORT[alg]})대로 고르세요. 버튼은 실린더 번호 순서입니다.`,
+      prompt: tie
+        ? `헤드 ${at}. 남은 요청의 도착 순서는 ${pending.map((r) => r.cylinder).join(" → ")}입니다. SSTF는 가장 가까운 요청을 고릅니다. ${SSTF_TIE}`
+        : `헤드 ${at}${isSweep(alg) ? `, 진행 방향 ${SIDE[d]}` : ""}. ${name(alg)}의 규칙(${ALL_RULE_SHORT[alg]})대로 고르세요. 버튼은 실린더 번호 순서입니다.`,
       choices: pending
         .filter((r) => chosen.has(r.id))
         .sort((x, y) => x.cylinder - y.cylinder || x.id - y.id)
@@ -350,6 +367,7 @@ export function customLesson(
   }));
   function firstQuestion(alg: Algorithm): RecallQuestion {
     const right = runs[alg].steps[1].request!.cylinder;
+    const tie = alg === "sstf" ? sstfTie(runs[alg].steps[1]) : "";
     const labels = [...new Set([right, ...firstPicks.map((p) => p.c)])];
     for (const c of requests.toSorted((x, y) => Math.abs(x - head) - Math.abs(y - head))) {
       if (labels.length >= 3) break;
@@ -357,10 +375,11 @@ export function customLesson(
     }
     return {
       id: `custom-first-${alg}`,
-      question: `헤드 ${head}, ${side}으로 이동 중, 요청(도착 순서) ${requests.join(", ")}. ${nj(name(alg), "이/가")} 처음 처리하는 요청은?`,
+      question: `헤드 ${head}, ${side}으로 이동 중, 요청(도착 순서) ${requests.join(", ")}. ${tie ? SSTF_TIE + " " : ""}${nj(name(alg), "이/가")} 처음 처리하는 요청은?`,
       choices: labels
         .toSorted((x, y) => x - y)
         .map((c) => {
+          if (tie) return { label: String(c), correct: c === right, why: tie };
           const who = firstPicks.filter((p) => p.c === c && p.m !== alg).map((p) => name(p.m));
           return c === right
             ? { label: String(c), correct: true, why: `${name(alg)}: ${RULES[alg]}` }

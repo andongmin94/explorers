@@ -5,6 +5,31 @@ test.use({ reducedMotion: "reduce" });
 const progress = (page: Page) => page.locator('[data-slot="progress"]:visible');
 const seek = (page: Page) => page.locator('[data-plate="deck"] input[type=range]').last();
 
+for (const [slug, field, invalid] of [
+  ["cpu", "bursts", "-7"],
+  ["memory", "refs", "ZZZ"],
+]) {
+  test(`${slug}: discarding an edit restores the running experiment`, async ({ page }) => {
+    await page.goto(`/${slug}/?lesson=custom`);
+    const edit = page.locator('header [data-action="custom"]');
+    const sheet = page.getByRole("dialog");
+    const input = sheet.locator(`[data-custom="${field}"]`).first();
+    const run = sheet.locator('[data-action="custom-run"]');
+    await edit.click();
+    const initial = await input.inputValue();
+    for (const close of ["취소", "Escape"]) {
+      await input.fill(invalid);
+      await expect(run).toBeDisabled();
+      if (close === "Escape") await page.keyboard.press("Escape");
+      else await sheet.getByRole("button", { name: "취소", exact: true }).click();
+      await expect(sheet).toBeHidden();
+      await edit.click();
+      await expect(input).toHaveValue(initial);
+      await expect(run).toBeEnabled();
+    }
+  });
+}
+
 async function recall(page: Page, id: string, choice: number) {
   await page.locator('[data-action="recall"]:visible').click();
   await page.locator(`[data-recall="${id}"] [data-choice="${choice}"]`).click();
@@ -84,6 +109,28 @@ test("disk and git: fractional step links open safely at the start", async ({ pa
   expect(errors).toEqual([]);
 });
 
+test("cpu: only stops on the selected scheduling path count toward its total", async ({ page }) => {
+  await page.goto("/cpu/");
+  const next = page.locator('[data-action="next-scene"]');
+  const fcfs = page.locator('[data-algorithm="fcfs"]');
+  await fcfs.click();
+  for (let i = 0; i < 5; i++) await next.click();
+  await expect(progress(page)).toContainText("핵심 장면 5/5");
+  await page.locator('[data-algorithm="rr"]').click();
+  for (const time of [13, 17, 20]) {
+    await page.locator('[data-tab="scenes"]').click();
+    await page.locator(`[data-milestone][data-time="${time}"]`).click();
+  }
+  await expect(progress(page)).toContainText("핵심 장면 3/7");
+  await fcfs.click();
+  await seek(page).press("End");
+  await expect(progress(page)).toContainText("핵심 장면 5/5");
+  await page.goto("/cpu/?lesson=srtf");
+  await page.locator('[data-algorithm="srtf"]').click();
+  for (let i = 0; i < 6; i++) await next.click();
+  await expect(progress(page)).toContainText("핵심 장면 6/6");
+});
+
 test("cpu: the quantum changes the saved experiment, form and shared URL together", async ({
   page,
 }) => {
@@ -148,6 +195,22 @@ test("protocol: back and forward restore lessons and the packet buttons keep the
   await expect(inspector).toHaveAttribute("data-index", String(index + 1));
   await page.keyboard.press("Escape");
   await expect(inspector).toBeHidden();
+  const active = page.locator(`tr[data-packet="${index + 1}"]`);
+  await expect(active).toBeFocused();
+  for (const control of ['button[data-tab="hex"]', "button[data-layer]"]) {
+    await active.press("Enter");
+    await inspector.locator(control).first().click();
+    await page.keyboard.press("Escape");
+    await expect(inspector).toBeHidden();
+    await expect(active).toBeFocused();
+  }
+  await active.press("Enter");
+  await inspector.locator('[data-ins="prev"]').click();
+  await inspector.locator('[data-ins="prev"]').click();
+  await inspector.locator('[data-ins="close"]').click();
+  const earlier = page.locator(`tr[data-packet="${index - 1}"]`);
+  await expect(earlier).toBeFocused();
+  await expect(earlier).toBeInViewport();
 });
 
 for (const [mode, prediction, next] of [

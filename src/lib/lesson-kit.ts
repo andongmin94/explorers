@@ -88,6 +88,7 @@ function defaultStore(): ProgressStore {
 
 interface Totals {
   scenes: number;
+  sceneIds?: string[];
   recall: number;
   compare: boolean;
 }
@@ -126,7 +127,8 @@ export interface Progress {
 }
 
 export interface ProgressOptions {
-  scenes?: number;
+  /** A count, or the stops on the active path when a lesson has several paths. */
+  scenes?: number | string[];
   recall?: number;
   compare?: boolean;
   store?: ProgressStore;
@@ -148,7 +150,10 @@ export function createProgress(
   { scenes = 0, recall = 0, compare = true, store = defaultStore() }: ProgressOptions = {},
 ): Progress {
   const empty = (): ProgressState => ({ scenes: [], predictions: {}, recall: {}, compared: false });
-  const totals = { scenes, recall, compare };
+  const totals: Totals =
+    typeof scenes === "number"
+      ? { scenes, recall, compare }
+      : { scenes: scenes.length, sceneIds: scenes, recall, compare };
   const saved = readAll(store)[id];
   let state = { ...empty(), ...saved, totals };
   let snapshot = summarize(state);
@@ -240,10 +245,9 @@ function summarize(state: ProgressState): ProgressSummary {
   const right = Object.values(state.recall ?? {}).filter(Boolean).length;
   const recallRight = Math.min(right, totals.recall || right);
   const predictions = Object.values(state.predictions ?? {});
-  const scenesSeen = Math.min(
-    state.scenes?.length ?? 0,
-    totals.scenes || (state.scenes?.length ?? 0),
-  );
+  const scenesSeen = totals.sceneIds
+    ? totals.sceneIds.filter((id) => state.scenes.includes(id)).length
+    : Math.min(state.scenes?.length ?? 0, totals.scenes || (state.scenes?.length ?? 0));
   const compared = Boolean(state.compared);
   const total = totals.scenes + (totals.compare ? 1 : 0) + totals.recall;
   const got =

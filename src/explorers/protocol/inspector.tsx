@@ -72,7 +72,6 @@ export function PacketInspector({
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
     if (event.key === "ArrowLeft") controller.stepInspector(-1);
     else if (event.key === "ArrowRight") controller.stepInspector(1);
-    else if (event.key === "Escape") controller.closeInspector();
     else return;
     event.preventDefault();
   }
@@ -243,13 +242,19 @@ export function PacketInspector({
   const isLit = (offset: number) => Boolean(lit && offset >= lit.from && offset < lit.to);
 
   return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- leaving the inspector clears the lit bytes (pointer only)
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape works from every inspector control.
     <section
       aria-label={translate("Packet inspector")}
       data-index={index}
       data-tab={tab}
       className="pe-inspector pe-fade-in flex min-w-0 flex-col border-separator-soft stacked:border-t console:min-h-0 min-[1100px]:border-s"
       onMouseLeave={() => setLit(null)}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        controller.closeInspector();
+      }}
     >
       <div className="flex items-center gap-2.5 px-4 pt-3 pb-1.5 console:pt-2.5 console:pb-1">
         <span

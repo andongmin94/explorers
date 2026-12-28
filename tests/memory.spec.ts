@@ -33,6 +33,23 @@ for (const path of LESSONS) {
   });
 }
 
+test("OPT marks both pages with no future use correct, then plays the tie-break", async ({
+  page,
+}) => {
+  await page.goto("/memory/?lesson=custom&refs=ABCDA&frames=3&policies=opt,fifo");
+  for (let i = 0; i < 3; i++) await page.locator('[data-action="next"]').click();
+  await page.locator('[data-action="predict"]').click();
+  const sheet = page.getByRole("dialog");
+  await sheet.locator('[data-answer="C"]').click();
+  await expect(sheet).toContainText("맞았습니다");
+  await expect(sheet).toContainText("먼저 적재된 페이지 B");
+  for (const id of ["B", "C"])
+    await expect(sheet.locator(`[data-answer="${id}"]`)).toContainText("정답");
+  await expect(sheet).not.toContainText("null");
+  await sheet.locator('[data-action="quiz-continue"]').click();
+  await expect(page.locator("#lcd-step")).toContainText("4");
+});
+
 test("the access stages and play key fit a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/memory/");

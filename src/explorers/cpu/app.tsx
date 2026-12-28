@@ -9,36 +9,22 @@ import { LessonRail } from "@/components/shell/lesson-rail.tsx";
 import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
-import { createProgress, LABELS, type Progress } from "@/lib/lesson-kit.ts";
-import { currentLesson, progressIdFor } from "@/lib/lesson-rail.ts";
+import { LABELS } from "@/lib/lesson-kit.ts";
+import { currentLesson } from "@/lib/lesson-rail.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { CpuComparison } from "./comparison.tsx";
 import { customQuery, parseCustom, type CustomConfig } from "./custom.ts";
 import { CpuCustomSheet } from "./custom-sheet.tsx";
 import { CpuDeck } from "./deck.tsx";
-import { simulate } from "./engine.ts";
 import { colorOf } from "./format.ts";
 import { josa } from "./josa.ts";
 import { eventLabel } from "./lesson.ts";
-import { LESSONS, METHODS, customLesson, lessonRuns, type Lesson } from "./lessons.ts";
+import { LESSONS, METHODS, customLesson, type Lesson } from "./lessons.ts";
 import { Playback, usePlayback, type PlaybackSnapshot } from "./playback.ts";
 import { CpuPrediction, type Quiz } from "./prediction.tsx";
 import { CpuRecords, type RecordTab } from "./records.tsx";
 import { SchedulerScene } from "./scheduler-scene.tsx";
 import { CpuSide, type SideTab } from "./side.tsx";
-
-/** Progress of this lesson; totals come from its first method at its starting quantum. */
-function lessonProgress(lesson: Lesson): Progress {
-  const first = simulate({
-    algorithm: lesson.methods[0],
-    quantum: lesson.quantum ?? 2,
-    processes: lesson.processes,
-  });
-  return createProgress(progressIdFor("cpu", LESSONS, lesson), {
-    scenes: lesson.content.milestones(first).length,
-    recall: lesson.content.recall(lessonRuns(lesson)).length,
-  });
-}
 
 const isPhone = () => window.matchMedia("(max-width: 759px)").matches;
 const isStacked = () => window.matchMedia("(max-width: 1099px)").matches;
@@ -75,7 +61,7 @@ interface CustomState {
 }
 
 function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: CustomState | null }) {
-  const [playback] = useState(() => new Playback(initial, lessonProgress(initial)));
+  const [playback] = useState(() => new Playback(initial));
   const snap = usePlayback(playback);
   const { lesson, progress } = playback;
   const lessonNumber = String(LESSONS.findIndex((l) => l.id === lesson.id) + 1).padStart(2, "0");
@@ -86,7 +72,7 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
     const config = { ...custom.config, quantum };
     const next = customLesson(config);
     history.replaceState(null, "", "?" + customQuery(config));
-    playback.setQuantum(quantum, { lesson: next, progress: lessonProgress(next) });
+    playback.setQuantum(quantum, next);
   };
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
@@ -131,7 +117,6 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
   );
 
   const openPrediction = () => {
-    playback.pause();
     const prediction = lesson.content.prediction(playback.result, playback.time);
     if (!prediction) return;
     playback.seek(prediction.beforeTime);

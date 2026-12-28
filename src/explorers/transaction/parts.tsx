@@ -145,8 +145,9 @@ export function useFollowRows(
   deps: unknown[],
   {
     before = 0.4,
-    current = (tbody: HTMLTableSectionElement) =>
-      tbody.querySelector<HTMLTableRowElement>('tr[aria-current="true"]'),
+    // Logs contain completed events only. Keep the newest one in view
+    // while the next event animates. Timelines supply their own anchor.
+    current = (tbody: HTMLTableSectionElement) => tbody.rows.item(tbody.rows.length - 1),
   }: {
     before?: number;
     current?: (tbody: HTMLTableSectionElement) => HTMLTableRowElement | null;

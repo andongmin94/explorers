@@ -43,6 +43,27 @@ test("the URL query round-trips; a broken query falls back with a reason", () =>
   assert.equal(readInput("?lesson=custom").problem, null);
 });
 
+test("SSTF explains equal distances in arrival order, including after a reversal", () => {
+  for (const requests of [
+    [60, 40],
+    [40, 60],
+  ]) {
+    const lesson = buildLesson("custom", `?head=50&q=${requests.join(",")}&algs=sstf,fcfs`);
+    const q = lesson.predictionFor("sstf", 1);
+    assert.ok(q.prompt.includes(requests.join(" → ")));
+    assert.match(q.prompt, /거리가 같으면 먼저 도착/);
+    assert.equal(q.choices.find((c) => c.correct)!.label, String(requests[0]));
+    assert.match(q.choices.find((c) => !c.correct)!.why, /나중에 도착/);
+    assert.match(
+      lesson.recapFor("sstf").recall.find((r) => r.id === "custom-first-sstf")!.question,
+      /먼저 도착/,
+    );
+  }
+  const lesson = buildLesson("custom", "?head=53&q=50,60,40&algs=sstf,fcfs");
+  assert.match(lesson.takeawayAt("sstf", 2), /먼저 도착/);
+  assert.match(lesson.lessonAt("sstf", 2).body, /먼저 도착한 60번/);
+});
+
 test("custom lessons run any pair and keep the generic text true", () => {
   const inputs = [
     ...PRESETS.map((p) => p.input),

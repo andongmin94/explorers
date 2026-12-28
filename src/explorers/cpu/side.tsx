@@ -121,7 +121,8 @@ export function CpuSide({
     if (lastAnswer) nowPager.showKey(`recall-why-${lastAnswer}`);
   }, [lastAnswer, answers, nowPager]);
 
-  const hasNext = result.decisions.some((d) => d.time > time && d.candidates.length > 1);
+  const decisions = result.decisions.filter((d) => d.candidates.length > 1);
+  const hasNext = decisions.some((d) => d.time > time);
 
   /* ----- 장면 ----- */
   const milestones = lesson.content.milestones(result);
@@ -240,7 +241,7 @@ export function CpuSide({
                 작업 바꾸기
               </Button>
             )}
-            {!snap.finished && (
+            {!snap.finished && decisions.length > 0 && (
               <Button
                 variant="filled"
                 data-action="predict"

@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { replacementOrder, simulate } from "../engine.ts";
 import { BELADY_STRING, countFaults } from "../policies.ts";
-import { BELADY_PAGES, CLOCK_PAGES, LESSONS, extrasFor, runsFor } from "../lessons.ts";
+import {
+  BELADY_PAGES,
+  CLOCK_PAGES,
+  LESSONS,
+  customLesson,
+  extrasFor,
+  runsFor,
+} from "../lessons.ts";
 import { victimHintsVisible } from "../lesson.ts";
 import type { Algorithm, Run } from "../types.ts";
 
@@ -18,6 +25,27 @@ const victims = (run: Run) =>
     .join("");
 
 /* ---------- Engine: OPT, Clock, frame counts ---------- */
+
+test("OPT accepts every never-used-again page and explains the simulated tie-break", () => {
+  for (const [refs, valid] of [
+    ["ABCDA", "BC"],
+    ["ABCD", "ABC"],
+  ]) {
+    const lesson = customLesson({ refs: [...refs], frames: 3, policies: ["opt", "fifo"] });
+    const run = runsFor(lesson).opt;
+    const quiz = lesson.predict(run.steps[4], run, lesson.modes[0])!;
+    assert.equal(quiz.correctId, valid[0]);
+    assert.equal(run.steps[4].victim, valid[0]);
+    assert.deepEqual(
+      quiz.choices.filter((c) => c.correct).map((c) => c.id),
+      [...valid],
+    );
+    for (const choice of quiz.choices) {
+      assert.doesNotMatch(choice.why, /null|undefined/);
+      if (choice.correct) assert.match(choice.why, new RegExp(`먼저 적재된 페이지 ${valid[0]}`));
+    }
+  }
+});
 
 test("OPT evicts the page whose next access is furthest away (lesson 02 loop)", () => {
   const loop = byId.opt.references;

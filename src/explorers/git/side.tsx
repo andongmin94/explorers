@@ -97,17 +97,17 @@ export function GitSide({
   useEffect(() => {
     playback.setOnShow((key) => {
       onTab("now");
-      requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        nowPager.showKey(key);
         requestAnimationFrame(() => {
           const block = document.getElementById(key);
           if (!block) return;
-          nowPager.showKey(key);
           if (!window.matchMedia(CONSOLE_QUERY).matches)
             block.scrollIntoView({ behavior: "instant", block: "center" });
           const target = key === "terminal" ? block : block.querySelector("button");
           target?.focus({ preventScroll: true });
-        }),
-      );
+        });
+      });
     });
     return () => playback.setOnShow(null);
   }, [playback, onTab, nowPager]);
@@ -431,7 +431,7 @@ export function GitSide({
             next && {
               number: nextNo + 1,
               total: milestones.length,
-              title: next.label,
+              title: index === gate && !choice ? "해결안 선택" : next.label,
               onGo: () => playback.jump(next.index),
             }
           }

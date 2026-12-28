@@ -39,10 +39,10 @@ function useFitRows(box: React.RefObject<HTMLDivElement | null>, deps: unknown[]
       );
       const count = Math.max(1, Math.floor(room / rowHeight));
       if (rows.length <= count) return;
-      const inspected = rows.findIndex((row) => row.dataset.inspected !== undefined);
+      const inspected = el.querySelector("tr[data-inspected]") ?? document.activeElement;
+      const anchor = rows.findIndex((row) => row === inspected);
       let start = rows.length - count;
-      if (inspected >= 0 && inspected < start)
-        start = Math.max(0, inspected - Math.floor(count * 0.4));
+      if (anchor >= 0 && anchor < start) start = Math.max(0, anchor - Math.floor(count * 0.4));
       rows.forEach((row, i) => (row.hidden = i < start || i >= start + count));
     };
     fit();
@@ -66,6 +66,15 @@ export function ProtocolRecords({
     .map((packet, index) => ({ packet, index, status: playback?.packets[index] }))
     .filter(({ status }) => playback?.started && status !== "future");
   const box = useRef<HTMLDivElement>(null);
+  const lastInspected = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const previous = lastInspected.current;
+    lastInspected.current = inspected;
+    if (previous !== null && inspected === null && document.activeElement === document.body)
+      box.current
+        ?.querySelector<HTMLElement>(`tr[data-packet="${previous}"]`)
+        ?.focus({ preventScroll: true });
+  }, [inspected]);
   useFitRows(box, [lesson.id, shown.length, inspected]);
 
   // A new packet scrolls the (stacked) table to its end.

@@ -51,6 +51,23 @@ for (const path of [
   });
 }
 
+test("the event log follows the latest completed event throughout a commit", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/transaction/");
+  await page.locator('[data-record="log"]').click();
+  const seek = page.locator('[data-plate="deck"] input[type=range]').last();
+  await seek.press("End");
+  await seek.press("ArrowLeft");
+  const latest = page.locator('#record-log [data-row-seek="10"]');
+  await expect(latest).toBeVisible();
+  await page.locator('[data-action="next"]').click();
+  await expect(seek).toHaveAttribute("aria-valuetext", /처리 중/);
+  await expect(page.locator('#record-log [data-row-seek="1"]')).toBeHidden();
+  await expect(latest).toBeVisible();
+  await expect(page.locator('#record-log [data-row-seek="11"]')).toBeVisible({ timeout: 10000 });
+});
+
 test.describe("transaction lessons", () => {
   for (const [mode, from, stock] of [
     ["naive", 9, 9],

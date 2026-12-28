@@ -61,6 +61,22 @@ test.describe("Git lessons", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the next scene brings the resolution choices into view on a short console", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/git/?lesson=conflict&step=9");
+    const next = page.locator('[data-action="next-scene"]');
+    await expect(next).toContainText("해결안 선택");
+    await next.click();
+    const both = page.locator('[data-resolution="both"]');
+    await expect(both).toBeFocused();
+    await expect(both).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("#step-count")).toHaveText("09");
+    await both.press("Enter");
+    await expect(page.locator("#step-count")).toHaveText("10");
+  });
+
   test("the conflict waits for a resolution, then shows git status @phone", async ({ page }) => {
     await page.goto("/git/?lesson=conflict&step=9");
     const play = page.locator('[data-action="play"]');

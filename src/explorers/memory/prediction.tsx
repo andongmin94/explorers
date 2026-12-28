@@ -38,7 +38,7 @@ export function MemoryPrediction({
   if (!quiz) return null;
 
   const outcome = quiz.kind === "outcome";
-  const right = quiz.choices.find((c) => c.correct)!;
+  const right = quiz.choices.find((c) => c.id === quiz.correctId)!;
   const chosen = quiz.choices.find((c) => c.id === picked);
   const answer = (id: string) => {
     if (picked !== null) return;
@@ -84,7 +84,7 @@ export function MemoryPrediction({
         )}
         <List className="mt-3">
           {quiz.choices.map((c) => {
-            const correct = picked !== null && c.id === right.id;
+            const correct = picked !== null && c.correct;
             const wrong = picked === c.id && !correct;
             return (
               <button

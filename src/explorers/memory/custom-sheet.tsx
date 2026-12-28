@@ -77,8 +77,13 @@ export function MemoryCustomSheet({
     setText((t) => (refsFromText(t).length >= MAX_REFS ? t : `${t.trim()} ${page}`.trim()));
   const removeLast = () => setText((t) => refsFromText(t).slice(0, -1).join(" "));
 
+  const changeOpen = (next: boolean) => {
+    if (!next) load(config);
+    onOpenChange(next);
+  };
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={changeOpen}>
       <SheetContent aria-labelledby={`${ids}-title`} className="w-[min(620px,calc(100vw-24px))]">
         <SheetHead>
           <Label>{LABELS.custom} · 같은 입력 · 두 정책</Label>
@@ -243,7 +248,7 @@ export function MemoryCustomSheet({
             </SheetSection>
           </SheetBody>
           <SheetFoot>
-            <Button type="button" variant="filled" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="filled" onClick={() => changeOpen(false)}>
               취소
             </Button>
             <Button

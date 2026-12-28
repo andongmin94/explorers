@@ -210,6 +210,9 @@ const VICTIM_RULE: Record<Algorithm, string> = {
 function victimQuiz(step: Step, run: Run, mode: Mode, lesson: Lesson): Quiz {
   const algorithm = run.algorithm;
   const others: Algorithm[] = [...lesson.modes.map((m) => m.algorithm), "fifo", "lru"];
+  const unused = algorithm === "opt" ? step.before.filter((f) => f.nextUseAt === null) : [];
+  const tied = unused.length > 1;
+  const tieWhy = `${unused.map((f) => f.page).join("·")} 모두 다시 쓰이지 않아 어느 쪽을 내보내도 됩니다. 이 실험에서는 그중 먼저 적재된 ${eul(pageName(step.victim!))} 내보냅니다.`;
   return {
     kind: "victim",
     id: `${mode.id}-${step.index}`,
@@ -218,18 +221,18 @@ function victimQuiz(step: Step, run: Run, mode: Mode, lesson: Lesson): Quiz {
     page: step.page,
     history: run.references.slice(0, step.index - 1),
     question: `${step.index}번째 접근은 ${pageName(step.page)}입니다. 어느 페이지를 내보낼까요?`,
-    rule: VICTIM_RULE[algorithm],
+    rule: VICTIM_RULE[algorithm] + (tied ? " 조건에 맞는 페이지 중 하나를 고르세요." : ""),
     choices: step.before.map((frame) => ({
       id: frame.page!,
       label: pageName(frame.page!),
       slot: frame.slot,
-      correct: frame.page === step.victim,
+      correct: frame.page === step.victim || unused.includes(frame),
       // Revealed after answering; showing it up front gives the answer away.
       detail: detailOf(frame, algorithm, step),
-      why: victimWhy(frame, step, algorithm, others),
+      why: tied && unused.includes(frame) ? tieWhy : victimWhy(frame, step, algorithm, others),
     })),
     correctId: step.victim!,
-    answer: pageName(step.victim!),
+    answer: tied ? unused.map((f) => pageName(f.page!)).join(" 또는 ") : pageName(step.victim!),
   };
 }
 

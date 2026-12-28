@@ -57,8 +57,7 @@ const sized = (result: SimResult, t: number, ids: string[]) =>
 /**
  * Scenes follow the run: the start, the first arrival that has to wait
  * (non-preemptive), every SRTF preemption or keep, every pick after a job
- * finishes, and the finish. Ids are by position, so switching method keeps
- * the progress count of the lesson.
+ * finishes, and the finish. Ids are by position within the active method.
  */
 export function milestones(result: SimResult): Milestone[] {
   const points: Milestone[] = [{ time: 0, kind: "start", title: "같은 출발선에서 첫 선택" }];
@@ -77,7 +76,11 @@ export function milestones(result: SimResult): Milestone[] {
     const decision = result.decisions.find((d) => d.time === frame.t);
     if (io && !blocked && has("block")) {
       blocked = true;
-      add(frame.t, "block", "입출력 중에는 다른 작업 실행");
+      add(
+        frame.t,
+        "block",
+        frame.running ? "입출력 중에는 다른 작업 실행" : "입출력 대기로 CPU가 쉼",
+      );
     }
     if (!idled && has("idle")) {
       idled = true;
@@ -85,7 +88,14 @@ export function milestones(result: SimResult): Milestone[] {
     }
     if (has("preempt")) {
       if (result.algorithm === "srtf") add(frame.t, "preempt", "더 짧은 작업이 오면 선점");
-      else if (!sliced) add(frame.t, "slice", "할당량이 끝나면 차례 넘기기");
+      else if (!sliced)
+        add(
+          frame.t,
+          "slice",
+          decision?.candidates.length === 1
+            ? "같은 작업에 할당량 다시 배정"
+            : "할당량이 끝나면 차례 넘기기",
+        );
       sliced = true;
     } else if (decision?.cause === "keep") {
       add(frame.t, "keep", "새 작업이 더 길면 그대로");
@@ -272,16 +282,23 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
       copy = {
         title: "끝난 것은 작업이 아니라 이번 차례",
         body: `${t} ms에 ${old}의 할당량 ${result.quantum} ms가 끝났습니다. 진행한 계산은 보존하고 준비 큐 뒤로 보냅니다. ${pickReason(result, decision)}`,
-        key: "할당량마다 차례가 바뀌어 모든 작업이 빨리 한 번씩 실행됩니다. 대신 각 작업의 완료는 뒤로 밀립니다.",
+        key:
+          decision.candidates.length === 1
+            ? "준비된 다른 작업이 없어 같은 작업이 새 할당량을 받습니다. 이때는 문맥 교환이 일어나지 않습니다."
+            : "할당량이 끝나면 준비 큐에서 기다리던 작업이 먼저 CPU를 받습니다.",
       };
       break;
     }
     case "block": {
       const blockEvent = event("block");
       copy = {
-        title: "입출력 중에는 다른 작업이 CPU를 씁니다",
+        title: at.running
+          ? "입출력 중에는 다른 작업이 CPU를 씁니다"
+          : "입출력을 기다리는 동안 CPU가 쉽니다",
         body: `${t} ms에 ${josa(blockEvent.id!, "가")} CPU 구간을 마치고 ${blockEvent.duration} ms 동안 입출력을 기다립니다. ${at.running ? `그동안 CPU는 ${josa(at.running, "가")} 이어받습니다.` : "준비된 작업이 없어 CPU가 쉽니다."}`,
-        key: "입출력을 기다리는 작업은 준비 큐에 있지 않습니다. 입출력 대기는 대기 시간(준비 큐)에 넣지 않고 반환 시간에만 들어갑니다.",
+        key: at.running
+          ? "입출력을 기다리는 작업은 준비 큐에 있지 않습니다. 입출력 대기는 대기 시간(준비 큐)에 넣지 않고 반환 시간에만 들어갑니다."
+          : "입출력 중인 작업은 준비 큐에 없습니다. 실행할 작업이 준비될 때까지 CPU가 쉽니다.",
       };
       break;
     }

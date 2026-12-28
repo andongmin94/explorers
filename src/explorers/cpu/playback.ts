@@ -4,12 +4,13 @@
 // is driven imperatively (attachScene). Times are ms; -1 is the start screen.
 import { useSyncExternalStore } from "react";
 
-import type { Progress } from "@/lib/lesson-kit.ts";
+import { createProgress, type Progress } from "@/lib/lesson-kit.ts";
+import { progressIdFor } from "@/lib/lesson-rail.ts";
 import { preFrame, simulate } from "./engine.ts";
 import { frameAtMove } from "./lesson.ts";
-import { METHODS, type Lesson } from "./lessons.ts";
+import { LESSONS, METHODS, lessonRuns, type Lesson } from "./lessons.ts";
 import type { SchedulerScene } from "./scene.ts";
-import type { Algorithm, Frame, SceneView, SimEvent, SimResult } from "./types.ts";
+import type { Algorithm, Frame, Milestone, SceneView, SimEvent, SimResult } from "./types.ts";
 
 /** One simulated millisecond at 1× speed. */
 export const STEP_DURATION = 1600;
@@ -66,12 +67,12 @@ export class Playback {
     this.onRewind = fn;
   }
 
-  constructor(lesson: Lesson, progress: Progress) {
+  constructor(lesson: Lesson) {
     this.lesson = lesson;
-    this.progress = progress;
     this.algorithm = lesson.methods[0];
     this.quantum = lesson.quantum ?? 2;
     this.result = this.run();
+    this.progress = this.lessonProgress();
     this.pre = preFrame(this.result);
     this.displayedFrame = this.pre;
   }
@@ -133,6 +134,20 @@ export class Playback {
     return this.lesson.content.milestones(this.result);
   }
 
+  // Keep the original ids for the default method. The other method can have
+  // different stops, even when their positions in the two lists coincide.
+  private sceneId(scene: Milestone) {
+    const id = scene.id ?? scene.kind;
+    return this.algorithm === this.lesson.methods[0] ? id : `${this.algorithm}:${id}`;
+  }
+
+  private lessonProgress() {
+    return createProgress(progressIdFor("cpu", LESSONS, this.lesson), {
+      scenes: this.milestones().map((scene) => this.sceneId(scene)),
+      recall: this.lesson.content.recall(lessonRuns(this.lesson, this.quantum)).length,
+    });
+  }
+
   private render(animate = false, previous: Frame | null = null): Promise<void> {
     const frame = this.frameOf(this.time);
     this.movingEvent = null;
@@ -161,7 +176,7 @@ export class Playback {
       milestones.findLastIndex((m) => m.time <= this.time),
     );
     if (!intro && !move && milestones[active].time === this.time)
-      this.progress.markScene(milestones[active].id ?? milestones[active].kind);
+      this.progress.markScene(this.sceneId(milestones[active]));
     this.emit();
   }
 
@@ -281,12 +296,9 @@ export class Playback {
     this.algorithm = algorithm;
     this.reconfigure();
   }
-  setQuantum(quantum: number, experiment?: { lesson: Lesson; progress: Progress }) {
+  setQuantum(quantum: number, experiment?: Lesson) {
     if (quantum === this.quantum) return;
-    if (experiment) {
-      this.lesson = experiment.lesson;
-      this.progress = experiment.progress;
-    }
+    if (experiment) this.lesson = experiment;
     this.quantum = quantum;
     this.reconfigure();
   }
@@ -296,6 +308,7 @@ export class Playback {
     ++this.transitionId;
     this.transitioning = false;
     this.result = this.run();
+    this.progress = this.lessonProgress();
     this.pre = preFrame(this.result);
     this.time = -1;
     this.accumulator = 0;
