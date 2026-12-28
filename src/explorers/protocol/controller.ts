@@ -199,7 +199,7 @@ export class ProtocolController {
     // (and lays the labels out again) when the fonts are in.
     scene.overview(this.lesson.nodes, this.lesson.labels);
     const begin = () => {
-      if (this.network && !this.player) this.selectLesson(this.lesson.id, true);
+      this.ready();
     };
     if (typeof document !== "undefined" && document.fonts?.ready)
       void document.fonts.ready.then(begin);
@@ -240,6 +240,14 @@ export class ProtocolController {
       );
       return;
     }
+    if (!fromUrl && typeof history !== "undefined") {
+      history.pushState(null, "", lessonUrl(lessonId));
+    }
+    this.startLesson(lesson);
+  }
+
+  // Starting the initial player when fonts arrive must not cancel a pending selection.
+  private startLesson(lesson: Lesson) {
     this.cancelQuiz();
     this.inspected = null;
     this.player?.dispose();
@@ -249,10 +257,6 @@ export class ProtocolController {
     this.stops = getGuidedStops(lesson);
     const stops = this.stops;
     this.playback = null;
-    // Each lesson has its own URL (?lesson=…), so a reload keeps it.
-    if (!fromUrl && typeof history !== "undefined") {
-      history.pushState(null, "", lessonUrl(lessonId));
-    }
     // Asynchronous notifications must not read a newer lesson.
     const player = createLessonPlayer(
       lesson,
@@ -369,7 +373,7 @@ export class ProtocolController {
    * the fonts; a press before that starts it at once instead of being lost.
    */
   private ready() {
-    if (!this.player && this.network) this.selectLesson(this.lesson.id, true);
+    if (!this.player && this.network) this.startLesson(this.lesson);
     return this.player;
   }
 

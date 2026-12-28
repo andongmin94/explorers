@@ -175,3 +175,28 @@ for (const [mode, prediction, next] of [
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 }
+
+test("protocol: font loading cannot cancel the selected lesson", async ({ page }) => {
+  const fonts = Promise.withResolvers<void>();
+  const lesson = Promise.withResolvers<void>();
+  await page.route(/\.woff2(\?|$)/, async (route) => {
+    await fonts.promise;
+    await route.continue();
+  });
+  await page.route(/\/(https\.ts|https-[\w-]+\.js)(\?|$)/, async (route) => {
+    await lesson.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("/protocol/", { waitUntil: "commit" });
+    await page.locator('button[data-lesson="https"]').click();
+    fonts.resolve();
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    lesson.resolve();
+    await expect(page).toHaveTitle(/^HTTPS ·/);
+    await expect(page).toHaveURL(/lesson=https/);
+  } finally {
+    fonts.resolve();
+    lesson.resolve();
+  }
+});
