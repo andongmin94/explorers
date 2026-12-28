@@ -177,6 +177,7 @@ test("the sitemap at the root lists every page", async ({ request }) => {
 });
 
 // The learner reads the answer's evidence in the scene: the sheet never covers it.
+// Give each viewport its own setup and timeout (nine events before the transaction quiz).
 for (const [slug, steps] of [
   ["cpu", 0],
   ["memory", 4],
@@ -184,14 +185,14 @@ for (const [slug, steps] of [
   ["git", 3],
   ["transaction", 9],
 ] as const)
-  test(`${slug}: a prediction opens beside the scene, not over it`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const [width, height] of [
-      [1440, 900],
-      [1280, 720],
-      [844, 390],
-      [390, 844],
-    ]) {
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 720],
+    [844, 390],
+    [390, 844],
+  ])
+    test(`${slug}: prediction beside the scene at ${width}×${height}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height });
       await page.goto(`/${slug}/`);
       for (let i = 0; i < steps; i++) await page.locator('[data-action="next"]').click();
@@ -202,23 +203,19 @@ for (const [slug, steps] of [
       const sheet = page.getByRole("dialog");
       await expect(sheet).toBeVisible();
       await expect
-        .poll(
-          async () => {
-            const a = (await sheet.boundingBox())!;
-            const b = (await page
-              .locator('[data-plate="stage"] :is(svg[role="img"], .cpu-scene-svg)')
-              .first()
-              .boundingBox())!;
-            const x = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-            const y = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-            const inside = a.x >= 0 && a.y >= 0 && a.y + a.height <= height + 1;
-            return inside && b.y > -60 && Math.min(x, y) <= 24;
-          },
-          { message: `${width}×${height}` },
-        )
+        .poll(async () => {
+          const a = (await sheet.boundingBox())!;
+          const b = (await page
+            .locator('[data-plate="stage"] :is(svg[role="img"], .cpu-scene-svg)')
+            .first()
+            .boundingBox())!;
+          const x = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+          const y = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+          const inside = a.x >= 0 && a.y >= 0 && a.y + a.height <= height + 1;
+          return inside && b.y > -60 && Math.min(x, y) <= 24;
+        })
         .toBe(true);
-    }
-  });
+    });
 
 test("a new lesson starts at 0% with its start key lit; the key turns plain once it runs", async ({
   page,
