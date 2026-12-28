@@ -17,7 +17,7 @@ const byId = Object.fromEntries(LESSONS.map((lesson) => [lesson.id, lesson]));
 /** Every lesson: 2–4 misconceptions, real scene numbers, no unfilled values. */
 function checkMisconceptions(lesson: Lesson) {
   const runs = runsFor(lesson);
-  const items = lesson.misconceptions(runs, extrasFor(lesson));
+  const items = lesson.misconceptions(runs, extrasFor(lesson), runs[lesson.modes[0].id], true);
   const scenes = lesson.milestones(runs).length;
   assert.ok(items.length >= 2 && items.length <= 4, `${lesson.id}: ${items.length}`);
   assert.equal(new Set(items.map((m) => m.id)).size, items.length, `${lesson.id} ids`);
@@ -40,6 +40,24 @@ function checkMisconceptions(lesson: Lesson) {
 
 for (const lesson of LESSONS)
   test(`${lesson.id}: misconceptions with their 핵심 장면`, () => void checkMisconceptions(lesson));
+
+test("first access shows only the active policy's current counts, recap shows its totals", () => {
+  for (const lesson of [
+    byId["fifo-lru"],
+    customLesson({ refs: [..."ABCADABEAB"], frames: 3, policies: ["lru", "opt"] }),
+  ]) {
+    const runs = runsFor(lesson);
+    const active = runs[lesson.modes[1].id];
+    const evidence = (finished: boolean) =>
+      lesson
+        .misconceptions(runs, extrasFor(lesson), active, finished)
+        .find((m) => m.id === "fault-error")!.check;
+    const name = active.algorithm.toUpperCase();
+    assert.ok(evidence(false).includes(`${name}의 첫 접근까지 부재 1회, 교체 0회`));
+    assert.doesNotMatch(evidence(false), /부재 [2-9]회/);
+    assert.ok(evidence(true).includes(`${name}의 부재 ${active.stats.faults}회`));
+  }
+});
 
 test("misconception evidence quotes the engine's numbers", () => {
   const text = (id: string) =>
@@ -134,7 +152,9 @@ test("custom lesson: the generic text holds for any input", () => {
         );
         assert.ok(sentences(d.body) <= 3, `${id} ${step.index}: ${d.body}`);
         const quiz = lesson.predict(step, run, mode);
+        if (config.frames === 1) assert.equal(quiz, null, id);
         if (quiz) {
+          assert.ok(quiz.choices.length > 1, id);
           assert.equal(quiz.correctId, step.victim, id);
           assert.ok(
             scenes.some((s) => s.index === quiz.atIndex - 1),

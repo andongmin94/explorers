@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ALGORITHMS, DEFAULT_PROCESSES, preFrame, simulate } from "../engine.ts";
+import { parseCustom, processesOf } from "../custom.ts";
 import { LESSONS, METHODS, lessonRuns, type Lesson, type LessonContent } from "../lessons.ts";
 import type { Algorithm, ProcessDef, SimResult } from "../types.ts";
 import { currentLesson, nextLesson, progressIdFor } from "@/lib/lesson-rail.ts";
@@ -265,6 +266,29 @@ test("02 and 03 compare their two methods with the engine's numbers", () => {
   assert.match(three.body, /SJF 9.33 ms, SRTF 6.33 ms/);
   assert.match(three.body, /1 ms에 P2가 도착한 순간/);
   assert.match(three.caveat!, /SJF 2회, SRTF 3회/);
+});
+
+test("custom scheduling distinguishes ready jobs, CPU bursts and returns from I/O", () => {
+  const content = byId.custom.content;
+  const custom = (algorithm: Algorithm, jobs: string) =>
+    simulate({ algorithm, processes: processesOf(parseCustom(`?jobs=${jobs}`).config) });
+  const sjf = custom("sjf", "0:1-6-1,0:1,0:4");
+  const next = content.chapter(sjf.frames[2], sjf);
+  assert.match(next.title, /P3만 실행 가능/);
+  assert.match(next.body, /준비된 작업은 P3뿐/);
+  const fcfs = custom("fcfs", "0:5-2-1,1:1");
+  assert.match(content.chapter(fcfs.frames[1], fcfs).body, /P1의 현재 CPU 구간/);
+
+  for (const burst of [1, 5]) {
+    const srtf = custom("srtf", `0:1-2-${burst},0:7`);
+    const quiz = content.prediction(srtf, 2)!;
+    assert.deepEqual(quiz.joined, [`P1 입출력 완료 · ${burst} ms`]);
+    assert.equal(quiz.decision.chosen, burst === 1 ? "P1" : "P2");
+    const scene = content.chapter(srtf.frames[3], srtf);
+    assert.match(scene.body, /입출력을 마치고/);
+    assert.doesNotMatch(scene.body, /도착했습니다/);
+    if (burst === 5) assert.match(scene.title, /같거나/);
+  }
 });
 
 test("03: the predictions ask about the preemption and the keep", () => {

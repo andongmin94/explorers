@@ -34,7 +34,7 @@ import { getKeySteps } from "./quiz.ts";
 import { NETWORK_SHORT_LABELS, PACKET_COLORS } from "./simulation/network-drawing.ts";
 import type { Lesson } from "./types.ts";
 
-export type SideTab = "lesson" | "steps";
+type SideTab = "lesson" | "steps";
 
 const bodyClass = cn(
   "fit-column px-3.5 pt-2.5 pb-4 phone:px-3",
@@ -263,17 +263,14 @@ function lessonItems(
 export function ProtocolSide({
   controller,
   snap,
-  tab,
-  onTab,
   progressVersion,
 }: {
   controller: ProtocolController;
   snap: Snapshot;
-  tab: SideTab;
-  onTab: (tab: SideTab) => void;
   progressVersion: number;
 }) {
   const { lesson, playback, holding: pending } = snap;
+  const [tab, setTab] = useState<SideTab>("lesson");
   const lessonPager = usePager();
   const stepsPager = usePager();
   const state = playback ? buildOverviewState(playback, lesson, snap.order, { pending }) : null;
@@ -288,43 +285,32 @@ export function ProtocolSide({
 
   // 확인 문제 answers belong to this lesson's 정리 (a new lesson starts fresh).
   const [answers, setAnswers] = useState<{
-    lesson: string;
     picked: Record<string, number>;
     last: string | null;
   }>({
-    lesson: lesson.id,
     picked: {},
     last: null,
   });
-  const picked = answers.lesson === lesson.id ? answers.picked : {};
+  const { picked } = answers;
   const onAnswer = (id: string, index: number, correct: boolean) => {
     markRecall(lesson, id, correct);
     sharedProgress.markRecall(`${lesson.id}:${id}`, correct);
-    setAnswers({ lesson: lesson.id, picked: { ...picked, [id]: index }, last: id });
+    setAnswers({ picked: { ...picked, [id]: index }, last: id });
   };
-  const lastAnswer = answers.lesson === lesson.id ? answers.last : null;
   useEffect(() => {
-    if (lastAnswer) lessonPager.showKey(`recall-why-${lastAnswer}`);
-  }, [lastAnswer, answers, lessonPager]);
+    if (answers.last) lessonPager.showKey(`recall-why-${answers.last}`);
+  }, [answers, lessonPager]);
 
   const resetKey = state ? `${lesson.id}:${state.view}:${state.rank}:${state.held}` : lesson.id;
   // New content slides in from the side it comes from (the vanilla slideContent).
   const [motion, setMotion] = useState({
     key: resetKey,
     rank: state?.rank ?? -1,
-    order: snap.order,
     dir: 1,
   });
   if (motion.key !== resetKey) {
-    const dir =
-      snap.order !== motion.order
-        ? snap.order > motion.order
-          ? 1
-          : -1
-        : (state?.rank ?? -1) >= motion.rank
-          ? 1
-          : -1;
-    setMotion({ key: resetKey, rank: state?.rank ?? -1, order: snap.order, dir });
+    const rank = state?.rank ?? -1;
+    setMotion({ key: resetKey, rank, dir: rank >= motion.rank ? 1 : -1 });
   }
 
   const items = state ? lessonItems(state, summary, picked, onAnswer) : [];
@@ -379,6 +365,12 @@ export function ProtocolSide({
   const recall = info?.recall ?? [];
   const quizLeft = summary.recallRight < summary.recallTotal;
   const { count: pages } = usePagerState(lessonPager);
+  const showRecall = (key: string) => {
+    if (tab === "lesson") return lessonPager.showKey(key);
+    setTab("lesson");
+    // Wait for the newly mounted lesson list to measure the question's page.
+    requestAnimationFrame(() => lessonPager.showKey(key));
+  };
   const { available, upcoming } = snap;
   const quizFoot = !recapFoot && upcoming;
 
@@ -422,7 +414,7 @@ export function ProtocolSide({
       aria-labelledby="side-label"
       className="min-[1100px]:flex min-[1100px]:flex-col min-[1100px]:[contain:size]"
     >
-      <Tabs value={tab} onValueChange={(value) => onTab(value as SideTab)}>
+      <Tabs value={tab} onValueChange={(value) => setTab(value as SideTab)}>
         <PlateHead className="gap-2 pe-3.5">
           <Label id="side-label" className="overflow-hidden whitespace-nowrap">
             <Index>B</Index> <span className="panel-title">{title}</span>
@@ -471,8 +463,8 @@ export function ProtocolSide({
         )}
         {recapFoot && (
           <PlateFoot className="border-t-0 px-3.5 py-2.5">
-            {recall.length > 0 && pages > 1 && (
-              <RecallKey pager={lessonPager} recall={recall} summary={summary} primary={quizLeft} />
+            {recall.length > 0 && (tab === "steps" || pages > 1) && (
+              <RecallKey recall={recall} summary={summary} primary={quizLeft} onShow={showRecall} />
             )}
             {nextProtocol ? (
               <Button

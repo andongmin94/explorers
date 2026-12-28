@@ -169,6 +169,25 @@ test("git: replay keeps the selected merge and credits its four scenes", async (
   await expect(progress(page)).toContainText("핵심 장면 4/4");
 });
 
+test("protocol: recall opens from scenes and the next lesson starts on its explanation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/protocol/");
+  await page.locator('[data-speed="2"]').click();
+  await page.locator('[data-action="guided"]').click();
+  await seek(page).press("End");
+  const recallKey = page.locator('[data-action="recall"]');
+  await expect(recallKey).toBeVisible({ timeout: 15000 });
+  await page.locator('[data-tab="steps"]').click();
+  await recallKey.click();
+  await expect(page.locator("[data-recall] [data-choice]").first()).toBeVisible();
+  await page.locator('[data-tab="steps"]').click();
+  await page.locator('[data-next-lesson="https"]').click();
+  await expect(page).toHaveTitle(/^HTTPS ·/);
+  await expect(page.locator('[data-tab="lesson"]')).toHaveAttribute("aria-selected", "true");
+});
+
 test("protocol: back and forward restore lessons and the packet buttons keep their shortcuts", async ({
   page,
 }) => {

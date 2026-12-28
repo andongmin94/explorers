@@ -147,7 +147,7 @@ export function MemorySide({
     });
   }
   // 오개념 바로잡기 beside the 핵심 note at its 핵심 장면 (정리 lists them all at the end).
-  const misconceptions = lesson.misconceptions(playback.runs, playback.extras);
+  const misconceptions = lesson.misconceptions(playback.runs, playback.extras, run, finished);
   const sceneNo = playback.milestones.findIndex((m) => m.index === shown.index) + 1;
   if (!busy && !finished && sceneNo > 0) {
     for (const item of misconceptionsAt(misconceptions, sceneNo))

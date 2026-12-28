@@ -182,16 +182,21 @@ export function parseCustom(search: string): { config: CustomConfig; errors: str
   const q = new URLSearchParams(search);
   if (!q.has("jobs") && !q.has("q") && !q.has("methods"))
     return { config: DEFAULT_CUSTOM, errors: [] };
-  const jobs = (q.get("jobs") ?? "")
-    .split(",")
-    .filter(Boolean)
-    .map((part) => {
-      const [arrival, bursts = ""] = part.split(":");
-      return {
-        arrival: /^\d+$/.test(arrival) ? Number(arrival) : Number.NaN,
-        bursts: burstsFromText(bursts),
-      };
-    });
+  const parts =
+    q
+      .get("jobs")
+      ?.split(",")
+      .map((job) => job.split(":")) ?? [];
+  const invalid = parts.findIndex((part) => part.length !== 2);
+  if (invalid >= 0)
+    return {
+      config: DEFAULT_CUSTOM,
+      errors: [`P${invalid + 1}의 조건은 ‘도착 시각:구간 길이’ 형식으로 입력하세요. 예시 0:2-3-1`],
+    };
+  const jobs = parts.map(([arrival, bursts]) => ({
+    arrival: /^\d+$/.test(arrival) ? Number(arrival) : Number.NaN,
+    bursts: burstsFromText(bursts),
+  }));
   const config = {
     jobs,
     quantum: Number(q.get("q") ?? DEFAULT_CUSTOM.quantum),

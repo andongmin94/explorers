@@ -126,7 +126,7 @@ export function CpuPrediction({
                 </dd>
               </div>
               <div>
-                <Label as="dt">{decision.time} ms에 들어오는 작업</Label>
+                <Label as="dt">{decision.time} ms에 준비되는 작업</Label>
                 <dd>
                   {prediction.joined.join(" · ") ||
                     (hasIo ? "도착·입출력 복귀 없음" : "새로 도착하는 작업 없음")}

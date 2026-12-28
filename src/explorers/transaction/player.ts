@@ -37,14 +37,11 @@ export interface PlayerOptions {
   mode: string;
   /** Guided play halts after these events. */
   stopAt: (mode: string, index: number) => boolean;
-  /** Called on every change (the vanilla render()): progress bookkeeping. */
-  onRender?: (snap: PlayerSnapshot) => void;
 }
 
 export class Player {
   private runs: PlayerOptions["runs"];
   private stopAt: PlayerOptions["stopAt"];
-  private onRender: PlayerOptions["onRender"];
   private scene: TxScene | null = null;
 
   mode: string;
@@ -68,11 +65,10 @@ export class Player {
   private listeners = new Set<() => void>();
   private cached: PlayerSnapshot | null = null;
 
-  constructor({ runs, mode, stopAt, onRender }: PlayerOptions) {
+  constructor({ runs, mode, stopAt }: PlayerOptions) {
     this.runs = runs;
     this.mode = mode;
     this.stopAt = stopAt;
-    this.onRender = onRender;
   }
 
   /* ---------- store ---------- */
@@ -102,8 +98,6 @@ export class Player {
   /** The vanilla render(): repaint from the state (React does the painting). */
   private render() {
     this.cached = null;
-    const snap = this.snapshot();
-    this.onRender?.(snap);
     // The phase text belongs to the event in flight.
     if (!this.s.busy && this.phaseBody) {
       this.phaseBody = "";
@@ -157,20 +151,24 @@ export class Player {
   pause = () => {
     const s = this.s;
     s.playing = false;
-    s.revealingResult = false;
     if (s.timer) clearTimeout(s.timer);
     s.timer = null;
     s.paused = s.busy;
     this.scene?.pause();
     this.render();
   };
+  // A pause keeps the requested destination. Manual navigation cancels it.
+  private stop() {
+    this.s.revealingResult = false;
+    this.pause();
+  }
   private schedule() {
     const s = this.s;
     if (s.timer) clearTimeout(s.timer);
     if (s.playing && !s.busy && s.index < this.last())
       s.timer = setTimeout(() => void this.move(s.index + 1, true), 520 / s.speed);
   }
-  move = async (next: number, motion = false) => {
+  private move = async (next: number, motion = false) => {
     const s = this.s;
     const token = ++s.revision;
     if (s.timer) clearTimeout(s.timer);
@@ -196,7 +194,7 @@ export class Player {
     this.schedule();
   };
   jump = (next: number) => {
-    this.pause();
+    this.stop();
     return this.move(next, false);
   };
   play = () => {
@@ -215,13 +213,13 @@ export class Player {
   };
   replay = async () => {
     const target = this.s.index;
-    this.pause();
+    this.stop();
     await this.move(target - 1, false);
     await this.move(target, true);
   };
   restart = () => {
     const s = this.s;
-    this.pause();
+    this.stop();
     s.revision++;
     s.index = 0;
     s.done = 0;
@@ -231,7 +229,7 @@ export class Player {
     this.render();
   };
   next = () => {
-    this.pause();
+    this.stop();
     return this.move(this.s.index + 1, true);
   };
   /** Keep the intermediate events and speed, skipping guided stops only for this answer. */

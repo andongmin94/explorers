@@ -3,7 +3,7 @@
 // shell comes from src/components/shell, the lesson (page.ts) brings its
 // runs, scene, 해설, records and comparison.
 import { ChartColumnIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { Console, Footer, Kbd, Stage } from "@/components/shell/console.tsx";
 import { sceneBoxClass } from "@/components/shell/console.tsx";
@@ -25,33 +25,35 @@ import { TxComparison, TxPrediction } from "./sheets.tsx";
 import { TxSide, type SideTab } from "./side.tsx";
 import type { Quiz } from "./types.ts";
 
-/** Progress of one lesson, under its own id (transaction, transaction:deadlock, …). */
-function lessonProgress(page: TxPage) {
-  return createProgress(progressIdFor(EXPLORER, LESSONS, page.lessonId), {
-    scenes: 5,
-    recall: page.recap.recall.length,
-  });
-}
-
 export function App({ page }: { page: TxPage }) {
   const lesson = lessonById(page.lessonId)!;
-  const [progress] = useState(() => lessonProgress(page));
   const [player] = useState(
     () =>
       new Player({
         runs: page.runs,
         mode: page.modes[0],
         stopAt: page.stopAt,
-        // A 핵심 장면 counts once its event is on screen (not while it plays).
-        onRender: (snap) => {
-          if (snap.busy) return;
-          const step = page.runs[snap.mode].steps[snap.done];
-          const at = page.milestones(snap.mode).findIndex((m) => m.index === step.index);
-          if (at >= 0) progress.markScene(at + 1);
-        },
       }),
   );
   const snap = usePlayer(player);
+  // Keep the original scene numbers for the default run. Only comparison and
+  // recall are shared: an event in the other run can teach a different lesson.
+  const { progress, scenes } = useMemo(() => {
+    const scenes = page.milestones(snap.mode).map((m, i) => ({
+      index: m.index,
+      id: snap.mode === page.modes[0] ? String(i + 1) : `${snap.mode}:${i + 1}`,
+    }));
+    const progress = createProgress(progressIdFor(EXPLORER, LESSONS, page.lessonId), {
+      scenes: scenes.map((m) => m.id),
+      recall: page.recap.recall.length,
+    });
+    return { progress, scenes };
+  }, [page, snap.mode]);
+  useLayoutEffect(() => {
+    if (snap.busy) return;
+    const scene = scenes.find((m) => m.index === snap.done);
+    if (scene) progress.markScene(scene.id);
+  }, [progress, scenes, snap.done, snap.busy]);
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("lesson");
@@ -69,7 +71,7 @@ export function App({ page }: { page: TxPage }) {
     scene?.focus({ preventScroll: true });
     scene?.scrollIntoView({ block: "nearest", behavior: "instant" });
     if (quiz?.revealToEnd) void player.revealResult();
-    else void player.move(player.snapshot().index + 1, true);
+    else void player.next();
   };
   const openComparison = () => {
     player.pause();

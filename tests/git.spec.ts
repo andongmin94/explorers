@@ -77,6 +77,25 @@ test.describe("Git lessons", () => {
     await expect(page.locator("#step-count")).toHaveText("10");
   });
 
+  test("rewinding a conflict keeps the same resolution for both navigation controls", async ({
+    page,
+  }) => {
+    await page.goto("/git/?lesson=conflict&step=9");
+    const play = page.locator('[data-action="play"]');
+    await play.click();
+    const ours = page.locator('[data-resolution="ours"]');
+    await ours.click();
+    for (const action of ["next", "next-scene"]) {
+      await expect(page.locator("#lesson-title")).toHaveText("충돌 표시를 지운 파일");
+      await page.locator('[data-action="back"]').click();
+      await expect(ours).toHaveAttribute("aria-pressed", "true");
+      await expect(play).not.toHaveAccessibleName("해결안 선택");
+      await page.locator(`[data-action="${action}"]`).click();
+      await expect(page.locator("#step-count")).toHaveText("10");
+      await expect(page.locator("#chosen-label")).toHaveText("main 문장 유지");
+    }
+  });
+
   test("the conflict waits for a resolution, then shows git status @phone", async ({ page }) => {
     await page.goto("/git/?lesson=conflict&step=9");
     const play = page.locator('[data-action="play"]');

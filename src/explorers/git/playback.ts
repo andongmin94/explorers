@@ -208,7 +208,7 @@ export class Playback {
     this.render();
     if (
       index === this.lastIndex() ||
-      index === this.gate ||
+      (index === this.gate && !this.choice) ||
       (this.playing && this.guided && this.guidedStops().includes(index))
     )
       this.playing = false;
@@ -240,7 +240,7 @@ export class Playback {
       this.pause();
       return;
     }
-    if (this.index === this.gate && !this.busy) {
+    if (this.index === this.gate && !this.choice && !this.busy) {
       this.show("resolution");
       return;
     }

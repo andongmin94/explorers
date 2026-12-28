@@ -104,6 +104,9 @@ test("custom input: parse, validate and share through the URL", () => {
     assert.ok(burstsFromText(input).some(Number.isNaN), input);
   }
   assert.match(parseCustom("?lesson=custom&jobs=0:-5").errors.join(" "), /P1의 구간 길이/);
+  const truncated = parseCustom("?lesson=custom&jobs=0:2:9,1:3&q=2&methods=rr,fcfs");
+  assert.deepEqual(truncated.config, DEFAULT_CUSTOM);
+  assert.match(truncated.errors.join(" "), /P1.*도착 시각:구간 길이/);
   assert.ok(Number.isNaN(burstsFromText("5 x")[1]));
   assert.deepEqual(processesOf(config)[0], {
     id: "P1",

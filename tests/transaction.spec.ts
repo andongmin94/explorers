@@ -93,6 +93,47 @@ test.describe("transaction lessons", () => {
       await expect(page.locator('[data-action="play"]')).toContainText("다시 재생");
     });
 
+  test("lost update: pausing a final stock reveal preserves the destination", async ({ page }) => {
+    test.setTimeout(45_000);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/transaction/");
+    await page.locator('[data-mode="locked"]').click();
+    const seek = page.locator('[data-plate="deck"] input[type=range]').last();
+    await seek.press("End");
+    for (let i = 0; i < 4; i++) await seek.press("ArrowLeft");
+    await page.locator('[data-action="predict"]').click();
+    await page.locator('[data-answer="8"]').click();
+    await page.locator('[data-action="quiz-continue"]').click();
+    const play = page.locator('[data-action="play"]');
+    await play.click();
+    await expect(play).toHaveAccessibleName("재생");
+    await expect(page.locator("#step-count")).toHaveText("08");
+    await page.locator('[data-speed="2"]').click();
+    await play.click();
+    await expect(page.locator("#lesson-title")).toContainText("최종 8개", { timeout: 15000 });
+    await expect(page.locator('[data-action="guided"]')).toBeChecked();
+  });
+
+  test("deadlock: viewing the same-order run cannot complete detection and rollback", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1680, height: 1050 });
+    await page.goto("/transaction/deadlock.html");
+    const progress = page.locator('[data-slot="progress"]');
+    for (const [order, events] of [
+      ["opposite", [4, 6, 10]],
+      ["same", [6, 7, 9]],
+      ["opposite", [10]],
+    ] as const) {
+      await page.locator(`[data-order="${order}"]`).click();
+      await page.locator('[data-tab="scenes"]').click();
+      for (const event of events)
+        await page.locator(`[data-milestone][data-seek="${event}"]`).click();
+      await page.locator('[data-tab="lesson"]').click();
+      await expect(progress).toContainText("핵심 장면 3/5");
+    }
+  });
+
   test("lost update: the 핵심 장면 of the uncommitted write sets a misconception right", async ({
     page,
   }) => {

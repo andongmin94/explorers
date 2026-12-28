@@ -52,6 +52,16 @@ test.describe("disk lesson", () => {
     await expect(page.locator("#lcd-head")).toHaveText(/^53/);
   });
 
+  test("one remaining option skips prediction even through a direct link", async ({ page }) => {
+    for (const query of ["q=40", "q=40,60&step=1"]) {
+      await page.goto(`/disk/?lesson=custom&head=50&${query}&algs=sstf,fcfs&dialog=predict`);
+      await expect(page.locator("#lesson-title")).toBeAttached();
+      await expect(page.locator('[data-action="predict"]')).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator('[data-action="next"]')).toBeEnabled();
+    }
+  });
+
   test("a prediction hides the answer until it is given, then plays it", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/disk/?lesson=scan-look");

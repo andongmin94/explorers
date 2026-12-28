@@ -171,7 +171,7 @@ export interface Lesson {
   predict(step: Step | undefined, run: Run, mode: Mode): Quiz | null;
   recap(runs: Runs, extras: Extras): Recap;
   /** 오개념 바로잡기: 2–4 beliefs this lesson's run sets right, each at its 핵심 장면. */
-  misconceptions(runs: Runs, extras: Extras): Misconception[];
+  misconceptions(runs: Runs, extras: Extras, active: Run, finished: boolean): Misconception[];
   forkText(runs: Runs, extras: Extras): string;
   compareNote(runs: Runs, extras: Extras): string;
 }

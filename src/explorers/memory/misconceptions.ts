@@ -19,36 +19,42 @@ const resident = (step: Step) =>
   step.frames.map((frame) => frame.page).filter((page): page is string => page !== null);
 const list = (pages: string[]) => pages.join("·") || "없음";
 
-/** The page fault is not an error (every lesson can show it at its first fault). */
-export function faultIsNoError(run: Run, scene: number, name: string): Misconception {
+const NAMES = { fifo: "FIFO", lru: "LRU", opt: "OPT", clock: "클럭" } as const;
+
+/** At the first access only show what has happened. Totals belong to the recap. */
+function faultIsNoError(run: Run, finished: boolean): Misconception {
   const first = run.steps[1];
+  const name = NAMES[run.algorithm];
+  const counts = finished
+    ? `${name}의 부재 ${run.stats.faults}회는 모두 이렇게 처리됐고, 그중 ${cold(run)}회는 처음 참조한 강제 부재입니다.`
+    : `${name}의 첫 접근까지 부재 ${first.faults}회, 교체 ${first.replacements}회입니다.`;
   return {
     id: "fault-error",
     wrong: "페이지 부재는 프로그램이 잘못돼 생기는 오류다.",
     right:
       "페이지 부재는 요청한 페이지가 지금 RAM에 없다는 신호입니다. 운영체제가 저장장치에서 페이지를 읽어 오고, CPU가 같은 접근을 다시 시도해 프로그램은 그대로 이어집니다.",
-    check: `1번째 ${eun(first.page)} 부재였지만 프레임 ${first.frameIndex}에 적재된 뒤 접근이 완료됐습니다. ${name}의 부재 ${run.stats.faults}회는 모두 이렇게 처리됐고, 그중 ${cold(run)}회는 처음 참조한 강제 부재입니다.`,
-    scene,
+    check: `1번째 ${eun(first.page)} 부재였지만 프레임 ${first.frameIndex}에 적재된 뒤 접근이 완료됐습니다. ${counts}`,
+    scene: 2,
   };
 }
 
 /** Lesson 01 · FIFO와 LRU (scenes: 0, 1, 4, 5, 6, 10). */
-export function fifoLru(runs: Runs): Misconception[] {
+export function fifoLru(runs: Runs, active: Run, finished: boolean): Misconception[] {
   const { fifo, lru } = runs;
-  const atFull = fifo.steps.find((step) => resident(step).length === fifo.frameCount)!;
+  const atFull = active.steps.find((step) => resident(step).length === active.frameCount)!;
   const fork = fifo.steps.find((step) => step.victim !== null)!;
   const after = fifo.steps[fork.index + 1];
   const lruAfter = lru.steps[fork.index + 1];
   const loop = ["A", "B", "C", "D", "A", "B", "C", "D"];
   const loopFaults = (policy: "fifo" | "lru") => countFaults(loop, fifo.frameCount, policy).faults;
   return [
-    faultIsNoError(fifo, 2, "FIFO"),
+    faultIsNoError(active, finished),
     {
       id: "fault-replace",
       wrong: "페이지 부재가 나면 언제나 한 페이지를 내보낸다(부재 = 교체).",
       right:
         "빈 프레임이 남아 있으면 교체 없이 적재합니다. 그래서 부재 횟수는 교체 횟수보다 많거나 같습니다.",
-      check: `${atFull.index}번째 접근까지 부재 ${atFull.faults}회, 교체 ${atFull.replacements}회입니다. 끝까지 보면 FIFO는 부재 ${fifo.stats.faults}회 중 교체가 ${fifo.stats.replacements}회입니다.`,
+      check: `${NAMES[active.algorithm]}에서 ${atFull.index}번째 접근까지 부재 ${atFull.faults}회, 교체 ${atFull.replacements}회입니다. 빈 프레임에 적재해 기존 페이지를 내보낼 필요가 없었습니다.`,
       scene: 3,
     },
     {
@@ -93,7 +99,7 @@ export function optLru(runs: Runs): Misconception[] {
       wrong: "최근에 쓴 페이지를 남기는 LRU는 어떤 접근에서도 OPT에 가깝다.",
       right:
         "LRU는 과거의 접근이 미래와 닮았을 때만 OPT에 가깝습니다. 반복하는 페이지가 프레임보다 많은 루프에서는 매번 곧 쓸 페이지를 내보내 가장 나쁜 결과를 냅니다.",
-      check: `${at}번째 접근까지 LRU는 ${lru.steps[at].faults}번 모두 부재, OPT는 부재 ${opt.steps[at].faults}회입니다. 끝까지 LRU ${lru.stats.faults}회, OPT ${opt.stats.faults}회입니다.`,
+      check: `${at}번째 접근까지 LRU는 ${lru.steps[at].faults}번 모두 부재, OPT는 부재 ${opt.steps[at].faults}회입니다.`,
       scene: 5,
     },
     {
@@ -183,16 +189,20 @@ export function clockLru(runs: Runs): Misconception[] {
 
 /* ---------- 직접 실험: generic, true for any input ---------- */
 
-const NAMES = { fifo: "FIFO", lru: "LRU", opt: "OPT", clock: "클럭" } as const;
-
 /**
  * The custom lesson's misconceptions. Scenes: 1 start, 2 first access, then
  * the custom milestones; `last` is the final scene's number.
  */
-export function customMisconceptions(runs: Runs, ids: [string, string], last: number) {
+export function customMisconceptions(
+  runs: Runs,
+  ids: [string, string],
+  last: number,
+  active: Run,
+  finished: boolean,
+) {
   const [a, b] = ids.map((id) => runs[id]);
   const name = (run: Run) => NAMES[run.algorithm];
-  const items: Misconception[] = [faultIsNoError(a, 2, name(a))];
+  const items: Misconception[] = [faultIsNoError(active, finished)];
 
   // Ranking depends on the input, not only on the policy.
   const [fa, fb] = [a.stats.faults, b.stats.faults];

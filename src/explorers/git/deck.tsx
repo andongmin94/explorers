@@ -16,22 +16,25 @@ export function GitDeck({ playback, snap }: { playback: Playback; snap: Playback
   const { index, busy, paused, playing, completed } = snap;
   const last = snap.run.steps.length - 1;
   const moving = playing || (busy && !paused);
-  const gated = index === playback.gate && !busy;
+  const atGate = index === playback.gate && !busy;
+  const gated = atGate && !snap.choice;
   let label: string = index ? LABELS.resume : LABELS.start;
   if (moving) label = LABELS.pause;
   else if (gated) label = "해결안 선택";
   else if (completed === last) label = LABELS.replay;
   const hint = gated
     ? "‘해결안 선택’을 눌러 파일에 남길 제목을 고르세요."
-    : busy
-      ? paused
-        ? "이동과 상태를 함께 멈췄습니다."
-        : "스냅샷과 브랜치 표지의 이동을 보세요."
-      : index === last
-        ? lesson.gate
-          ? "병합 커밋 C3의 두 부모를 확인하세요."
-          : `‘${lesson.compareLabel}’에서 다른 방식과 견주어 보세요.`
-        : "다음 사건을 실행하거나 기록에서 바로 이동하세요.";
+    : atGate
+      ? `선택한 해결안 · ${lesson.variants.find((v) => v.id === snap.choice)?.label}`
+      : busy
+        ? paused
+          ? "이동과 상태를 함께 멈췄습니다."
+          : "스냅샷과 브랜치 표지의 이동을 보세요."
+        : index === last
+          ? lesson.gate
+            ? "병합 커밋 C3의 두 부모를 확인하세요."
+            : `‘${lesson.compareLabel}’에서 다른 방식과 견주어 보세요.`
+          : "다음 사건을 실행하거나 기록에서 바로 이동하세요.";
 
   return (
     <Deck aria-label="재생 조작" className="console:gap-y-3">

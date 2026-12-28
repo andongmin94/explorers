@@ -64,6 +64,35 @@ test("SSTF explains equal distances in arrival order, including after a reversal
   assert.match(lesson.lessonAt("sstf", 2).body, /먼저 도착한 60번/);
 });
 
+test("at either boundary a C-SCAN return and a SCAN reversal need no intermediate cylinder", () => {
+  for (const [head, other, dir] of [
+    [0, 199, "down"],
+    [199, 0, "up"],
+  ] as const) {
+    const lesson = buildLesson(
+      "custom",
+      `?head=${head}&q=${other},60,30&dir=${dir}&algs=cscan,scan`,
+    );
+    const wrap = lesson.runs.cscan.steps[1];
+    assert.equal(wrap.jump, 0);
+    assert.deepEqual(wrap.path, [head, other]);
+    assert.match(lesson.lessonAt("cscan", 1).body, /복귀.*그 자리에서/);
+    assert.match(lesson.takeawayAt("cscan", 1), /복귀/);
+    const answer = lesson.predictionFor("cscan", 1).choices.find((c) => c.correct)!;
+    assert.equal(answer.label, String(other));
+    assert.match(answer.why, /복귀/);
+    assert.match(
+      lesson.misconceptions.find((m) => m.id === "custom-cscan-return")!.check,
+      /복귀 199칸/,
+    );
+    assert.match(lesson.takeawayAt("scan", 1), /이미 끝/);
+    assert.match(lesson.misconceptions.find((m) => m.id === "custom-scan-edge")!.check, /이미 끝/);
+  }
+  const afterEdge = buildLesson("custom", "?head=40&q=0,199,60&dir=down&algs=cscan,scan");
+  assert.match(afterEdge.lessonAt("cscan", 2).body, /복귀/);
+  assert.match(afterEdge.takeawayAt("scan", 2), /이미 끝/);
+});
+
 test("custom lessons run any pair and keep the generic text true", () => {
   const inputs = [
     ...PRESETS.map((p) => p.input),
@@ -115,8 +144,10 @@ test("custom lessons run any pair and keep the generic text true", () => {
             }
           }
           const recap = lesson.recapFor(alg);
-          for (const r of recap.recall)
+          for (const r of recap.recall) {
+            assert.ok(r.choices.length > 1, r.id);
             assert.equal(r.choices.filter((c) => c.correct).length, 1, r.id);
+          }
           assert.equal(lesson.scenes[alg][0].n, 0);
           assert.equal(lesson.scenes[alg].at(-1)!.n, n);
         }

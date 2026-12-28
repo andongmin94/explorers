@@ -18,7 +18,7 @@ import { progressVersion, subscribeProgress } from "./progress.ts";
 import { ProtocolRail } from "./rail.tsx";
 import { ProtocolRecords } from "./records.tsx";
 import { ProtocolScenes } from "./scenes.tsx";
-import { ProtocolSide, type SideTab } from "./side.tsx";
+import { ProtocolSide } from "./side.tsx";
 import { ProtocolToolbar } from "./toolbar.tsx";
 import type { Lesson, ViewMode } from "./types.ts";
 
@@ -47,7 +47,6 @@ export function App({ lesson: first }: { lesson: Lesson }) {
   const [controller] = useState(() => new ProtocolController(first));
   const snap = useController(controller);
   const version = useSyncExternalStore(subscribeProgress, progressVersion, progressVersion);
-  const [sideTab, setSideTab] = useState<SideTab>("lesson");
   const { lesson, playback } = snap;
   const sheetOpen = snap.quiz !== null;
 
@@ -160,10 +159,9 @@ export function App({ lesson: first }: { lesson: Lesson }) {
         </Stage>
         <ProtocolDeck controller={controller} snap={snap} />
         <ProtocolSide
+          key={lesson.id}
           controller={controller}
           snap={snap}
-          tab={sideTab}
-          onTab={setSideTab}
           progressVersion={version}
         />
         <ProtocolRecords controller={controller} snap={snap} />

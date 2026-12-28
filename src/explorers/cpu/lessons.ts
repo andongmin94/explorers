@@ -95,7 +95,7 @@ export const METHODS: Record<Algorithm, Method> = {
   sjf: {
     label: "SJF",
     tag: () => "SJF · 비선점",
-    cpu: () => "SJF · 끝날 때까지 실행",
+    cpu: () => "SJF · 구간이 끝날 때까지",
     queue: "가장 짧은 작업부터",
   },
   srtf: {

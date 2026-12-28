@@ -64,7 +64,8 @@ function sstfTie(step: Step) {
 /** The step where a sweep runs out of requests on its side (-1: never). */
 export const turnOf = (run: Run) =>
   run.steps.findIndex(
-    (s) => s.index > 0 && ((s.via?.length ?? 0) > 0 || s.state.direction !== s.before.direction),
+    // A return between two edge requests has no intermediate point, but jump is 0.
+    (s) => s.index > 0 && ((s.jump ?? -1) >= 0 || s.state.direction !== s.before.direction),
   );
 const longestOf = (run: Run) =>
   run.steps.slice(1).reduce((a, b) => (b.distance > a.distance ? b : a));
@@ -87,6 +88,12 @@ export function customLesson(
   const otherEdge = dir === "down" ? max : 0;
   const side = SIDE[dir];
   const toOther = josa(otherEdge, "으로/로");
+  const returnText = (step: Step) => {
+    const c = step.request!.cylinder;
+    const start =
+      step.before.head === edge ? `헤드가 이미 끝(${edge})에 있어` : `끝(${edge})까지 간 뒤`;
+    return `${start} 반대쪽 끝 ${toOther} 복귀합니다. ${c === otherEdge ? "그 자리에서" : `다시 ${side}으로 이동해`} ${eul(cyl(c))} 처리합니다.`;
+  };
   const [A, B] = pair;
   const name = (alg: Algorithm) => ALL_NAMES[alg];
   const best = shortestTotal(requests, head);
@@ -126,7 +133,7 @@ export function customLesson(
               ? `${route(key)} · 복귀 포함 ${key.distance}칸`
               : alg === "scan" && key.via!.length
                 ? `${route(key)} · 끝까지 갔다가 전환 ${key.distance}칸`
-                : `${route(key)} · 요청에서 전환 ${key.distance}칸`;
+                : `${route(key)} · ${key.before.head === edge ? "끝" : "요청"}에서 전환 ${key.distance}칸`;
         }
       }
       if (!key) {
@@ -160,6 +167,8 @@ export function customLesson(
         return `${side}에 요청이 없어 끝 ${edge}에서 반대쪽 끝 ${toOther} 돌아간 뒤 ${eul(cyl(c))} 처리했습니다. 이번 ${step.distance}칸에 복귀가 들어 있습니다.`;
       if (alg === "scan" && step.via!.length)
         return `${side}에 요청이 없어도 끝 ${edge}까지 ${Math.abs(step.before.head - edge)}칸을 더 간 뒤 돌아왔습니다. LOOK이라면 ${step.before.head}에서 바로 돕니다.`;
+      if (step.before.head === edge)
+        return `이미 끝(${edge})에 있어 바로 방향을 바꿨습니다. ${cyl(c)}까지 ${step.distance}칸을 이동했습니다.`;
       return `${step.before.head}에서 바로 방향을 바꿔 ${cyl(c)}까지 ${step.distance}칸. 끝(${edge})까지 가지 않았습니다.`;
     }
     const runnerUp = alg === "sstf" ? step.candidates[1] : undefined;
@@ -207,7 +216,7 @@ export function customLesson(
     else if (index === turnOf(runs[alg]))
       body =
         alg === "cscan"
-          ? `${SIDE[step.before.direction]}에 남은 요청이 없어 끝 ${edge}에 닿은 뒤 처리 없이 ${toOther} 돌아갔고, 다시 쓸며 ${eul(cyl(c))} 처리했습니다.`
+          ? returnText(step)
           : alg === "scan" && step.via!.length
             ? `${SIDE[step.before.direction]}에 남은 요청이 없어 끝(${edge})까지 간 뒤 방향을 바꿔 ${eul(cyl(c))} 처리했습니다.`
             : `${SIDE[step.before.direction]}에 남은 요청이 없어 ${step.before.head}에서 바로 방향을 바꿔 ${eul(cyl(c))} 처리했습니다.`;
@@ -295,8 +304,8 @@ export function customLesson(
         if (alg === "sstf") return tie || `헤드 ${at}에서 ${r.distance}칸으로 가장 가깝습니다.`;
         if (!turning)
           return `진행 방향(${SIDE[d]})에서 가장 가까운 요청입니다: |${r.cylinder} − ${at}| = ${r.distance}칸.`;
-        if (alg === "cscan")
-          return `${SIDE[d]}에 요청이 없어 끝 ${edge}에서 ${toOther} 돌아간 뒤 다시 ${SIDE[d]}으로 쓸어 옵니다. 그 길에서 처음 만나는 요청입니다.`;
+        if (alg === "cscan") return returnText(step);
+        if (alg === "scan") return lessonAt(alg, index).body;
         return `${SIDE[d]}에 요청이 없어 방향을 바꾸고, 반대 방향에서 가장 가까운 ${cyl(r.cylinder)}으로 갑니다.`;
       }
       if (tie && r.distance === step.distance)
@@ -423,7 +432,7 @@ export function customLesson(
           ? "두 방식이 이 입력에서는 같은 순서였습니다. 갈리는 입력을 직접 찾아보세요."
           : `두 방식은 ${forkName} 선택에서 갈립니다. 결과 비교에서 두 경로를 나란히 보세요.`,
       ],
-      recall: [firstQuestion(alg), lessQuestion],
+      recall: N === 1 ? [lessQuestion] : [firstQuestion(alg), lessQuestion],
     };
   }
 
@@ -543,7 +552,9 @@ export function customMisconceptions(
         check:
           step && step.via!.length
             ? `${step.path.join(" → ")}: 요청이 없는 ${edge}까지 ${Math.abs(step.before.head - edge)}칸을 더 가서 이번 이동이 ${step.distance}칸입니다.`
-            : `이 입력에서는 SCAN이 끝(${edge})을 지나지 않았습니다. 끝 쪽에 요청이 있었거나 돌아설 필요가 없었습니다.`,
+            : step
+              ? `이미 끝(${edge})에 있어 더 이동할 필요 없이 방향을 바꿨습니다. ${step.path.join(" → ")} 이동 거리는 ${step.distance}칸입니다.`
+              : "진행 방향에 있는 요청만으로 처리가 끝나 방향을 바꿀 필요가 없었습니다.",
       });
     }
     if (alg === "look") {

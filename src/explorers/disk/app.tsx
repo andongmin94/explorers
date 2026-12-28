@@ -62,17 +62,21 @@ export function App() {
     return () => playback.setOnFocusScene(null);
   }, [playback]);
 
-  const openPrediction = () => {
-    playback.pause();
-    const index = playback.committed + 1;
-    if (!playback.run().steps[index]) return;
-    setQuiz({
-      algorithm: playback.algorithm,
-      index,
-      head: playback.current().state.head,
-      prediction: lesson.predictionFor(playback.algorithm, index),
-    });
-  };
+  const index = snap.committed + 1;
+  const prediction =
+    !snap.busy && index <= snap.n ? lesson.predictionFor(snap.algorithm, index) : null;
+  const openPrediction =
+    prediction && prediction.choices.length > 1
+      ? () => {
+          playback.pause();
+          setQuiz({
+            algorithm: snap.algorithm,
+            index,
+            head: playback.current().state.head,
+            prediction,
+          });
+        }
+      : undefined;
   const openComparison = () => {
     playback.pause();
     progress.markCompared();
@@ -84,7 +88,7 @@ export function App() {
     if (query.get("play") === "next") playback.next();
     // oxlint-disable-next-line react/set-state-in-effect -- a deep link opens its sheet once, on load
     if (query.get("dialog") === "compare") openComparison();
-    if (query.get("dialog") === "predict") openPrediction();
+    if (query.get("dialog") === "predict") openPrediction?.();
     if (query.get("dialog") === "input" && lesson.custom) openInput();
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, on load
   }, []);

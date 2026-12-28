@@ -70,6 +70,13 @@ test("a single job has no prediction and the explanation follows the CPU", async
   }
 });
 
+test("custom CPU: a malformed job opens the input errors instead of truncating a burst", async ({
+  page,
+}) => {
+  await page.goto("/cpu/?lesson=custom&jobs=0:2:9,1:3&q=2&methods=rr,fcfs");
+  await expect(page.getByRole("dialog")).toContainText(/기본 조건.*P1.*도착 시각:구간 길이/);
+});
+
 test("a misconception shows at its 핵심 장면", async ({ page }) => {
   await page.goto("/cpu/");
   // P2 arrives at 1 ms and first runs at 2 ms: the 2 ms scene sets it right.

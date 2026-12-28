@@ -62,7 +62,7 @@ export function DiskSide({
   onTab: (tab: SideTab) => void;
   progress: Progress;
   summary: ProgressSummary;
-  onPredict: () => void;
+  onPredict?: () => void;
   onCompare: () => void;
   /** 직접 실험: open the input sheet. */
   onEditInput?: () => void;
@@ -303,18 +303,11 @@ export function DiskSide({
               onCompare={onCompare}
             />
           )}
-          {!end && (
-            <div className="pt-3 empty:hidden">
-              {!busy && committed < N && (
-                <Button
-                  variant="filled"
-                  data-action="predict"
-                  className="w-full"
-                  onClick={onPredict}
-                >
-                  {LABELS.predict("다음 선택")}
-                </Button>
-              )}
+          {onPredict && (
+            <div className="pt-3">
+              <Button variant="filled" data-action="predict" className="w-full" onClick={onPredict}>
+                {LABELS.predict("다음 선택")}
+              </Button>
             </div>
           )}
         </TabsPanel>

@@ -52,6 +52,11 @@ const withLeft = (result: SimResult, t: number, ids: string[]) =>
 const sized = (result: SimResult, t: number, ids: string[]) =>
   ids.map((id) => `${left(result, t, id)} ms짜리 ${id}`).join("·");
 
+const returned = (frame: Frame, id: string) =>
+  frame.events.some((event) => event.type === "unblock" && event.id === id);
+const readyFrom = (frame: Frame, id: string) =>
+  returned(frame, id) ? "입출력을 마치고 복귀한" : "새로 온";
+
 /* ---------- 핵심 장면 ---------- */
 
 /**
@@ -98,7 +103,7 @@ export function milestones(result: SimResult): Milestone[] {
         );
       sliced = true;
     } else if (decision?.cause === "keep") {
-      add(frame.t, "keep", "새 작업이 더 길면 그대로");
+      add(frame.t, "keep", "남은 시간이 같거나 길면 실행 유지");
     } else if (!waited && frame.running && !has("dispatch") && has("arrive")) {
       waited = true;
       const runner = frame.running;
@@ -128,8 +133,8 @@ export function milestones(result: SimResult): Milestone[] {
           result.algorithm === "fcfs" || rr
             ? `${josa(done, "가")} 끝나야 다음 차례`
             : (decision?.candidates?.length ?? 2) > 1
-              ? `${josa(next, "가")} 남은 것 중 가장 짧음`
-              : `${next}만 남음`,
+              ? `${josa(next, "가")} 준비된 작업 중 가장 짧음`
+              : `${next}만 실행 가능`,
         );
       }
     }
@@ -159,9 +164,9 @@ export function compactMilestones(points: Milestone[], max = 6): Milestone[] {
 }
 
 const RULE: Record<Algorithm, string> = {
-  fcfs: "FCFS는 준비 큐에 먼저 줄을 선 작업을 고르고, 그 작업이 끝날 때까지 실행합니다(비선점).",
-  sjf: "SJF는 준비 큐에서 CPU 시간이 가장 짧은 작업을 고르고, 끝날 때까지 실행합니다(비선점).",
-  srtf: "SRTF는 남은 CPU 시간이 가장 짧은 작업을 실행하고, 더 짧은 작업이 도착하면 CPU를 넘깁니다(선점).",
+  fcfs: "FCFS는 준비 큐에 먼저 줄을 선 작업을 고르고, 해당 CPU 구간이 끝날 때까지 실행합니다(비선점).",
+  sjf: "SJF는 준비 큐에서 다음 CPU 구간이 가장 짧은 작업을 골라 그 구간이 끝날 때까지 실행합니다(비선점).",
+  srtf: "SRTF는 남은 CPU 시간이 가장 짧은 작업을 실행하고, 더 짧은 작업이 준비되면 CPU를 넘깁니다(선점).",
   rr: "라운드 로빈은 준비 큐의 작업에 할당량만큼씩 돌아가며 CPU를 줍니다.",
 };
 const START_KEY: Record<Algorithm, string> = {
@@ -245,11 +250,11 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
       }
       copy = {
         title: "도착해도 바로 실행되지 않음",
-        body: `${t} ms에 ${josa(sized(result, t, arrived), "가")} 도착했습니다. 실행 중인 ${at.running}에게는 아직 ${left(result, t, at.running!)} ms가 남았지만, ${methodName(algorithm)}는 비선점이라 ${josa(at.running!, "가")} 끝날 때까지 준비 큐에서 기다립니다.`,
+        body: `${t} ms에 ${josa(sized(result, t, arrived), "가")} 도착했습니다. ${at.running}의 현재 CPU 구간은 ${left(result, t, at.running!)} ms 남았습니다. ${methodName(algorithm)}는 비선점 방식이므로 이 구간이 끝나야 다음 작업을 고릅니다.`,
         key:
           algorithm === "sjf"
             ? "SJF는 CPU가 빌 때만 고릅니다. 짧은 작업이 조금 늦게 오면 긴 작업 뒤에서 기다립니다(OSTEP 7.5)."
-            : "비선점 방식은 실행 중인 작업이 끝나야 다음 작업을 고릅니다.",
+            : "비선점 방식은 현재 CPU 구간이 끝나면 준비 큐에서 다음 작업을 고릅니다.",
       };
       break;
     }
@@ -259,7 +264,7 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
       const done = at.states[old].cpuDone;
       copy = {
         title: "더 짧은 작업이 CPU를 가져감",
-        body: `${t} ms에 ${josa(newcomer, "가")} 도착했습니다. ${newcomer}에게 필요한 CPU 시간은 ${left(result, t, newcomer)} ms이고, 실행 중이던 ${old}에게는 ${left(result, t, old)} ms가 남았습니다. 더 짧은 ${josa(newcomer, "이")} ${josa(old, "을")} 선점합니다.`,
+        body: `${t} ms에 ${josa(newcomer, "가")} ${returned(at, newcomer) ? "입출력을 마치고 준비 큐로 돌아왔습니다" : "도착했습니다"}. ${newcomer}에게 필요한 CPU 시간은 ${left(result, t, newcomer)} ms이고, 실행 중이던 ${old}에게는 ${left(result, t, old)} ms가 남았습니다. 더 짧은 ${josa(newcomer, "이")} ${josa(old, "을")} 선점합니다.`,
         key: `선점은 작업을 버리는 것이 아니라 잠시 멈추는 것입니다. ${josa(old, "은")} 이미 실행한 ${done} ms를 보존하고, 남은 ${left(result, t, old)} ms는 나중에 이어서 실행합니다.`,
       };
       break;
@@ -269,11 +274,13 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
         .filter((e) => e.type === "arrive" || e.type === "unblock")
         .map((e) => e.id!);
       const runner = decision.chosen;
-      const same = arrived.some((id) => left(result, t, id) === left(result, t, runner));
+      const entries = arrived
+        .map((id) => `${readyFrom(at, id)} ${id}(${left(result, t, id)} ms)`)
+        .join("·");
       copy = {
-        title: "새 작업이 더 길면 그대로",
-        body: `${t} ms에 ${josa(sized(result, t, arrived), "가")} 도착했습니다. 실행 중인 ${josa(runner, "은")} ${left(result, t, runner)} ms만 남아 ${same ? "같거나 " : ""}더 짧으므로 계속 실행합니다. 새 작업은 준비 큐에서 기다립니다.`,
-        key: "SRTF는 작업이 들어올 때마다 비교하지만, 새 작업이 남은 시간보다 짧을 때만 선점합니다.",
+        title: point.title,
+        body: `${t} ms에 ${entries}의 CPU 시간과 실행 중인 ${runner}의 남은 ${left(result, t, runner)} ms를 비교합니다. 더 짧은 작업이 없어 ${josa(runner, "가")} 계속 실행합니다.`,
+        key: "SRTF는 작업이 준비 큐에 들어올 때마다 비교하고, 남은 시간이 더 짧을 때만 선점합니다.",
       };
       break;
     }
@@ -329,13 +336,8 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
       const chosen = decision.chosen;
       const waited = at.states[chosen].readyWait;
       copy = {
-        title:
-          algorithm === "fcfs" || algorithm === "rr"
-            ? `${josa(done, "가")} 끝나야 다음 차례`
-            : decision.candidates.length > 1
-              ? `${josa(chosen, "가")} 남은 것 중 가장 짧음`
-              : `${chosen}만 남음`,
-        body: `${t} ms에 ${josa(done, "가")} 끝났습니다. ${decision.candidates.length > 1 ? pickReason(result, decision) : `남은 작업은 ${chosen}뿐이라 바로 CPU를 받습니다.`} ${josa(chosen, "은")} 지금까지 준비 큐에서 ${waited} ms를 기다렸습니다.`,
+        title: point.title,
+        body: `${t} ms에 ${josa(done, "가")} 끝났습니다. ${decision.candidates.length > 1 ? pickReason(result, decision) : `준비된 작업은 ${chosen}뿐이라 바로 CPU를 받습니다.`} ${josa(chosen, "은")} 지금까지 준비 큐에서 ${waited} ms를 기다렸습니다.`,
         key: NEXT_KEY[algorithm],
       };
       break;
@@ -420,9 +422,9 @@ export function prediction(result: SimResult, time: number): Prediction | null {
 
   let explanation: string;
   if (decision.cause === "keep") {
-    explanation = `실행 중인 ${josa(chosen, "은")} ${len(chosen)} ms 남았고, 새로 온 작업은 ${withLeft(result, t, joined)}입니다. 새 작업이 더 짧지 않으므로 ${josa(chosen, "가")} 계속 실행합니다.`;
+    explanation = `실행 중인 ${josa(chosen, "은")} ${len(chosen)} ms 남았고, 준비 큐에 들어온 작업은 ${withLeft(result, t, joined)}입니다. 더 짧은 작업이 없어 ${josa(chosen, "가")} 계속 실행합니다.`;
   } else if (algorithm === "srtf" && released?.type === "preempt") {
-    explanation = `새로 온 ${josa(chosen, "은")} ${len(chosen)} ms, 실행 중이던 ${josa(released.id!, "은")} ${len(released.id!)} ms 남았습니다. 더 짧은 ${josa(chosen, "가")} ${josa(released.id!, "을")} 선점합니다.`;
+    explanation = `${readyFrom(at, chosen)} ${josa(chosen, "은")} ${len(chosen)} ms, 실행 중이던 ${josa(released.id!, "은")} ${len(released.id!)} ms 남았습니다. 더 짧은 ${josa(chosen, "가")} ${josa(released.id!, "을")} 선점합니다.`;
   } else if (algorithm === "rr" && released?.type === "preempt") {
     explanation = `${josa(released.id!, "은")} 할당량을 다 써서 준비 큐 맨 뒤로 갑니다. ${pickReason(result, decision)}`;
   } else {
@@ -456,9 +458,9 @@ export function prediction(result: SimResult, time: number): Prediction | null {
         return `${josa(id, "는")} 준비 큐에서 ${ahead} 뒤에 있습니다. 라운드 로빈은 맨 앞 작업부터 CPU를 줍니다.`;
       default: {
         if (decision.cause === "keep" && joined.includes(id))
-          return `${josa(id, "는")} ${len(id)} ms로, 실행 중인 ${chosen}의 남은 ${len(chosen)} ms보다 ${len(id) === len(chosen) ? "짧지 않습니다(같음)" : "깁니다"}. SRTF는 새 작업이 더 짧을 때만 선점합니다.`;
+          return `${josa(id, "는")} ${len(id)} ms로, 실행 중인 ${chosen}의 남은 ${len(chosen)} ms보다 ${len(id) === len(chosen) ? "짧지 않습니다(같음)" : "깁니다"}. SRTF는 준비된 작업이 더 짧을 때만 선점합니다.`;
         if (algorithm === "srtf" && released?.type === "preempt" && released.id! === id)
-          return `${josa(id, "는")} 남은 시간이 ${len(id)} ms로 새로 온 ${chosen}(${len(chosen)} ms)보다 깁니다. 실행 중이어도 더 짧은 작업이 오면 CPU를 내줍니다.`;
+          return `${josa(id, "는")} 남은 시간이 ${len(id)} ms로 ${readyFrom(at, chosen)} ${chosen}(${len(chosen)} ms)보다 깁니다. 실행 중이어도 더 짧은 작업이 오면 CPU를 내줍니다.`;
         if (len(id) === len(chosen))
           return `${id}도 ${word}이 ${len(id)} ms로 같지만, 먼저 줄을 선 ${josa(chosen, "가")} 우선입니다.`;
         return `${josa(id, "는")} ${word}이 ${len(id)} ms로 ${chosen}(${len(chosen)} ms)보다 깁니다. ${methodName(algorithm)}는 가장 짧은 작업부터 실행합니다.${ahead && algorithm === "sjf" && !ahead.includes(chosen) ? " 먼저 줄을 섰어도 마찬가지입니다." : ""}`;
@@ -496,7 +498,7 @@ export function prediction(result: SimResult, time: number): Prediction | null {
       answer,
       choices: numberChoices(answer, { min: 1, seed }),
       explanation: cut
-        ? `${segment.end} ms에 더 짧은 작업이 도착해 선점됩니다. ${t}–${segment.end} ms, ${answer} ms입니다.`
+        ? `${segment.end} ms에 더 짧은 작업이 준비되어 선점됩니다. ${t}–${segment.end} ms, ${answer} ms입니다.`
         : segment.reason === "quantum"
           ? `할당량 ${result.quantum} ms를 다 쓰고 차례를 넘깁니다.`
           : segment.reason === "block"
@@ -516,7 +518,9 @@ export function prediction(result: SimResult, time: number): Prediction | null {
       : "실행 중인 작업 없음",
     readyLabel: "준비 큐 · 남은 CPU",
     ready: prev.ready.map((id) => `${id} ${prev.states[id].burstRemaining} ms`),
-    joined: joined.map((id) => `${id} 도착 · ${len(id)} ms`),
+    joined: joined.map(
+      (id) => `${id} ${returned(at, id) ? "입출력 완료" : "도착"} · ${len(id)} ms`,
+    ),
     choices,
     explanation,
     followUp,

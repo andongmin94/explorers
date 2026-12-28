@@ -154,7 +154,7 @@ export function RecapActions({
         </Button>
         {count > 1 && recall.length > 0 && (
           <RecallKey
-            pager={pager}
+            onShow={(key) => pager.showKey(key)}
             recall={recall}
             summary={summary}
             primary={!compareLeft && quizLeft}
@@ -176,15 +176,15 @@ export function RecapActions({
 
 /** Use the same saved results as the score, even after a reload or a method switch. */
 export function RecallKey({
-  pager,
   recall,
   summary,
   primary,
+  onShow,
 }: {
-  pager: PagerStore;
   recall: readonly { id: string }[];
   summary: Pick<ProgressSummary, "recallRight" | "recallTotal" | "recallResults">;
   primary: boolean;
+  onShow: (key: string) => void;
 }) {
   const left = summary.recallRight < summary.recallTotal;
   const question =
@@ -196,7 +196,7 @@ export function RecallKey({
       variant={primary ? "primary" : "filled"}
       data-action="recall"
       className="min-w-0 flex-1"
-      onClick={() => pager.showKey(`recall-${question.id}`)}
+      onClick={() => onShow(`recall-${question.id}`)}
     >
       {LABELS.recall} {left ? `${summary.recallRight}/${summary.recallTotal} →` : "✓"}
     </Button>

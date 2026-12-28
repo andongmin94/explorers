@@ -187,6 +187,7 @@ export function GitSide({
                 key={r.id}
                 type="button"
                 data-resolution={r.id}
+                aria-pressed={choice === r.id}
                 className={cn(
                   listButtonRow,
                   "flex min-h-9 items-start gap-2.5 border-b border-separator-soft px-0.5 py-[5px] last:border-b-0",
@@ -195,7 +196,10 @@ export function GitSide({
               >
                 <Index className="leading-[1.35]">{pad(i + 1)}</Index>
                 <span className="grid gap-0.5 text-left leading-[1.35]">
-                  <span>{r.label}</span>
+                  <span>
+                    {r.label}
+                    {choice === r.id && " · 선택됨"}
+                  </span>
                   <Muted>{titleOf(r.content)}</Muted>
                 </span>
               </button>

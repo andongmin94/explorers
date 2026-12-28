@@ -104,6 +104,23 @@ test("lesson 01: steps, guided stop, keyboard", async ({ page }) => {
   await expect(page.locator('[data-action="play"]')).toContainText("학습 시작");
 });
 
+test("the first fault follows the selected mode and one frame needs no victim quiz", async ({
+  page,
+}) => {
+  await page.goto("/memory/");
+  await page.locator('[data-mode="lru"]').click();
+  await page.locator('[data-action="next"]').click();
+  const note = page.locator('[data-misconception="fault-error"]');
+  await expect(note).toContainText("LRU의 첫 접근까지 부재 1회");
+  await page.locator('[data-plate="deck"] input[type="range"]').press("End");
+  await expect(note).toContainText("LRU의 부재 6회");
+  await page.goto("/memory/?lesson=custom&refs=ABABA&frames=1&policies=fifo,lru");
+  await page.locator('[data-action="next"]').click();
+  await expect(note).toContainText("FIFO의 첫 접근까지 부재 1회");
+  await expect(page.locator('[data-action="predict"]')).toHaveCount(0);
+  await expect(page.locator('[data-action="next"]')).toBeEnabled();
+});
+
 test("lesson 01: a victim prediction hides the answer until it is given", async ({ page }) => {
   await page.goto("/memory/?lesson=fifo-lru");
   await page.locator('#record-history button[data-seek="4"]').click();

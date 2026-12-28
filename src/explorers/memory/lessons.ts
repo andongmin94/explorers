@@ -16,7 +16,6 @@ import { customQuery, DEFAULT_CUSTOM, pagesOf, type CustomConfig } from "./custo
 import { REFERENCE_STRING, replacementOrder, simulate } from "./engine.ts";
 import { buildMilestones, describeStep, predictionFor, recapFor } from "./lesson.ts";
 import { belady, clockLru, customMisconceptions, fifoLru, optLru } from "./misconceptions.ts";
-import type { Misconception } from "@/lib/lesson-kit.ts";
 import type {
   Algorithm,
   Extras,
@@ -288,7 +287,7 @@ interface ScriptedData {
   forkText: (runs: Runs, extras: Extras) => string;
   compareNote: (runs: Runs, extras: Extras) => string;
   recap: (runs: Runs, extras: Extras) => Recap;
-  misconceptions: (runs: Runs, extras: Extras) => Misconception[];
+  misconceptions: Lesson["misconceptions"];
   rules: [string, string][];
   pages?: readonly string[];
 }
@@ -353,7 +352,7 @@ const FIFO_LRU: Lesson = {
   describe: (step, run) => describeStep(step, run),
   predict: (step, run) => predictionFor(step, run),
   recap: (runs) => recapFor(runs),
-  misconceptions: (runs) => fifoLru(runs),
+  misconceptions: (runs, _extras, active, finished) => fifoLru(runs, active, finished),
   forkText: () =>
     "<b>갈림길은 4번째 A 적중입니다.</b> FIFO는 A의 적재 순서를 그대로 두고, LRU는 A의 마지막 접근을 4번째로 기록합니다. 그래서 5번째 D를 넣을 때 FIFO는 A, LRU는 B를 내보내고, 6번째 A가 각각 부재와 적중으로 갈립니다.",
   compareNote: (runs, { opt }) =>
@@ -1011,7 +1010,10 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
     endTitle: "같은 입력, 두 정책의 결과",
     scenes,
     quizzes: Object.fromEntries(
-      modes.map((m) => [m.id, first !== null ? [{ at: first, kind: "victim" as const }] : []]),
+      modes.map((m) => [
+        m.id,
+        first !== null && frames > 1 ? [{ at: first, kind: "victim" as const }] : [],
+      ]),
     ),
     keys: {
       all: {
@@ -1097,7 +1099,8 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
         },
       ],
     }),
-    misconceptions: () => customMisconceptions(runs, [a, b], scenes.length),
+    misconceptions: (_runs, _extras, active, finished) =>
+      customMisconceptions(runs, [a, b], scenes.length, active, finished),
     rules: [
       ["시작", `RAM 프레임 ${frames}개는 처음에 모두 비어 있습니다.`],
       ["접근", `${refs.join(" ")}, ${total}번의 읽기를 두 정책에 똑같이 적용합니다.`],
