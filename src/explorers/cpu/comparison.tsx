@@ -102,8 +102,8 @@ function Body({
 }) {
   const [a, b] = lesson.methods.map((m) => runs[m]);
   const scale = Math.max(a.stats.makespan, b.stats.makespan);
-  // Without I/O the CPU never idles: utilization is 100% in both runs.
-  const rows = ROWS.filter(([, , key]) => hasIo || key !== "utilization");
+  const showUtilization = hasIo || a.stats.idle > 0 || b.stats.idle > 0;
+  const rows = ROWS.filter(([, , key]) => showUtilization || key !== "utilization");
   const better = (key: Key, x: number, y: number) => {
     if (x === y) return ["", ""];
     const higherIsBetter = key === "utilization";

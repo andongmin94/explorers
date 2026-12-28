@@ -48,6 +48,11 @@ test.describe("Git lessons", () => {
   }) => {
     const errors = watchErrors(page);
     await page.goto("/git/?step=3");
+    const next = page.locator('[data-action="next-scene"]');
+    await expect(next).toHaveAttribute("title", "4번째 사건에서 확인");
+    await page.locator('[data-tab="scenes"]').click();
+    await expect(page.locator("#milestones")).not.toContainText(/main은 그대로|fast-forward/);
+    await page.locator('[data-tab="now"]').click();
     await page.locator('[data-action="predict"]').click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toContainText("지금 git commit을 하면 main은 어느 커밋을 가리킬까요?");
@@ -58,6 +63,8 @@ test.describe("Git lessons", () => {
     await expect(sheet).toBeHidden();
     await expect(page.locator("#step-count")).toHaveText("04");
     await expect(page.locator("#lesson-title")).toHaveText(/C1 생성/, { timeout: 15_000 });
+    await page.locator('[data-tab="scenes"]').click();
+    await expect(page.locator("#milestones")).toContainText("C1 · main은 그대로");
     expect(errors).toEqual([]);
   });
 
@@ -122,11 +129,19 @@ test.describe("Git lessons", () => {
     await page.locator('[data-action="compare"]').first().click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toContainText("rebase와 merge");
+    await expect(sheet).toContainText("두 방식 모두 새 커밋");
     await sheet.locator('[data-action="try-other"]').click();
     await expect(sheet).toBeHidden();
     await expect(page.locator("#chosen-label")).toHaveText("merge (병합 커밋)", {
       timeout: 15_000,
     });
+    await expect(page.locator("#eyebrow")).toContainText("merge 경로 · 핵심 장면 2/2");
+    await expect(page.locator('[data-slot="progress"]:visible')).toContainText("rebase 기준");
+    await page.getByRole("button", { name: "rebase 경로로 돌아가기" }).click();
+    await expect(page.locator('[data-action="next-scene"]')).toHaveAttribute(
+      "title",
+      "10번째 사건에서 확인",
+    );
   });
 
   test("the end shows 정리 with recall questions", async ({ page }) => {

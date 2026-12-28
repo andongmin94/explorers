@@ -2,7 +2,7 @@
 // layers as a bar, its fields as a tree and its bytes as a hex dump; hovering
 // a field lights its bytes and hovering a byte lights the tightest field.
 // On the desktop console nothing scrolls: the tree pages and the byte view
-// shows the rows that fit, starting at the first field on the tree's page.
+// follows the fields and can also page through the entire frame.
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -82,6 +82,11 @@ export function PacketInspector({
   const [note, setNote] = useState("");
   const pager = usePager();
   const { page } = usePagerState(pager);
+  const treeRef = useRef<HTMLDivElement>(null);
+  const bytePager = usePager();
+  const { page: bytePage, count: bytePages } = usePagerState(bytePager);
+  const [rowsPerPage, setRowsPerPage] = useState(1);
+  const pageSize = rowsPerPage * 16;
   const hexRef = useRef<HTMLDivElement>(null);
   const resetKey = `${lesson.id}:${index}`;
 
@@ -106,7 +111,8 @@ export function PacketInspector({
     if (!match) return setLit({ from: offset, to: offset + 1, field: null });
     const [field, i] = match;
     setLit({ from: field.from, to: field.to, field: i });
-    if (onConsole) pager.showKey(`f${i}`);
+    if (onConsole && treeRef.current && getComputedStyle(treeRef.current).visibility === "visible")
+      pager.showKey(`f${i}`);
   };
 
   /* ----- the field tree: layer heads, then their fields ----- */
@@ -152,7 +158,10 @@ export function PacketInspector({
                 "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
               )}
               onMouseEnter={() => {
-                if (ranged) setLit({ from: field.from, to: field.to, field: i });
+                if (ranged) {
+                  setLit({ from: field.from, to: field.to, field: i });
+                  if (onConsole) bytePager.show(Math.floor(field.from / pageSize));
+                }
                 setNote(fieldNote);
               }}
               onFocus={() => setNote(fieldNote)}
@@ -199,19 +208,19 @@ export function PacketInspector({
   /* ----- the bytes: rows of 16 ----- */
   const layerAt = (offset: number) =>
     frame.layers.find((layer) => offset >= layer.from && offset < layer.to)?.id ?? "pad";
+  const length = frame.bytes.length;
+  const start = onConsole && bytePage * pageSize < length ? bytePage * pageSize : 0;
+  const end = onConsole ? Math.min(start + pageSize, length) : length;
   const hexRows: number[] = [];
-  for (let at = 0; at < frame.bytes.length; at += 16) hexRows.push(at);
+  for (let at = start; at < end; at += 16) hexRows.push(at);
 
-  // The console shows the byte rows that fit, from the first field on the tree's page.
+  // Measure one row and render only the rows that fit on the console.
   useLayoutEffect(() => {
     const hex = hexRef.current;
-    if (!hex) return;
+    if (!onConsole || !hex) return;
     const fit = () => {
-      const rows = [...hex.querySelectorAll<HTMLElement>("[data-hx-row]")];
-      const range = hex.querySelector<HTMLElement>("[data-hx-range]");
-      rows.forEach((r) => (r.hidden = false));
-      if (range) range.textContent = "";
-      if (!onConsole || !rows.length) return;
+      const row = hex.querySelector<HTMLElement>("[data-hx-row]");
+      if (!row) return;
       const style = getComputedStyle(hex);
       const head = hex.querySelector<HTMLElement>("[data-hx-head]")!;
       const room =
@@ -220,24 +229,23 @@ export function PacketInspector({
         parseFloat(style.paddingBottom) -
         head.offsetHeight -
         parseFloat(getComputedStyle(head).marginBottom);
-      const rowHeight = rows[0].getBoundingClientRect().height || 1;
-      const count = Math.max(1, Math.floor(room / rowHeight));
-      if (rows.length <= count) return;
-      const firstShown = [...pager.keys.entries()]
-        .filter(([key, p]) => p === page && key.startsWith("f"))
-        .map(([key]) => frame.fields[Number(key.slice(1))])
-        .find((field) => field && field.to > field.from);
-      const firstRow = Math.floor((firstShown?.from ?? 0) / 16);
-      const start = Math.max(0, Math.min(firstRow, rows.length - count));
-      rows.forEach((r, i) => (r.hidden = i < start || i >= start + count));
-      if (range)
-        range.textContent = `${hex4(start * 16)}–${hex4(Math.min((start + count) * 16, frame.bytes.length) - 1)}`;
+      const height = row.getBoundingClientRect().height;
+      if (height) setRowsPerPage(Math.max(1, Math.floor(room / height)));
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(hex);
     return () => observer.disconnect();
-  });
+  }, [onConsole, bytePages]);
+
+  // Follow a new field page without undoing manual byte navigation.
+  useLayoutEffect(() => {
+    if (!onConsole) return;
+    const first = frame.fields.find(
+      (field, i) => field.to > field.from && pager.keys.get(`f${i}`) === page,
+    );
+    bytePager.set(Math.floor((first?.from ?? 0) / pageSize), Math.ceil(length / pageSize));
+  }, [onConsole, frame, length, pager, page, pageSize, bytePager]);
 
   const isLit = (offset: number) => Boolean(lit && offset >= lit.from && offset < lit.to);
 
@@ -349,6 +357,7 @@ export function PacketInspector({
       </Tabs>
       <div className="pe-ins-body min-h-0 flex-1 border-t border-separator-soft console:flex console:flex-col console:overflow-hidden">
         <div
+          ref={treeRef}
           className={cn(
             "pe-ins-tree min-h-0 max-h-[340px] overflow-auto px-4 py-2.5 [scrollbar-width:thin] stacked:max-h-[220px]",
             "console:grid console:max-h-none console:flex-[2_1_0] console:grid-cols-[minmax(0,1fr)_auto] console:grid-rows-[minmax(0,1fr)_auto] console:overflow-hidden console:pb-1.5",
@@ -376,13 +385,19 @@ export function PacketInspector({
         >
           <div
             data-hx-head=""
-            className="mb-1.5 font-mono text-caption font-medium text-label-2"
+            className="mb-1.5 flex items-center font-mono text-caption font-medium text-label-2"
             title={`·· ${translate(UNKNOWN_NOTE)}`}
           >
-            {translate("BYTES")} <span data-hx-range="" className="ms-1.5" />
+            {translate("BYTES")}
+            {onConsole && bytePages > 1 && (
+              <span data-hx-range="" className="ms-1.5">
+                {hex4(start)}–{hex4(end - 1)}
+              </span>
+            )}
             <span className="ms-1.5">
               {translate("{n} in this frame", { n: frame.bytes.length })}
             </span>
+            {onConsole && <Pager pager={bytePager} label="바이트 쪽" className="ms-auto pt-0" />}
           </div>
           {hexRows.map((at) => (
             <HexRow

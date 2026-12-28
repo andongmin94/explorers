@@ -170,8 +170,18 @@ test.describe("transaction lessons", () => {
     await page.goto("/transaction/?lesson=repeatable-read");
     await page.locator('[data-mode="rr"]').click();
     await expect(page.locator("#stage-tag")).toHaveText("REPEATABLE READ");
+    await stepTo(page, 6);
+    await page.locator('[data-record="log"]').click();
+    const log = page.locator("#record-log");
+    await expect(log.locator('[data-row-seek="5"]')).toContainText("미확정 9 · 확정 10");
+    await expect(log.locator('[data-row-seek="6"]')).toContainText("T1 잠금 대기 · 확정 10");
     await stepTo(page, 8);
     await expect(page.locator("#lesson-title")).toHaveText("T2의 UPDATE가 40001 오류로 실패");
+    await expect(log.locator('[data-row-seek="8"]')).toContainText("ERROR 40001");
+    await page.locator('[data-mode="rc"]').click();
+    await stepTo(page, 8);
+    await page.locator('[data-record="log"]').click();
+    await expect(log.locator('[data-row-seek="8"]')).toContainText(/SQL 재개.*미확정 8 · 확정 9/);
   });
 
   test("keyboard: → steps, ← steps back, R resets", async ({ page }) => {

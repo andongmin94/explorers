@@ -21,6 +21,7 @@ export interface NextScene {
 export function SceneFoot({
   scene,
   summary,
+  progressLabel,
   pager,
   label,
 }: {
@@ -28,6 +29,7 @@ export function SceneFoot({
   scene: NextScene | null | undefined | false;
   /** At the end of the lesson: how far the learner got, in the scene key's place. */
   summary?: ProgressSummary | false;
+  progressLabel?: string;
   pager: PagerStore;
   /** The pager's name. */
   label: string;
@@ -67,7 +69,12 @@ export function SceneFoot({
         </button>
       )}
       {!scene && summary && (
-        <ProgressLine summary={summary} className="flex-1 pt-2" meterClass="min-[1100px]:hidden" />
+        <ProgressLine
+          summary={summary}
+          label={progressLabel}
+          className="flex-1 pt-2"
+          meterClass="min-[1100px]:hidden"
+        />
       )}
       <Pager pager={pager} label={label} className="ms-auto flex-none" />
     </div>

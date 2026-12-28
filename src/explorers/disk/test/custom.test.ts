@@ -156,6 +156,18 @@ test("custom lessons run any pair and keep the generic text true", () => {
       }
 });
 
+test("the shortest path omits a stop at the starting cylinder", () => {
+  for (const [q, route] of [
+    ["50", "50"],
+    ["40", "50 → 40"],
+    ["50,60,70", "50 → 70"],
+    ["60,30", "50 → 60 → 30"],
+  ]) {
+    const lesson = buildLesson("custom", `?head=50&q=${q}&algs=sstf,fcfs`);
+    assert.ok(lesson.compareNote().includes(`칸(${route})`), lesson.compareNote());
+  }
+});
+
 test("the shortest total is the LOOK-like sweep, and ticks end at the last cylinder", () => {
   assert.equal(shortestTotal([98, 183, 37, 122, 14, 124, 65, 67], 53), 208);
   assert.equal(shortestTotal([10, 20], 30), 20);

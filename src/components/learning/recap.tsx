@@ -25,14 +25,17 @@ import type { PagedItem } from "./pager.tsx";
 /** Dots + "학습 진도 · 핵심 장면 4/6 · 예측 3/4 · 비교 완료 · 확인 문제 1/2". */
 export function ProgressLine({
   summary,
+  label,
   className,
   meterClass,
 }: {
   summary: ProgressSummary;
+  label?: string;
   className?: string;
   meterClass?: string;
 }) {
   const { parts, total, got } = progressParts(summary);
+  if (label) parts[0] = label;
   return (
     <div
       data-slot="progress"

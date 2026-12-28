@@ -188,6 +188,40 @@ test("protocol: recall opens from scenes and the next lesson starts on its expla
   await expect(page.locator('[data-tab="lesson"]')).toHaveAttribute("aria-selected", "true");
 });
 
+test("protocol: byte pages follow HTTP fields and keep the field page on return", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/protocol/");
+  await page.locator('[data-speed="2"]').click();
+  await page.locator('[data-action="guided"]').click();
+  await seek(page).press("End");
+  await page
+    .locator("tr[data-packet]")
+    .filter({ hasText: "HTTP/1.1 200 OK" })
+    .click({ timeout: 15000 });
+  const inspector = page.locator(".pe-inspector");
+  await inspector.getByRole("button", { name: /^HTTP/ }).click();
+  const next = inspector.getByRole("button", { name: "다음 필드 쪽" });
+  while (await next.isEnabled()) await next.click();
+  const length = inspector.locator("[data-field]").filter({ hasText: "Content-Length" });
+  await expect(length).toBeVisible();
+  await length.hover();
+  await inspector.locator('[data-tab="hex"]').click();
+  const cells = inspector.locator(".pe-hx");
+  const start = Number(await cells.first().getAttribute("data-i"));
+  const after = Number(await cells.last().getAttribute("data-i")) + 1;
+  expect(start).toBeGreaterThan(0);
+  await inspector.getByRole("button", { name: "다음 바이트 쪽" }).click();
+  await expect(cells.first()).toHaveAttribute("data-i", String(after));
+  await cells.first().hover();
+  await inspector.getByRole("button", { name: "이전 바이트 쪽" }).click();
+  await expect(cells.first()).toHaveAttribute("data-i", String(start));
+  await inspector.locator('[data-tab="tree"]').click();
+  await expect(length).toBeVisible();
+  await expect(next).toBeDisabled();
+});
+
 test("protocol: back and forward restore lessons and the packet buttons keep their shortcuts", async ({
   page,
 }) => {

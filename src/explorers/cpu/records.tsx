@@ -164,6 +164,7 @@ function Timeline({
   };
   const elapsed = Math.max(0, time);
   const busy = result.frames.slice(0, elapsed).filter((f) => f.running).length;
+  const showIdle = hasIo || elapsed > busy;
   return (
     <div className="px-0.5 pt-0.5 pb-1 tabular-nums console:flex console:min-h-0 console:flex-auto console:flex-col console:py-2">
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-separator-soft pb-2 text-caption font-medium text-label-2 console:mb-1 console:flex-none console:pb-1.5">
@@ -181,29 +182,29 @@ function Timeline({
           준비 큐 대기
         </span>
         {hasIo && (
-          <>
-            <span className="inline-flex items-center gap-1.5">
-              <i
-                className={cn(
-                  swatch,
-                  "bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--p1)_50%,transparent)_0_3px,color-mix(in_srgb,var(--p1)_16%,transparent)_3px_7px)]",
-                )}
-              />
-              입출력 대기
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i
-                className={cn(
-                  swatch,
-                  "bg-[repeating-linear-gradient(135deg,var(--fill-1)_0_3px,transparent_3px_7px)] shadow-[inset_0_0_0_1px_var(--separator)]",
-                )}
-              />
-              CPU 유휴
-            </span>
-          </>
+          <span className="inline-flex items-center gap-1.5">
+            <i
+              className={cn(
+                swatch,
+                "bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--p1)_50%,transparent)_0_3px,color-mix(in_srgb,var(--p1)_16%,transparent)_3px_7px)]",
+              )}
+            />
+            입출력 대기
+          </span>
+        )}
+        {showIdle && (
+          <span className="inline-flex items-center gap-1.5">
+            <i
+              className={cn(
+                swatch,
+                "bg-[repeating-linear-gradient(135deg,var(--fill-1)_0_3px,transparent_3px_7px)] shadow-[inset_0_0_0_1px_var(--separator)]",
+              )}
+            />
+            CPU 유휴
+          </span>
         )}
         <span className="ms-auto text-label-2 tabular-nums">
-          {hasIo
+          {showIdle
             ? `경과 ${elapsed} ms · CPU 실행 ${busy} ms · 유휴 ${elapsed - busy} ms`
             : `경과 ${elapsed} ms · 완료 ${frame.completed.length}/${lesson.processes.length}`}
         </span>

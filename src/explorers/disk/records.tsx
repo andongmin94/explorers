@@ -349,15 +349,6 @@ function Metrics({ snap, seen }: { snap: PlaybackSnapshot; seen: Step[] }) {
   );
 }
 
-/** Request cylinders for the wait chart's axis, leaving out ones that would overlap. */
-function axisLabels(requests: number[], max: number) {
-  const sorted = requests.toSorted((a, b) => a - b);
-  if (sorted.length <= 8) return sorted;
-  const out: number[] = [];
-  for (const c of sorted) if (!out.length || c - out.at(-1)! >= max * 0.07) out.push(c);
-  return out;
-}
-
 // Sweep lessons: wait per request (head travel until it is served), drawn at
 // its cylinder. Lesson 03 adds, at the end, the worst wait under a steady
 // stream of requests (SCAN depends on the position, C-SCAN does not).
@@ -380,16 +371,23 @@ function WaitChart({
   const worstWait = lesson.worstWait;
   const worst = end && worstWait ? requests.map((c) => ({ c, w: worstWait(algorithm, c) })) : [];
   const top = Math.max(
+    1,
     ...lesson.algorithms.map((a) => runs[a].total),
     ...(worstWait ? requests.flatMap((c) => lesson.algorithms.map((a) => worstWait(a, c))) : []),
   );
-  const cx = (c: number) => ((c / max) * 100).toFixed(2);
+  const cylinders = requests.toSorted((a, b) => a - b);
+  // A clustered queue needs one slot per cylinder to keep every value readable.
+  const uniform =
+    lesson.custom && cylinders.some((c, i) => i > 0 && c - cylinders[i - 1] < max * 0.07);
+  const cx = (c: number) =>
+    ((uniform ? cylinders.indexOf(c) / (cylinders.length - 1) : c / max) * 100).toFixed(2);
   const wy = (w: number) => (100 - (w / (top * 1.1)) * 100).toFixed(2);
   // A worst wait that is the same everywhere (C-SCAN) is one line, one label.
   const flat = worst.length > 0 && worst.every((x) => x.w === worst[0].w);
   const waits = served.map((x) => x.wait);
   // 65/67 and 122/124 sit close together: print their labels to either side.
   const side = (c: number) => {
+    if (uniform) return null;
     const near = requests.find((o) => o !== c && Math.abs(o - c) < max * 0.04);
     return near === undefined ? null : c < near ? "l" : "r";
   };
@@ -412,6 +410,7 @@ function WaitChart({
         <Label>
           <b>{lesson.names[algorithm]}</b>
           {committed} / {N} 요청 · 요청 실린더별 대기(칸)
+          {uniform && " · 번호순 등간격"}
         </Label>
         <Label>
           {committed ? `대기 ${Math.min(...waits)}–${Math.max(...waits)}칸` : "처리한 요청만 표시"}
@@ -461,7 +460,14 @@ function WaitChart({
         {served.map((x) => (
           <span
             key={x.c}
-            className={cn(labelBase, labelShift(x.c), x.now && "font-bold text-label")}
+            className={cn(
+              labelBase,
+              labelShift(x.c),
+              // At the minimum plot height (72px), a quarter of the scale is
+              // 16px. Put close values below the bar tip, away from the red label.
+              worst.some(({ c, w }) => c === x.c && w - x.wait < top / 4) && "translate-y-1!",
+              x.now && "font-bold text-label",
+            )}
             style={at(cx(x.c), wy(x.wait))}
           >
             {x.wait}
@@ -486,7 +492,7 @@ function WaitChart({
         ))}
       </div>
       <div aria-hidden="true" className={axisClass}>
-        {axisLabels(requests, max).map((c, i, all) => (
+        {cylinders.map((c, i, all) => (
           <span
             key={c}
             className={
@@ -494,7 +500,7 @@ function WaitChart({
                 ? "translate-x-[calc(-100%-1px)]!"
                 : side(c) === "r"
                   ? "translate-x-px!"
-                  : i === all.length - 1
+                  : !uniform && i === all.length - 1
                     ? "-translate-x-full!"
                     : undefined
             }

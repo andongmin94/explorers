@@ -772,8 +772,9 @@ const rebase = makeLesson({
   commitColumn: changedColumn,
   comparison: {
     title: "rebase와 merge",
-    conclusion: "최종 파일은 같고, 이력의 모양과 커밋이 새로 만들어지는지가 다릅니다.",
-    fork: "갈림길: 같은 두 커밋을 합치되, rebase는 커밋을 다시 만들어 한 줄로, merge는 커밋을 그대로 두고 병합 커밋으로 잇습니다.",
+    conclusion:
+      "이 예제에서는 두 방식 모두 새 커밋을 만듭니다. 최종 파일은 같지만 이력이 다릅니다.",
+    fork: "갈림길: rebase는 C1의 변경을 C2 위에 다시 적용해 C1'을 만듭니다. merge는 C1과 C2를 유지하고 둘을 부모로 둔 병합 커밋 C3를 만듭니다.",
     rows: ["새로 생긴 커밋", "이력 모양", "원래 C1", "최종 파일", "공유한 커밋에"],
     columns: [
       {

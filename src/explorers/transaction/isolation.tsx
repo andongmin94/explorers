@@ -101,6 +101,22 @@ export function isolationPage(lessonId: ScenarioId): TxPage {
     }
   };
 
+  function logResult(step: IsoStep) {
+    if (step.error) return <span className={alertText}>ERROR {step.error.code}</span>;
+    const committed = `확정 ${committedText(step.state)}`;
+    switch (step.action) {
+      case "select":
+        return `읽기 ${cellValue(step)} · ${committed}`;
+      case "write":
+      case "resume-write":
+        return `미확정 ${single ? "" : step.row + " "}${cellValue(step)} · ${committed}`;
+      case "wait":
+        return `${step.state.rows[step.row!].owner} 잠금 대기 · ${committed}`;
+      default:
+        return committed;
+    }
+  }
+
   function Timeline({ snap, steps, onSeek }: RecordProps) {
     const box = useRef<HTMLDivElement>(null);
     useFollowRows(box, [snap.mode, snap.index, snap.done], {
@@ -168,12 +184,12 @@ export function isolationPage(lessonId: ScenarioId): TxPage {
       step.action === "decide"
         ? "앱 판단"
         : step.action === "resume-write"
-          ? "SQL 재개"
+          ? "SQL 재개 · 쓰기"
           : step.action === "error"
             ? "SQL 재개 · 오류"
             : step.action === "commit-error"
               ? "새 SQL · 오류"
-              : "새 SQL";
+              : `새 SQL · ${ACTIONS[step.action]}`;
     const counts = {
       sql: done.filter((x) => x.sql && !["resume-write", "error"].includes(x.action)).length,
       app: done.filter((x) => x.action === "decide").length,
@@ -219,13 +235,7 @@ export function isolationPage(lessonId: ScenarioId): TxPage {
                       <Td>
                         <Code>{detail}</Code>
                       </Td>
-                      <Td className="whitespace-nowrap tabular-nums">
-                        {step.error ? (
-                          <span className={alertText}>ERROR {step.error.code}</span>
-                        ) : (
-                          `확정 ${committedText(step.state)}`
-                        )}
-                      </Td>
+                      <Td className="tabular-nums keep-all">{logResult(step)}</Td>
                     </SeekRow>
                   );
                 })}

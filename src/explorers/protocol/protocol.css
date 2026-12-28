@@ -717,9 +717,14 @@
     .pe-ins-tabs {
       display: inline-flex;
     }
+    /* Keep both panes measurable so switching tabs preserves the field page. */
+    .pe-ins-tree,
+    .pe-ins-hex {
+      grid-area: 1 / 1;
+    }
     .pe-inspector[data-tab="tree"] .pe-ins-hex,
     .pe-inspector[data-tab="hex"] .pe-ins-tree {
-      display: none;
+      visibility: hidden;
     }
     .pe-ins-hex {
       border-top: 0;

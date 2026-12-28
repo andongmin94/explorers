@@ -28,7 +28,7 @@ import { nextLesson } from "@/lib/lesson-rail.ts";
 import { RESOLUTIONS } from "./engine.ts";
 import { indexLabel, keepFlags, pad, titleOf } from "./format.ts";
 import { LESSONS } from "./lessons.ts";
-import type { Lesson } from "./lesson-model.ts";
+import type { Lesson, Milestone } from "./lesson-model.ts";
 import type { Playback, PlaybackSnapshot } from "./playback.ts";
 import { RowTh } from "./records.tsx";
 
@@ -122,6 +122,8 @@ export function GitSide({
   }, [answers, nowPager]);
 
   /* ----- 해설 ----- */
+  const milestones = lesson.milestones(choice);
+  const alternatePath = milestones.length !== lesson.sceneTotal;
   const variant = lesson.variants.find((v) => v.id === choice);
   const showVariant = lesson.gate
     ? index >= gate + 1 && !ended && choice
@@ -134,7 +136,11 @@ export function GitSide({
       key: "intro",
       node: (
         <div className="git-intro">
-          <Label id="eyebrow">{ended ? `${LABELS.recap} · ${text.eyebrow}` : text.eyebrow}</Label>
+          <Label id="eyebrow">
+            {ended && `${LABELS.recap} · `}
+            {alternatePath && `${choice} 경로 · `}
+            {text.eyebrow}
+          </Label>
           <Title id="lesson-title" className="mt-1.5 keep-all">
             {keepFlags(text.title)}
           </Title>
@@ -280,7 +286,7 @@ export function GitSide({
     });
   // 오개념 바로잡기 at the 핵심 장면 where this run shows it (never while a
   // prediction asked here is open: it could answer it).
-  const sceneNumber = lesson.milestones(choice).findIndex((m) => m.index === index) + 1;
+  const sceneNumber = milestones.findIndex((m) => m.index === index) + 1;
   if (!busy && !ended && !pending && sceneNumber > 0)
     for (const m of misconceptionsAt(
       lesson.misconceptions.filter(
@@ -376,7 +382,10 @@ export function GitSide({
   ];
 
   /* ----- 장면 ----- */
-  const milestones = lesson.milestones(choice);
+  const sceneLabel = (m: Milestone) =>
+    lesson.predictionSteps.some((at) => at >= index && at < m.index && pendingAt(at))
+      ? `${m.index}번째 사건에서 확인`
+      : m.label;
   const reached = milestones.filter((m) => m.index <= index).at(-1)?.index;
   const nextNo = milestones.findIndex((m) => m.index > index);
   const next = milestones[nextNo];
@@ -392,7 +401,7 @@ export function GitSide({
         onClick={() => playback.jump(m.index)}
       >
         <Index>{pad(i + 1)}</Index>
-        <span className="min-w-0 flex-1">{m.label}</span>
+        <span className="min-w-0 flex-1">{sceneLabel(m)}</span>
         <span className="ms-auto font-mono text-label-2">
           {index > m.index ? "✓ " : ""}
           {pad(m.index)}
@@ -425,22 +434,30 @@ export function GitSide({
           items={items}
           className="paged-blocks"
         />
-        {ended && milestones.length !== lesson.sceneTotal && (
-          <p className="m-0 pt-2 text-caption text-label-2">
-            학습 진도는 rebase 경로 기준입니다. 두 방식의 공통 장면도 포함합니다.
-          </p>
+        {ended && alternatePath && (
+          <div className="flex items-center justify-between gap-2 pt-2 text-caption text-label-2">
+            <span>공통 장면도 포함합니다.</span>
+            <Button
+              variant="filled"
+              size="sm"
+              onClick={() => void playback.playVariant(lesson.defaultVariant!)}
+            >
+              rebase 경로로 돌아가기
+            </Button>
+          </div>
         )}
         <SceneFoot
           scene={
             next && {
               number: nextNo + 1,
               total: milestones.length,
-              title: index === gate && !choice ? "해결안 선택" : next.label,
+              title: index === gate && !choice ? "해결안 선택" : sceneLabel(next),
               onGo: () => playback.jump(next.index),
             }
           }
           pager={nowPager}
           summary={ended && summary}
+          progressLabel={alternatePath ? "전체 학습 진도 (rebase 기준)" : undefined}
           label="해설 쪽"
         />
         {ended && (

@@ -24,6 +24,18 @@ const victims = (run: Run) =>
     .map((step) => step.victim ?? ".")
     .join("");
 
+test("custom recap distinguishes different victims from different hits", () => {
+  function explanation(refs: string) {
+    const lesson = customLesson({ refs: [...refs], frames: 2, policies: ["fifo", "lru"] });
+    const runs = runsFor(lesson);
+    const extras = extrasFor(lesson);
+    return [lesson.recap(runs, extras).points[2], lesson.forkText(runs, extras)];
+  }
+  for (const text of explanation("ABAC")) assert.match(text, /끝까지 같았습니다/);
+  for (const text of explanation("ABACA"))
+    assert.match(text, /5번째 접근\(A\).*LRU는 적중.*FIFO.*부재/);
+});
+
 /* ---------- Engine: OPT, Clock, frame counts ---------- */
 
 test("OPT accepts every never-used-again page and explains the simulated tie-break", () => {

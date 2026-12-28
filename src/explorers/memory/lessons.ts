@@ -965,6 +965,10 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
   const fork =
     ra.steps.find((step) => step.victim !== null && rb.steps[step.index].victim !== step.victim)
       ?.index ?? null;
+  const firstDifference = ra.steps.find((step) => step.hit !== rb.steps[step.index].hit);
+  const outcome = firstDifference
+    ? `${firstDifference.index}번째 접근(${firstDifference.page})에서 처음으로 결과가 갈렸습니다. ${topic(firstDifference.hit ? a : b)} 적중했고 ${POLICY[firstDifference.hit ? b : a]}에서는 부재가 발생했습니다.`
+    : "이 입력에서는 매 접근의 적중·부재 결과가 끝까지 같았습니다.";
   const scenes: Milestone[] = [
     {
       index: 0,
@@ -1039,7 +1043,7 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
     fork: fork !== null ? fork - 1 : null,
     forkText: () =>
       fork !== null
-        ? `<b>갈림길은 ${fork}번째 ${refs[fork - 1]}입니다.</b> ${topic(a)} ${eul(victimAt(ra, fork))}, ${topic(b)} ${eul(victimAt(rb, fork))} 내보냅니다. 그 뒤로는 RAM에 남은 페이지가 달라 적중과 부재가 갈릴 수 있습니다.`
+        ? `<b>갈림길은 ${fork}번째 ${refs[fork - 1]}입니다.</b> ${topic(a)} ${eul(victimAt(ra, fork))}, ${topic(b)} ${eul(victimAt(rb, fork))} 내보냅니다. ${outcome}`
         : first !== null
           ? `<b>두 정책의 선택이 끝까지 같습니다.</b> 이 입력에서는 ${josa(names, "이/가")} 교체할 때마다 같은 페이지를 내보냈습니다.`
           : `<b>교체가 한 번도 없습니다.</b> 사용한 페이지 ${pagesOf(refs).length}개가 프레임 ${frames}개에 모두 담겨, 두 정책 모두 빈 프레임만 썼습니다.`,
@@ -1050,7 +1054,7 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
         `${topic(a)} 부재 ${ra.stats.faults}회·적중 ${ra.stats.hits}회, ${topic(b)} 부재 ${rb.stats.faults}회·적중 ${rb.stats.hits}회입니다. 같은 입력의 OPT(MIN)는 ${optFaults}회로, 어떤 정책도 이보다 적을 수 없습니다.`,
         `부재 중 ${coldCount}회는 처음 참조한 강제 부재라 어떤 정책도 피할 수 없습니다.`,
         fork !== null
-          ? `두 정책은 ${fork}번째 접근에서 처음 다른 페이지를 내보냈습니다. 내보낸 페이지가 다르면 그 뒤의 적중과 부재가 달라집니다.`
+          ? `두 정책은 ${fork}번째 접근에서 처음 다른 페이지를 내보냈습니다. ${outcome}`
           : "두 정책이 내보낸 페이지가 끝까지 같아 결과도 같습니다. 정책의 차이는 입력에 따라 드러나기도 하고 숨기도 합니다.",
       ],
       recall: [

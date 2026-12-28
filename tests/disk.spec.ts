@@ -23,6 +23,43 @@ for (const path of ["/disk/", "/disk/?lesson=scan-look", "/disk/?lesson=cscan"])
 }
 
 test.describe("disk lesson", () => {
+  test("a zero-distance request stays on the wait chart baseline", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/disk/?lesson=custom&head=50&q=50&algs=sstf,fcfs&record=results&step=1");
+    const results = page.locator("#record-results");
+    await expect(results).toContainText("대기 0–0칸");
+    await expect(results.locator('line[y1="100"]')).toHaveAttribute("y2", /^100(?:\.0+)?$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("clustered requests have distinct wait and cylinder labels", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    for (const [pair, head, count] of [
+      ["sstf,fcfs", 0, 10],
+      ["scan,cscan", 99, 15],
+      ["cscan,scan", 99, 11],
+    ] as const) {
+      await page.goto(
+        `/disk/?lesson=custom&head=${head}&q=100,101,102,103,104&algs=${pair}&record=results&step=5`,
+      );
+      const labels = page
+        .locator("#record-results span")
+        .filter({ hasText: /^(어느 위치든 )?\d+$/ });
+      await expect(labels).toHaveCount(count);
+      await page.evaluate(() => document.fonts.ready);
+      const boxes = await labels.evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().toJSON()),
+      );
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          expect(
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
   test("plays one request through its four stages and lands", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/disk/");

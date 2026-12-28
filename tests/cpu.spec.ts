@@ -54,6 +54,17 @@ test("a long custom timeline keeps the time keys separate and jumps to the click
   }
 });
 
+test("idle gaps between arrivals count even without I/O", async ({ page }) => {
+  await page.goto("/cpu/?lesson=custom&jobs=0:1,5:1&q=2&methods=sjf,fcfs");
+  await page.getByRole("slider", { name: "시뮬레이션 시각" }).press("End");
+  await expect(page.locator('[data-plate="records"]')).toContainText(
+    "경과 6 ms · CPU 실행 2 ms · 유휴 4 ms",
+  );
+  await page.locator('[data-action="compare"]').first().click();
+  const row = page.getByRole("dialog").getByRole("row").filter({ hasText: "CPU 활용률" });
+  await expect(row.getByText("33.33%")).toHaveCount(2);
+});
+
 test("a single job has no prediction and the explanation follows the CPU", async ({ page }) => {
   for (const [job, description] of [
     ["0:1-3-1", "CPU가 쉽니다"],

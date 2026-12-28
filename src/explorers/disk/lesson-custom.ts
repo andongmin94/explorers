@@ -99,7 +99,8 @@ export function customLesson(
   const best = shortestTotal(requests, head);
   const lo = Math.min(head, ...requests);
   const hi = Math.max(head, ...requests);
-  const bestRoute = head - lo <= hi - head ? `${head} → ${lo} → ${hi}` : `${head} → ${hi} → ${lo}`;
+  const ends = head - lo <= hi - head ? [lo, hi] : [hi, lo];
+  const bestRoute = [head, ...ends.filter((c) => c !== head)].join(" → ");
   const far = farthest(input);
   const farId = requests.indexOf(far) + 1;
   const position = (alg: Algorithm, id: number) =>
@@ -442,7 +443,7 @@ export function customLesson(
   const notes = [
     `직접 입력한 예제: 실린더 0–${max}, 처음 헤드 ${head}, 요청 ${N}개가 모두 시작 전에 도착했습니다. 헤드는 ${side}(${edge} 쪽)으로 움직이던 중이라고 가정합니다.`,
     "이동 거리는 실린더 번호 차이입니다(1칸 = 실린더 1개). 대기 = 시작부터 그 요청을 처리할 때까지 헤드가 움직인 칸 수입니다.",
-    `최소 이동 = 가까운 쪽 끝 요청까지 갔다가 반대쪽 끝 요청까지 쓰는 거리(${bestRoute}, ${best}칸)입니다. 어떤 순서도 이보다 짧을 수 없습니다.`,
+    `가장 짧은 경로는 ${bestRoute}입니다. 모든 요청을 처리하려면 적어도 ${best}칸을 움직여야 합니다.`,
     `C-SCAN의 복귀(${edge} → ${otherEdge})도 헤드가 움직인 거리로 셉니다. 교재에 따라 빼기도 합니다.`,
     "근거: OSTEP 37.5 Disk Scheduling, Silberschatz 『Operating System Concepts』 10판 11.2 HDD Scheduling.",
     "헤드가 움직이는 HDD 모델입니다. 회전 대기·전송 시간은 계산하지 않습니다.",
