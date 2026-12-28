@@ -115,14 +115,13 @@ export function RecallWhy({
  * What is left at the end of a lesson, under the paged 정리 and its progress
  * line (<SceneFoot summary>) so it shows on every page: 비교, 확인 문제 and the way onward. The
  * first of them not done yet is the accent key. The 확인 문제 key turns to
- * the first question without an answer; where nothing is paged the questions
+ * the first unanswered question, then any missed ones. Without paging the questions
  * stand right above, and the key is left out.
  */
 export function RecapActions({
   explorer,
   pager,
   recall,
-  answers,
   summary,
   next,
   onCompare,
@@ -130,7 +129,6 @@ export function RecapActions({
   explorer: string;
   pager: PagerStore;
   recall: readonly RecallQuestion[];
-  answers: Record<string, number>;
   summary: ProgressSummary;
   /** The next lesson; after the last one the next experiment is linked. */
   next: { href: string; title: string } | null;
@@ -158,7 +156,6 @@ export function RecapActions({
           <RecallKey
             pager={pager}
             recall={recall}
-            answers={answers}
             summary={summary}
             primary={!compareLeft && quizLeft}
           />
@@ -177,22 +174,23 @@ export function RecapActions({
   );
 }
 
-/** "확인 문제 0/2 →": turns the paged 정리 to the first question not answered yet. */
+/** Use the same saved results as the score, even after a reload or a method switch. */
 export function RecallKey({
   pager,
   recall,
-  answers,
   summary,
   primary,
 }: {
   pager: PagerStore;
   recall: readonly { id: string }[];
-  answers: Record<string, number>;
-  summary: Pick<ProgressSummary, "recallRight" | "recallTotal">;
+  summary: Pick<ProgressSummary, "recallRight" | "recallTotal" | "recallResults">;
   primary: boolean;
 }) {
   const left = summary.recallRight < summary.recallTotal;
-  const question = recall.find((q) => answers[q.id] === undefined) ?? recall[0];
+  const question =
+    recall.find((q) => summary.recallResults[q.id] === undefined) ??
+    recall.find((q) => !summary.recallResults[q.id]) ??
+    recall[0];
   return (
     <Button
       variant={primary ? "primary" : "filled"}

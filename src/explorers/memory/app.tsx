@@ -182,7 +182,14 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
           </>
         }
       />
-      <Console className="[--deck-lead:56px]">
+      <Console
+        className="[--deck-lead:56px]"
+        recordsHeight={
+          lesson.modes.some((m) => m.frameCount >= 4)
+            ? "clamp(252px, 30vh, 340px)"
+            : "clamp(226px, 30vh, 340px)"
+        }
+      >
         <LessonRail
           explorer="memory"
           title="페이지 교체"
@@ -194,8 +201,8 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
           label="페이지 접근"
           className={cn(
             "[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2",
-            // Below 1440px the head keeps one row: the strip names the plate.
-            "min-[1100px]:max-[1439px]:[@media(min-height:700px)]:[&_#stage-label]:sr-only",
+            // Let the stage strip name the plate when the label would wrap.
+            "max-[360px]:[&_#stage-label]:sr-only min-[1100px]:max-[1439px]:[@media(min-height:700px)]:[&_#stage-label]:sr-only",
           )}
           head={
             <>
@@ -350,6 +357,7 @@ function Stages({ snap }: { snap: PlaybackSnapshot }) {
         "m-0 flex min-h-7 min-w-0 flex-[0_1_auto] list-none items-center rounded-full px-3",
         "glass-chip",
         "phone:order-3 phone:basis-full phone:overflow-x-auto phone:[scrollbar-width:none]",
+        "max-[360px]:px-2 max-[360px]:[&_li]:gap-0.5",
       )}
     >
       {STAGES.map((label, i) => {

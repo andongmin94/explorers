@@ -80,6 +80,26 @@ test.describe("disk lesson", () => {
     await expect(page.locator('[data-algorithm="cscan"]')).toHaveAttribute("aria-checked", "true");
   });
 
+  test("the FCFS recap names both scene counts and reaches all three questions", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/disk/");
+    for (let i = 0; i < 8; i++) await page.locator('[data-action="next"]').click();
+    await expect(page.locator("#eyebrow")).toContainText("FCFS 4/4 · SSTF 0/5");
+    const recall = page.locator('[data-action="recall"]');
+    for (const [id, choice] of [
+      ["fcfs-first", 2],
+      ["sstf-first", 1],
+      ["sstf-starve", 0],
+    ] as const) {
+      await recall.click();
+      await page.locator(`[data-recall="${id}"] [data-choice="${choice}"]`).click();
+    }
+    await expect(recall).toHaveAccessibleName("확인 문제 ✓");
+    await expect(page.locator('[data-slot="progress"]')).toContainText("확인 문제 3/3");
+  });
+
   test("the end of a run shows 정리 with recall questions", async ({ page }) => {
     await page.goto("/disk/?algo=sstf&step=8");
     await expect(page.locator("#eyebrow")).toContainText("정리");

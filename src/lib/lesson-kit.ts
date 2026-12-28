@@ -109,12 +109,14 @@ export interface ProgressSummary {
   compared: boolean;
   recallRight: number;
   recallTotal: number;
+  recallResults: Readonly<Record<string, boolean>>;
   ratio: number;
   done: boolean;
 }
 
 export interface Progress {
   markScene(sceneId: string | number): void;
+  hasScene(sceneId: string | number): boolean;
   markPrediction(predId: string | number, correct: boolean): void;
   markCompared(): void;
   markRecall(recallId: string | number, correct: boolean): void;
@@ -132,8 +134,8 @@ export interface ProgressOptions {
 
 /**
  * Progress for one lesson. Scenes are the guided stops (any stable id),
- * predictions and recall questions are keyed by id with the learner's first
- * verdict. The lesson counts as done once every scene was seen, the
+ * predictions keep the first verdict and recall questions allow retries.
+ * The lesson counts as done once every scene was seen, the
  * comparison was opened (unless `compare: false`) and every recall question
  * was answered correctly. Totals are stored too, so the lesson rail can show
  * status for lessons that are not open.
@@ -169,6 +171,7 @@ export function createProgress(
   if (!all[id] || JSON.stringify(all[id].totals) !== JSON.stringify(state.totals)) save();
 
   return {
+    hasScene: (id) => state.scenes.includes(String(id)),
     markScene(sceneId) {
       const key = String(sceneId);
       if (!state.scenes.includes(key)) {
@@ -237,6 +240,7 @@ function summarize(state: ProgressState): ProgressSummary {
     compared,
     recallRight,
     recallTotal: totals.recall,
+    recallResults: { ...state.recall },
     ratio: total ? got / total : 0,
     done: total > 0 && got >= total,
   };

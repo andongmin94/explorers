@@ -92,10 +92,14 @@ export function DiskSide({
   const picked = answers.key === resetKey ? answers.picked : {};
 
   const k = scenes.findIndex((m) => m.n === committed);
-  const tag =
-    !busy && k >= 0
-      ? `${end ? `${LABELS.recap} · ` : ""}${LABELS.scene} ${k + 1}/${scenes.length} · `
-      : "";
+  const tag = !busy && k >= 0 ? `${LABELS.scene} ${k + 1}/${scenes.length} · ` : "";
+  const byMethod =
+    end &&
+    lesson.algorithms.map((method) => {
+      const stops = lesson.scenes[method];
+      const seen = stops.filter(({ n }) => progress.hasScene(`${method}:${n}`)).length;
+      return `${lesson.names[method]} ${seen}/${stops.length}`;
+    });
   const text = busy
     ? {
         eyebrow: `${index}번째 요청 · 처리 중`,
@@ -115,7 +119,11 @@ export function DiskSide({
           aria-atomic="true"
           className="grid gap-1.5 outline-none"
         >
-          <Label id="eyebrow">{fix(`${tag}${text.eyebrow}`)}</Label>
+          <Label id="eyebrow">
+            {byMethod
+              ? `${LABELS.recap} · ${LABELS.scene} · ${byMethod.join(" · ")}`
+              : fix(`${tag}${text.eyebrow}`)}
+          </Label>
           <Title id="lesson-title">{fix(text.title)}</Title>
         </div>
       ),
@@ -126,7 +134,7 @@ export function DiskSide({
     items = items.concat(
       recapItems({
         points: recap.points.map(fix),
-        recall: recap.recall,
+        recall: lesson.recall,
         misconceptions: lesson.misconceptions.map((m) => ({
           ...m,
           wrong: fix(m.wrong),
@@ -289,8 +297,7 @@ export function DiskSide({
             <RecapActions
               explorer="disk"
               pager={lessonPager}
-              recall={lesson.recapFor(algorithm).recall}
-              answers={picked}
+              recall={lesson.recall}
               summary={summary}
               next={nextLesson(LESSONS, lesson.id)}
               onCompare={onCompare}

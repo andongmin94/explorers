@@ -29,6 +29,31 @@ for (const path of ["/cpu/", "/cpu/?lesson=sjf", "/cpu/?lesson=srtf", "/cpu/?les
   );
 }
 
+test("a long custom timeline keeps the time keys separate and jumps to the clicked ms", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(
+    "/cpu/?lesson=custom&jobs=0:9-8-9,1:9-8-9,2:9-8-9,3:9-8-9,4:9-8-9&q=2&methods=rr,fcfs",
+  );
+  const keys = page.locator('#timeline button[aria-label$="밀리초로 이동"]');
+  await keys.filter({ hasText: /^30$/ }).click();
+  await expect(page.locator("#clock")).toHaveText("30");
+  await page.locator('[data-action="step"]').click();
+  await expect(page.locator('#timeline [aria-current="true"]')).toHaveText("31");
+  for (const width of [1280, 1440, 390]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect
+      .poll(() =>
+        keys.evaluateAll((buttons) => {
+          const rects = buttons.map((b) => b.getBoundingClientRect());
+          return rects.every((r, i) => !i || rects[i - 1].right <= r.left);
+        }),
+      )
+      .toBe(true);
+  }
+});
+
 test("a misconception shows at its 핵심 장면", async ({ page }) => {
   await page.goto("/cpu/");
   // P2 arrives at 1 ms and first runs at 2 ms: the 2 ms scene sets it right.

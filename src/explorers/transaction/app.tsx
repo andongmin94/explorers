@@ -81,7 +81,8 @@ export function App({ page }: { page: TxPage }) {
     const scene = document.getElementById("scene");
     scene?.focus({ preventScroll: true });
     scene?.scrollIntoView({ block: "nearest", behavior: "instant" });
-    void player.move(player.snapshot().index + 1, true);
+    if (quiz?.revealToEnd) void player.revealResult();
+    else void player.move(player.snapshot().index + 1, true);
   };
   const openComparison = () => {
     player.pause();

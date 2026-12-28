@@ -194,7 +194,10 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
           </>
         }
       />
-      <Console sideWidth="clamp(410px, 28vw, 440px)">
+      <Console
+        sideWidth="clamp(410px, 28vw, 440px)"
+        recordsHeight={lesson.processes.length > 3 ? "clamp(280px, 30vh, 340px)" : undefined}
+      >
         <LessonRail
           explorer="cpu"
           title="CPU 스케줄링"

@@ -224,7 +224,6 @@ export function CpuSide({
               explorer="cpu"
               pager={nowPager}
               recall={lesson.content.recall(runs)}
-              answers={picked}
               summary={summary}
               next={nextLesson(LESSONS, lesson.id)}
               onCompare={onCompare}

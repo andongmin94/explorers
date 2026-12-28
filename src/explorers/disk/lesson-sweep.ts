@@ -521,7 +521,6 @@ export function sweepLesson(
     compareExtra,
     compareNote,
     recapFor,
-    recallTotal: RECALL.length,
     notes: NOTES,
     distanceHint: (alg: Algorithm) =>
       alg === "look"

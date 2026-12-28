@@ -61,7 +61,7 @@ test.describe("Git lessons", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the conflict waits for a resolution, then git status stays unmerged", async ({ page }) => {
+  test("the conflict waits for a resolution, then shows git status @phone", async ({ page }) => {
     await page.goto("/git/?lesson=conflict&step=9");
     const play = page.locator('[data-action="play"]');
     await expect(play).toHaveAttribute("aria-label", "해결안 선택");
@@ -79,6 +79,7 @@ test.describe("Git lessons", () => {
     await page.getByRole("dialog").locator('[data-answer="add"]').click();
     await page.getByRole("dialog").locator('[data-action="verify"]').click();
     await expect(page.locator("#terminal")).toContainText("You have unmerged paths.");
+    await expect(page.locator("#terminal")).toBeInViewport({ ratio: 1 });
   });
 
   test("the comparison replays the other method from the fork", async ({ page }) => {

@@ -98,6 +98,7 @@ export interface LearningSummary {
   predictionsRight: number;
   recallRight: number;
   recallTotal: number;
+  recallResults: Readonly<Record<string, boolean>>;
 }
 function getLearningSummary(
   lesson: Lesson,
@@ -112,6 +113,7 @@ function getLearningSummary(
     predictionsRight: predictions.filter(Boolean).length,
     recallRight: recall.filter((q) => progress.recall?.[q.id]).length,
     recallTotal: recall.length,
+    recallResults: { ...progress.recall },
   };
 }
 

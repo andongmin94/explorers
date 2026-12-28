@@ -1,7 +1,7 @@
 // 관찰 기록: 실행 시간표 · 사건 기록 · 작업별 지표. The run chart is a
 // Swift-Charts-like timeline (capsule lanes, capsule bars in the job colours,
 // the accent playhead); the log shows a window of rows around the current one.
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { Records } from "@/components/shell/console.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
@@ -32,7 +32,7 @@ const barKind = {
 };
 /** A label shows once its bar is wide enough to hold it (the title always says it). */
 const barLabel = {
-  run: "",
+  run: "@max-[1.25rem]:hidden",
   ready: "",
   io: "@max-[2.75rem]:hidden",
   idle: "@max-[1.75rem]:hidden",
@@ -112,6 +112,22 @@ function Timeline({
 }) {
   const { result, time, frame } = snap;
   const total = result.stats.makespan;
+  const axis = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(560);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(axis.current!);
+    return () => observer.disconnect();
+  }, []);
+  // Leave one full button between centres. Off-grid times replace nearby
+  // labels so the playhead still lines up with its exact millisecond.
+  const spacing = Math.ceil((24 * total) / width);
+  const interval = [1, 2, 5, 10, 20, 50].find((n) => n >= spacing) ?? total;
+  const ticks = Array.from({ length: total + 1 }, (_, t) => t).filter((t) => {
+    if (t === time) return true;
+    if (time >= 0 && Math.abs(t - time) < spacing) return false;
+    return t === total || (t % interval === 0 && total - t >= spacing);
+  });
   const bar = (
     start: number,
     end: number,
@@ -204,8 +220,8 @@ function Timeline({
             style={{ "--lanes": lesson.processes.length + 1 } as React.CSSProperties}
           >
             <Label>ms</Label>
-            <div className="relative h-6 console:h-[22px]">
-              {Array.from({ length: total + 1 }, (_, t) => (
+            <div ref={axis} className="relative h-6 console:h-[22px]">
+              {ticks.map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -215,7 +231,7 @@ function Timeline({
                   onClick={() => onSeek(t)}
                   style={{ left: `${(t / total) * 100}%` }}
                   className={cn(
-                    "absolute top-px h-[22px] min-w-[22px] -translate-x-1/2 cursor-pointer rounded-full border-0 bg-transparent px-[5px] console:top-0",
+                    "absolute top-px h-[22px] w-6 -translate-x-1/2 cursor-pointer rounded-full border-0 bg-transparent p-0 console:top-0",
                     "font-sans text-caption leading-[22px] font-medium text-label-2 tabular-nums",
                     "hover:bg-fill-3 hover:text-label",
                     "aria-[current=true]:bg-accent aria-[current=true]:font-semibold aria-[current=true]:text-black/85",

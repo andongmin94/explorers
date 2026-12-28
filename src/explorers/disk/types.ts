@@ -135,7 +135,6 @@ export interface LessonApi {
   compareExtra: (alg: Algorithm) => string;
   compareNote: () => string;
   recapFor: (alg: Algorithm) => Recap;
-  recallTotal: number;
   notes: string[];
   distanceHint: (alg: Algorithm) => string;
   worstWait: ((alg: Algorithm, cylinder: number) => number) | null;

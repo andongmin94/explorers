@@ -55,6 +55,10 @@ export function App({ lesson: first }: { lesson: Lesson }) {
   useEffect(() => {
     document.title = `${lesson.name} · 프로토콜 탐색기`;
   }, [lesson.name]);
+  // Protocol switches lessons in place, including from the bottom of a phone page.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [lesson.id]);
 
   // Inspecting a packet makes the records taller. <Console> recomputes
   // --records-extra only when the deck or the grid resizes, so do it here

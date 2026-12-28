@@ -263,6 +263,7 @@ export function predictionFor(step: Step, run: Run): Quiz | null {
       };
   return {
     question: "T2가 커밋한 뒤 최종 확정 재고는 몇 개일까요?",
+    revealToEnd: true,
     facts: [
       ["현재 확정 재고", `${step.state.committedStock}개`],
       ["T2가 읽은 값", String(t2.localRead ?? "아직 없음")],

@@ -297,7 +297,6 @@ export function MemorySide({
               explorer="memory"
               pager={nowPager}
               recall={lesson.recap(playback.runs, playback.extras).recall}
-              answers={answers.picked}
               summary={summary}
               next={nextLesson(LESSONS, lesson.id)}
               onCompare={onCompare}

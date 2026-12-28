@@ -244,7 +244,6 @@ export function TxSide({
               explorer="transaction"
               pager={lessonPager}
               recall={page.recap.recall}
-              answers={picked}
               summary={summary}
               next={nextLesson(LESSONS, page.lessonId)}
               onCompare={onCompare}

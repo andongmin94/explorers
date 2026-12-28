@@ -1,6 +1,6 @@
 // 예측 and 비교 for the transaction lessons. The prediction is asked at a
 // finished event (T1's commit, T2's rollback, a retry's BEGIN); revealing
-// plays exactly the next event. The comparison sets the same input run both
+// plays through the event that answers it. The comparison sets the same input run both
 // ways side by side.
 import { useState } from "react";
 

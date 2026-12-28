@@ -49,7 +49,7 @@ export function GitPrediction({
     setPicked(null);
   }
   useEffect(() => {
-    if (picked !== null) verify.current?.focus();
+    if (picked !== null) verify.current?.focus({ preventScroll: true });
   }, [picked]);
 
   const q = quiz?.prediction;

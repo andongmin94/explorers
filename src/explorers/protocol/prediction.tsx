@@ -2,8 +2,8 @@
 // packet (playback paused), lists the choices as rows, and after an answer
 // shows the verdict with the chosen choice's why; 실제로 확인 → plays on until
 // the real packet has arrived and pauses. Questions and grading: quiz.ts.
-import { PredictionSheet, SheetSection } from "@/components/learning/prediction.tsx";
-import { List, Note } from "@/components/ui/content.tsx";
+import { Feedback, PredictionSheet, SheetSection } from "@/components/learning/prediction.tsx";
+import { List } from "@/components/ui/content.tsx";
 import { SheetTitle } from "@/components/ui/sheet.tsx";
 import { Index, Label, Text, Title } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
@@ -83,15 +83,12 @@ export function ProtocolPrediction({
           </List>
           <div aria-live="polite" className={cn(choice && "mt-3.5")}>
             {choice && (
-              <>
-                <Note as="p" accent={choice.correct}>
-                  <span>
-                    <b>{choice.correct ? LABELS.correct : LABELS.wrong(correct.text)}</b>{" "}
-                    {choice.why}
-                  </span>
-                </Note>
-                {!choice.correct && <Text className="mt-2.5 text-label-2">{correct.why}</Text>}
-              </>
+              <Feedback correct={Boolean(choice.correct)}>
+                <p>
+                  <b>{choice.correct ? LABELS.correct : LABELS.wrong(correct.text)}</b> {choice.why}
+                </p>
+                {!choice.correct && <p className="text-label-2">{correct.why}</p>}
+              </Feedback>
             )}
           </div>
           {!answered && (

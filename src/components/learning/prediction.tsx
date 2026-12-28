@@ -4,7 +4,7 @@
 // option has its own why; answering never gates progress. The explorer
 // fills the body (context, choices, follow-ups); this file gives the frame
 // and the parts every prediction shares.
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button.tsx";
 import { Note, Tag } from "@/components/ui/content.tsx";
@@ -60,7 +60,7 @@ export function PredictionSheet({
   const reveal = useRef<HTMLButtonElement>(null);
   // The reveal key takes focus once it appears, so Enter plays the answer.
   useEffect(() => {
-    if (revealed) reveal.current?.focus();
+    if (revealed) reveal.current?.focus({ preventScroll: true });
   }, [revealed]);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -123,8 +123,13 @@ export function Feedback({
   heading?: ReactNode;
   children: ReactNode;
 }) {
+  const note = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // The sheet's body scrolls independently of the fixed action below it.
+    note.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, []);
   return (
-    <Note accent={correct} className="[&_p]:m-0 [&_p+p]:mt-1.5">
+    <Note ref={note} accent={correct} className="[&_p]:m-0 [&_p+p]:mt-1.5">
       <div>
         {heading && <Heading>{heading}</Heading>}
         {children}

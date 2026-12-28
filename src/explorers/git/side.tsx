@@ -102,10 +102,10 @@ export function GitSide({
           const block = document.getElementById(key);
           if (!block) return;
           nowPager.showKey(key);
-          if (key === "terminal") return;
           if (!window.matchMedia(CONSOLE_QUERY).matches)
             block.scrollIntoView({ behavior: "instant", block: "center" });
-          block.querySelector("button")?.focus({ preventScroll: true });
+          const target = key === "terminal" ? block : block.querySelector("button");
+          target?.focus({ preventScroll: true });
         }),
       );
     });
@@ -229,7 +229,7 @@ export function GitSide({
     items.push({
       key: "terminal",
       node: (
-        <div id="terminal">
+        <div id="terminal" tabIndex={-1}>
           <Label>터미널 출력</Label>
           <pre
             id="terminal-text"
@@ -439,7 +439,6 @@ export function GitSide({
             explorer="git"
             pager={nowPager}
             recall={lesson.recap.recall}
-            answers={answers.picked}
             summary={summary}
             next={nextLesson(LESSONS, lesson.id)}
             onCompare={onCompare}

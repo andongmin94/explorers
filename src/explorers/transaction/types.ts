@@ -28,6 +28,8 @@ export interface QuizOption {
 
 /** A prediction asked at one event (before the next one plays). */
 export interface Quiz {
+  /** The answer is the committed result, not the next intermediate event. */
+  revealToEnd?: boolean;
   /** Stable id within the lesson (isolation lessons ask two). */
   id?: string;
   /** Where playback stopped ("T1 커밋 직후"). */

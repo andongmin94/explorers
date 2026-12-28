@@ -3,7 +3,7 @@
 // (Port of disk/src/lessons.js.)
 //   01 FCFS vs SSTF (lesson.ts)   02 SCAN vs LOOK   03 C-SCAN vs SCAN (lesson-sweep.ts)
 //   04 직접 실험: the learner's input and two methods (lesson-custom.ts, custom-input.ts)
-import { LABELS } from "@/lib/lesson-kit.ts";
+import { LABELS, type RecallQuestion } from "@/lib/lesson-kit.ts";
 import { DEFAULT_INPUT, readInput, type CustomInput } from "./custom-input.ts";
 import { INITIAL_HEAD, look, MAX_CYLINDER, REQUESTS, scan, simulate } from "./engine.ts";
 import * as one from "./lesson.ts";
@@ -35,6 +35,7 @@ export interface Lesson extends LessonMeta, LessonApi {
   runs: Record<string, Run>;
   scenes: Record<string, Milestone[]>;
   stops: Record<string, number[]>;
+  recall: RecallQuestion[];
   totals: { scenes: number; recall: number };
 }
 
@@ -91,7 +92,6 @@ export function buildLesson(
       compareExtra: (alg) => `183번은 ${one.servicePosition(runs[alg], 183)}번째로 처리됩니다.`,
       compareNote: () => one.compareNote(runs, sweep, scanTotal),
       recapFor: (alg) => one.recapFor(alg, runs, sweep, scanTotal),
-      recallTotal: one.RECALL_TOTAL,
       notes: one.MODEL_NOTES,
       distanceHint: (alg) =>
         alg === "fcfs"
@@ -125,6 +125,11 @@ function finish(
   extra: { custom: CustomInput | null; problem: string | null } = { custom: null, problem: null },
 ): Lesson {
   const scenes = Object.fromEntries(api.algorithms.map((alg) => [alg, api.milestonesFor(alg)]));
+  // The lesson has one score. Both methods must lead to all of its questions,
+  // including shared questions only once.
+  const questions = new Map<string, RecallQuestion>();
+  for (const alg of api.algorithms)
+    for (const q of api.recapFor(alg).recall) questions.set(q.id, q);
   const stops = Object.fromEntries(
     api.algorithms.map((alg) => [alg, scenes[alg].map((m) => m.n).filter((n) => n > 0)]),
   );
@@ -136,9 +141,10 @@ function finish(
     runs,
     scenes,
     stops,
+    recall: [...questions.values()],
     totals: {
       scenes: api.algorithms.reduce((n, alg) => n + scenes[alg].length, 0),
-      recall: api.recallTotal,
+      recall: questions.size,
     },
     ...api,
   };

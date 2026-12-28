@@ -305,6 +305,12 @@ test("the end of a lesson shows what is left on its first page", async ({ page }
   await questions.nth(0).locator("[data-choice]").first().click();
   await recall.click();
   await expect(questions.nth(1)).toBeVisible();
+  await questions.nth(1).locator('[data-choice="1"]').click();
+  await expect(recall).toContainText("1/2");
+  await recall.click();
+  await expect(questions.nth(1)).toBeVisible();
+  await questions.nth(1).locator('[data-choice="0"]').click();
+  await expect(recall).toContainText("✓");
   await compare.click();
   await page.keyboard.press("Escape");
   await expect(compare).toHaveAccessibleName("결과 비교 ✓");
@@ -453,6 +459,13 @@ test("protocol: progress counts the key scenes and the question, and the end sho
   }).toPass({ timeout: 25_000 });
   const row = page.locator('button[data-lesson="http"]');
   await expect(row).toContainText("67%");
+  await recall.click();
+  await page.locator('[data-recall="http-order"] [data-choice="1"]').click();
+  await expect(row).toContainText("67%");
+  await recall.click();
+  await page.locator('[data-recall="http-order"] [data-choice="0"]').click();
+  await expect(recall).toContainText("✓");
+  await expect(row).toContainText("완료");
   // Every device of the route stands inside the stage.
   const stage = (await page.locator('[data-plate="stage"]').boundingBox())!;
   for (const name of ["클라이언트", "라우터", "웹 서버"]) {
@@ -463,6 +476,50 @@ test("protocol: progress counts the key scenes and the question, and the end sho
       .boundingBox())!;
     expect(box.x, name).toBeGreaterThanOrEqual(stage.x);
     expect(box.x + box.width, name).toBeLessThanOrEqual(stage.x + stage.width);
+  }
+});
+
+test("protocol: the next lesson starts at the top on a phone @phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/protocol/");
+  await page.locator('[data-speed="2"]').click();
+  await page.locator('[data-action="guided"]').click();
+  await page.locator('[data-plate="deck"] input[type="range"]').press("End");
+  await page.locator('button[data-next-lesson="https"]').click({ timeout: 15000 });
+  await expect(page).toHaveURL(/lesson=https/);
+  await expect(page.locator('[data-action="toggle"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[data-plate="stage"]')).toBeInViewport({ ratio: 1 });
+});
+
+test("each phone prediction shows its explanation above the verify button @phone", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [slug, steps, answer] of [
+    ["cpu", 0, 0],
+    ["memory", 4, 1],
+    ["transaction", 9, 0],
+    ["disk", 0, 0],
+    ["git", 3, 1],
+    ["protocol", 0, 1],
+  ] as const) {
+    await page.goto(`/${slug}/`);
+    for (let i = 0; i < steps; i++) await page.locator('[data-action="next"]').click();
+    if (slug === "protocol") {
+      await page.locator('[data-speed="2"]').click();
+      await page.locator('[data-action="toggle"]').click();
+    }
+    await page.locator('[data-action="predict"], [data-action="quiz"]').click({ timeout: 15000 });
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("[data-answer]").nth(answer).click();
+    if (slug === "cpu") await dialog.locator("[data-number]").first().click();
+    await expect(dialog.locator('[data-slot="note"]').last(), slug).toBeInViewport({ ratio: 0.99 });
+    await expect(
+      dialog.locator('[data-action="quiz-continue"], [data-action="verify"]'),
+      slug,
+    ).toBeInViewport({ ratio: 1 });
   }
 });
 

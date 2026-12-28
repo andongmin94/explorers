@@ -298,10 +298,8 @@ export function ProtocolSide({
   });
   const picked = answers.lesson === lesson.id ? answers.picked : {};
   const onAnswer = (id: string, index: number, correct: boolean) => {
-    if (picked[id] === undefined) {
-      markRecall(lesson, id, correct);
-      sharedProgress.markRecall(`${lesson.id}:${id}`, correct);
-    }
+    markRecall(lesson, id, correct);
+    sharedProgress.markRecall(`${lesson.id}:${id}`, correct);
     setAnswers({ lesson: lesson.id, picked: { ...picked, [id]: index }, last: id });
   };
   const lastAnswer = answers.lesson === lesson.id ? answers.last : null;
@@ -474,13 +472,7 @@ export function ProtocolSide({
         {recapFoot && (
           <PlateFoot className="border-t-0 px-3.5 py-2.5">
             {recall.length > 0 && pages > 1 && (
-              <RecallKey
-                pager={lessonPager}
-                recall={recall}
-                answers={picked}
-                summary={summary}
-                primary={quizLeft}
-              />
+              <RecallKey pager={lessonPager} recall={recall} summary={summary} primary={quizLeft} />
             )}
             {nextProtocol ? (
               <Button

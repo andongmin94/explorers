@@ -434,7 +434,6 @@ export function customLesson(
       `가장 먼 ${eun(cyl(far))} ${position(alg, farId)}번째, 대기 ${waitOf(alg, farId)}칸.`,
     compareNote,
     recapFor,
-    recallTotal: 3,
     notes,
     distanceHint: (alg) =>
       alg === "fcfs"

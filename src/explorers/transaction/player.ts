@@ -53,6 +53,7 @@ export class Player {
     done: 0,
     busy: false,
     playing: false,
+    revealingResult: false,
     paused: false,
     autoAdvance: false,
     guided: true,
@@ -156,6 +157,7 @@ export class Player {
   pause = () => {
     const s = this.s;
     s.playing = false;
+    s.revealingResult = false;
     if (s.timer) clearTimeout(s.timer);
     s.timer = null;
     s.paused = s.busy;
@@ -183,8 +185,13 @@ export class Player {
     s.done = s.index;
     s.busy = false;
     s.paused = false;
-    if (s.index === this.last() || (s.playing && s.guided && this.stopAt(this.mode, s.index)))
+    if (
+      s.index === this.last() ||
+      (s.playing && s.guided && !s.revealingResult && this.stopAt(this.mode, s.index))
+    ) {
       s.playing = false;
+      s.revealingResult = false;
+    }
     this.render();
     this.schedule();
   };
@@ -227,6 +234,12 @@ export class Player {
     this.pause();
     return this.move(this.s.index + 1, true);
   };
+  /** Keep the intermediate events and speed, skipping guided stops only for this answer. */
+  revealResult() {
+    this.s.revealingResult = true;
+    this.s.playing = true;
+    return this.move(this.s.index + 1, true);
+  }
   setSpeed = (speed: number) => {
     const s = this.s;
     s.speed = speed;

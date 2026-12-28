@@ -52,22 +52,29 @@ for (const path of [
 }
 
 test.describe("transaction lessons", () => {
-  test("lost update: the prediction at T1's commit, then T2 writes 9", async ({ page }) => {
-    await page.goto("/transaction/");
-    await stepTo(page, 9);
-    await page.locator('[data-action="predict"]').click();
-    const sheet = page.getByRole("dialog");
-    await expect(sheet).toContainText("T2가 커밋한 뒤 최종 확정 재고는 몇 개일까요?");
-    await expect(sheet).not.toContainText("정답");
-    await sheet.locator('[data-answer="9"]').click();
-    await expect(sheet).toContainText("맞았습니다.");
-    await sheet.locator('[data-action="quiz-continue"]').click();
-    await expect(sheet).toBeHidden();
-    await expect(page.locator("#step-count")).toHaveText("10", { timeout: 10_000 });
-    await expect(page.locator("#lesson-title")).toHaveText("T2가 기다린 뒤에도 9를 씀", {
-      timeout: 10_000,
+  for (const [mode, from, stock] of [
+    ["naive", 9, 9],
+    ["locked", 7, 8],
+  ] as const)
+    test(`lost update: verify the final stock after T2 commits (${mode})`, async ({ page }) => {
+      await page.goto("/transaction/");
+      await page.locator(`[data-mode="${mode}"]`).click();
+      await stepTo(page, from);
+      await page.locator('[data-action="predict"]').click();
+      const sheet = page.getByRole("dialog");
+      await expect(sheet).toContainText("T2가 커밋한 뒤 최종 확정 재고는 몇 개일까요?");
+      await expect(sheet).not.toContainText("정답");
+      await sheet.locator(`[data-answer="${stock}"]`).click();
+      await expect(sheet).toContainText("맞았습니다.");
+      await sheet.locator('[data-action="quiz-continue"]').click();
+      await expect(sheet).toBeHidden();
+      await expect(page.locator("#step-count")).toHaveText("11", { timeout: 10_000 });
+      await expect(page.locator("#lesson-title")).toContainText(`최종 ${stock}개`, {
+        timeout: 10_000,
+      });
+      await expect(page.locator('[data-action="guided"]')).toBeChecked();
+      await expect(page.locator('[data-action="play"]')).toContainText("다시 재생");
     });
-  });
 
   test("lost update: the 핵심 장면 of the uncommitted write sets a misconception right", async ({
     page,

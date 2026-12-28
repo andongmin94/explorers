@@ -33,6 +33,39 @@ for (const path of LESSONS) {
   });
 }
 
+test("the access stages and play key fit a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/memory/");
+  const stages = page.locator("#stages");
+  await expect(stages).toContainText("CPU 읽기");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(stages.locator("li").last()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[data-action="play"]')).toBeInViewport({ ratio: 1 });
+});
+
+test("the last row of the frame history fits short consoles with four or six frames", async ({
+  page,
+}) => {
+  for (const path of [
+    "/memory/?lesson=belady",
+    "/memory/?lesson=custom&frames=6&refs=ABCDEFGHABCDEFGH",
+  ]) {
+    await page.goto(path);
+    if (path.includes("belady")) await page.locator('[data-mode="f4"]').click();
+    await page.locator('[data-plate="deck"] input[type="range"]').press("End");
+    const result = page.locator("#record-history tbody tr").last();
+    await expect(result).toContainText("부재");
+    for (const [width, height] of [
+      [1280, 720],
+      [1100, 700],
+      [1366, 768],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(result).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
+
 test("lesson 01: steps, guided stop, keyboard", async ({ page }) => {
   await page.goto("/memory/");
   const step = page.locator("#lcd-step");
