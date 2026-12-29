@@ -51,6 +51,7 @@ export function CpuDeck({
 
   return (
     <Deck
+      data-moving={canPause}
       aria-label="실험 조건과 재생"
       className="console:grid console:grid-cols-[minmax(0,1fr)] console:gap-2.5 console-short:gap-2"
     >

@@ -242,20 +242,25 @@ test("the playback clock respects pause, speed and cancellation", async () => {
     playbackClock.pause();
     frames.shift()!(75);
     assert.deepEqual(progress, [0, 0.25, 0.25]);
+    assert.equal(frames.length, 0);
     playbackClock.setSpeed(2);
     playbackClock.resume();
-    frames.shift()!(100);
-    frames.shift()!(125);
+    frames.shift()!(5000);
+    frames.shift()!(5025);
+    frames.shift()!(5050);
     await finished;
-    assert.deepEqual(progress, [0, 0.25, 0.25, 0.75, 1]);
+    assert.deepEqual(progress, [0, 0.25, 0.25, 0.25, 0.75, 1]);
 
     const cancelled = { cancelled: false };
     const cancelledProgress: number[] = [];
     const stopped = animateWithClock(100, cancelled, (value) => cancelledProgress.push(value));
+    playbackClock.pause();
+    frames.shift()!(5100);
     cancelled.cancelled = true;
-    frames.shift()!(150);
+    playbackClock.resume();
+    frames.shift()!(5200);
     await stopped;
-    assert.deepEqual(cancelledProgress, []);
+    assert.deepEqual(cancelledProgress, [0]);
   } finally {
     playbackClock.setSpeed(1);
     playbackClock.resume();

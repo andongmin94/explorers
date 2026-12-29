@@ -360,6 +360,13 @@
 
 /* ---------- Console layout (docs/DESIGN.md → Full-screen console) ---------- */
 
+/* CSS pulses follow the same play/pause state as the tokens on the cables. */
+@media (min-width: 760px) {
+  .console-grid:has([data-plate="deck"][data-moving="false"]) .iso-cable-pulse {
+    animation-play-state: paused;
+  }
+}
+
 /* The window: stacks and scrolls below 1100 × 700; one fixed screen above. */
 @utility explorer-page {
   --page-pad-x: 16px;

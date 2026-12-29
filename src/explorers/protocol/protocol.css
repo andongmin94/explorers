@@ -570,6 +570,15 @@
   animation: pe-blink 1s steps(1) infinite;
 }
 
+@media (min-width: 760px) {
+  .console-grid:has([data-plate="deck"][data-moving="false"]) .url-bar.is-typing .url-caret {
+    animation-play-state: paused;
+  }
+  .console-grid:has([data-plate="deck"][data-moving="false"]) .pe-blink {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .url-bar.is-typing .url-caret,
   .pe-blink,

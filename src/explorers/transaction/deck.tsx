@@ -33,6 +33,7 @@ export function TxDeck({
 
   return (
     <Deck
+      data-moving={moving}
       aria-label="재생 조작"
       className="console:grid console:grid-cols-[minmax(0,1fr)] console:items-center console:gap-y-3 console-short:gap-y-2.5"
     >

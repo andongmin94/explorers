@@ -3,6 +3,7 @@ import type { CancelToken } from "../types.ts";
 let playbackSpeed = 1;
 let playbackPaused = false;
 const trackedAnimations = new Set<Animation>();
+const pausedFrames: FrameRequestCallback[] = [];
 
 function syncAnimationPlayback(animation: Animation) {
   animation.playbackRate = playbackSpeed;
@@ -29,6 +30,7 @@ const playbackClock = {
   resume() {
     playbackPaused = false;
     trackedAnimations.forEach(syncAnimationPlayback);
+    for (const tick of pausedFrames.splice(0)) requestAnimationFrame(tick);
   },
   track(animation: Animation) {
     trackedAnimations.add(animation);
@@ -69,8 +71,12 @@ function animateWithClock(
       const progress =
         currentDuration > 0 ? Math.max(0, Math.min(1, elapsed / currentDuration)) : 1;
       onFrame(progress);
-      if (progress < 1) requestAnimationFrame(tick);
-      else resolve();
+      if (progress >= 1) resolve();
+      else if (playbackPaused) {
+        // Draw even a first frame held by a quiz, then wait without polling.
+        previousTimestamp = null;
+        pausedFrames.push(tick);
+      } else requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
   });

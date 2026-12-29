@@ -44,7 +44,7 @@ export function ProtocolDeck({
   const nextDisabled = started && (done || playback!.activeStep >= lesson.steps.length - 1);
 
   return (
-    <Deck aria-label="재생 조작" className="items-start console:gap-y-2.5">
+    <Deck aria-label="재생 조작" data-moving={playing} className="items-start console:gap-y-2.5">
       <ButtonGroup toolbar aria-label="재생" className="w-full flex-[1_1_100%]">
         <Button
           variant="plain"

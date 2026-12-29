@@ -34,6 +34,7 @@ export function MemoryDeck({ playback, snap }: { playback: Playback; snap: Playb
 
   return (
     <Deck
+      data-moving={moving}
       aria-label="조작"
       className="console:grid console:grid-cols-[minmax(0,1fr)] console:gap-2.5 console-short:gap-2"
     >

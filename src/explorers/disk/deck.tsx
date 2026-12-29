@@ -29,6 +29,7 @@ export function DiskDeck({ playback, snap }: { playback: Playback; snap: Playbac
 
   return (
     <Deck
+      data-moving={moving}
       aria-label="실험 조작"
       className="console:grid console:grid-cols-[minmax(0,1fr)] console:gap-3 console-short:gap-2.5"
     >

@@ -37,7 +37,7 @@ export function GitDeck({ playback, snap }: { playback: Playback; snap: Playback
           : "다음 사건을 실행하거나 기록에서 바로 이동하세요.";
 
   return (
-    <Deck aria-label="재생 조작" className="console:gap-y-3">
+    <Deck aria-label="재생 조작" data-moving={moving} className="console:gap-y-3">
       <ButtonGroup toolbar aria-label="재생" className="w-full basis-full">
         <Button
           variant="plain"
