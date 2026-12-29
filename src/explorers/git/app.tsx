@@ -15,7 +15,7 @@ import { Muted } from "@/components/ui/typography.tsx";
 import { createProgress } from "@/lib/lesson-kit.ts";
 import { currentLesson, progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
-import { useMediaQuery } from "@/lib/use-media-query.ts";
+import { CONSOLE_QUERY, useMediaQuery } from "@/lib/use-media-query.ts";
 import { GitComparison } from "./comparison.tsx";
 import { GitDeck } from "./deck.tsx";
 import { FILE_NAME } from "./engine.ts";
@@ -27,7 +27,7 @@ import { Playback, usePlayback, type PlaybackSnapshot } from "./playback.ts";
 import { GitPrediction, type Quiz } from "./prediction.tsx";
 import { GitRecords, type RecordTab } from "./records.tsx";
 import { GitSide, stepView, type SideTab } from "./side.tsx";
-import { CONSOLE_QUERY, FileWell } from "./well.tsx";
+import { FileWell } from "./well.tsx";
 
 export function App() {
   /* The lesson this page runs (?lesson=…, the bare page opens the first). */
@@ -166,15 +166,11 @@ export function App() {
           <GitScene playback={playback} focus={text.focus} busy={snap.busy} />
           {onConsole && well}
         </Stage>
-        {onConsole ? (
+        {/* Keep the deck mounted when the file panel moves below it on a short window. */}
+        <div className="flex min-w-0 flex-col gap-(--console-gap) [grid-area:deck] console:contents">
           <GitDeck playback={playback} snap={snap} />
-        ) : (
-          // Stacked, the files go under the deck: above it they push the play key off screen.
-          <div className="flex min-w-0 flex-col gap-(--console-gap) [grid-area:deck]">
-            <GitDeck playback={playback} snap={snap} />
-            {well}
-          </div>
-        )}
+          {!onConsole && well}
+        </div>
         <GitSide
           lesson={lesson}
           playback={playback}

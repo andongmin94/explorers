@@ -21,7 +21,7 @@ import {
   type RecallChoice,
   type RecallQuestion,
 } from "@/lib/lesson-kit.ts";
-import { nextLesson } from "@/lib/lesson-rail.ts";
+import { nextLesson, useRecentExperiment } from "@/lib/lesson-rail.ts";
 import { explanationItems, explanationKey } from "./explanation.tsx";
 import { colorOf, keepUnits } from "./format.ts";
 import { eventLabel, processDetails } from "./lesson.ts";
@@ -65,6 +65,7 @@ export function CpuSide({
   onCustom?: () => void;
 }) {
   const lesson = playback.lesson;
+  const savedExperiment = useRecentExperiment("cpu");
   const lessonNumber = String(LESSONS.findIndex((l) => l.id === lesson.id) + 1).padStart(2, "0");
   const nowPager = usePager();
   const scenePager = usePager();
@@ -226,7 +227,7 @@ export function CpuSide({
               pager={nowPager}
               recall={lesson.content.recall(runs)}
               summary={summary}
-              next={nextLesson(LESSONS, lesson.id, "cpu")}
+              next={nextLesson(LESSONS, lesson.id, savedExperiment)}
               onCompare={onCompare}
             />
           )}

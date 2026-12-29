@@ -179,7 +179,7 @@ const NEXT_KEY: Record<Algorithm, string> = {
   fcfs: "긴 작업이 앞에 서면 뒤의 짧은 작업들이 그 시간만큼 줄줄이 기다립니다(호위 효과, convoy effect).",
   sjf: "짧은 작업을 먼저 끝내면 뒤에서 기다리는 작업들의 대기 시간 합이 줄어듭니다.",
   srtf: "남은 시간이 가장 짧은 작업부터 끝내 평균 반환 시간을 줄입니다.",
-  rr: "모든 작업이 번갈아 실행되어, 각 작업의 완료는 뒤로 밀립니다.",
+  rr: "할당량을 다 쓰고도 CPU 구간이 남으면 준비 큐 뒤로 돌아갑니다. 다른 작업이 기다리고 있으면 그 작업에 차례를 넘깁니다.",
 };
 
 /** Why the chosen job won at decision d, in one or two sentences. */
@@ -338,7 +338,10 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
       copy = {
         title: point.title,
         body: `${t} ms에 ${josa(done, "가")} 끝났습니다. ${decision.candidates.length > 1 ? pickReason(result, decision) : `준비된 작업은 ${chosen}뿐이라 바로 CPU를 받습니다.`} ${josa(chosen, "은")} 지금까지 준비 큐에서 ${waited} ms를 기다렸습니다.`,
-        key: NEXT_KEY[algorithm],
+        key:
+          algorithm === "rr" && left(result, t, chosen) <= result.quantum
+            ? `${josa(chosen, "는")} 이번 CPU 구간이 ${left(result, t, chosen)} ms라 할당량 ${result.quantum} ms 안에 마칩니다. 할당량 때문에 차례를 넘기지 않습니다.`
+            : NEXT_KEY[algorithm],
       };
       break;
     }

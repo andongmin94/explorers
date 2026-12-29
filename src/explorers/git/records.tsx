@@ -1,10 +1,11 @@
-// 학습 기록: 사건 기록 · 커밋 이력 · 병합 결과. Tables show a window of rows
-// around the current one (nothing scrolls on the console). The event log's
+// 학습 기록: 사건 기록 · 커밋 이력 · 병합 결과. The event log follows the current
+// event and can be paged independently on the console. Its
 // columns are sized once from every event of the run, so revealing an event
 // never shifts them.
 import { ArrowRightIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { Pager, usePager } from "@/components/learning/pager.tsx";
 import { Records } from "@/components/shell/console.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -13,7 +14,7 @@ import { rowClass, Table, Td, Th } from "@/components/ui/table.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs.tsx";
 import { Label, Text } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
-import { useRowWindow } from "@/lib/fit.ts";
+import { useFollowRows, useRowWindow, type PagerStore } from "@/lib/fit.ts";
 import { LABELS } from "@/lib/lesson-kit.ts";
 import { RESOLUTIONS } from "./engine.ts";
 import { pad, titleOf } from "./format.ts";
@@ -71,6 +72,7 @@ export function GitRecords({
   onTab: (tab: RecordTab) => void;
   onCompare: () => void;
 }) {
+  const logPager = usePager();
   return (
     <Records aria-label="학습 기록">
       <Tabs value={tab} onValueChange={(value) => onTab(value as RecordTab)}>
@@ -87,11 +89,19 @@ export function GitRecords({
             </TabsTab>
           </TabsList>
           {tab === "log" && (
-            <Label className="whitespace-nowrap phone:hidden">행을 눌러 그 순간으로 이동</Label>
+            <div className="flex items-center gap-3 phone:hidden">
+              <Label className="whitespace-nowrap">행을 눌러 그 순간으로 이동</Label>
+              <Pager
+                pager={logPager}
+                label="사건 기록 쪽"
+                className="pt-0"
+                onNavigate={() => playback.pause()}
+              />
+            </div>
           )}
         </PlateHead>
         <TabsPanel value="log" id="record-log" className={bodyClass}>
-          <EventLog playback={playback} snap={snap} />
+          <EventLog playback={playback} snap={snap} pager={logPager} />
         </TabsPanel>
         <TabsPanel value="commits" id="record-commits" className={bodyClass}>
           <CommitLog lesson={lesson} snap={snap} />
@@ -111,13 +121,23 @@ export function GitRecords({
 const rowsBox =
   "max-h-80 overflow-auto console:max-h-none console:min-h-0 console:flex-auto console:overflow-hidden stacked:pb-3 [@media(max-height:699px)]:pb-3";
 
-function EventLog({ playback, snap }: { playback: Playback; snap: PlaybackSnapshot }) {
+function EventLog({
+  playback,
+  snap,
+  pager,
+}: {
+  playback: Playback;
+  snap: PlaybackSnapshot;
+  pager: PagerStore;
+}) {
   const box = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLTableSectionElement>(null);
   // Sized once, from the run the page opened with (as the vanilla sizeLogColumns()).
   const [columns] = useState(() => logColumns(snap.run));
   const { run, index, completed } = snap;
-  useRowWindow(box, body, [run, index, completed]);
+  useFollowRows(box, [run, index, completed, pager], {
+    pager,
+    current: (body) => body.querySelector('tr[aria-current="true"]'),
+  });
   return (
     <div ref={box} className={rowsBox}>
       <Table className="git-log table-fixed" style={columns}>
@@ -135,7 +155,7 @@ function EventLog({ playback, snap }: { playback: Playback; snap: PlaybackSnapsh
             <Th className="phone:hidden">HEAD</Th>
           </tr>
         </thead>
-        <tbody ref={body} id="log-rows">
+        <tbody id="log-rows">
           {run.steps.map((s) => {
             const st = s.state;
             // Events not yet played show only their number: a future command or

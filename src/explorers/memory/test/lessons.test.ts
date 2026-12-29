@@ -43,6 +43,9 @@ test("the glossary and storage rule use the pages in this experiment", () => {
   assert.match(lesson.describe(run.steps[4], run, lesson.modes[0]).title, /F 적중/);
   assert.match(modelTerms(lesson).find(([name]) => name === "페이지")![1], /F·G·H.*3개/);
   assert.match(modelRules(lesson).find(([name]) => name === "원본")![1], /F·G·H/);
+  const points = lesson.recap(runsFor(lesson), extrasFor(lesson)).points;
+  assert.match(points[2], /교체가 한 번도 없.*빈 프레임/);
+  assert.doesNotMatch(points[2], /내보낸/);
 });
 
 test("custom recap distinguishes different victims from different hits", () => {

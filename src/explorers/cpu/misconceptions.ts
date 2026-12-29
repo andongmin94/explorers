@@ -35,12 +35,22 @@ export function arrivalWaits(result: SimResult, milestones: Milestone[]): Miscon
     right:
       "도착한 작업은 준비 큐에 줄을 설 뿐입니다. CPU를 받는 것은 스케줄러가 그 작업을 고를 때이고, 그 전까지 준비 큐에서 기다린 시간이 최초 응답 시간입니다.",
   };
-  if (!waited)
+  if (!waited) {
+    const cut = result.decisions.find(
+      (d) =>
+        d.cause === "preempt" &&
+        result.frames[d.time].events.some((e) => e.type === "arrive" && e.id === d.chosen),
+    );
     return {
       ...base,
-      check: `이 실행에서는 모든 작업이 도착하자마자 CPU를 받았습니다(평균 최초 응답 ${fmt(result.stats.averageResponse)} ms). CPU가 비어 있었기 때문이며, 다른 작업이 실행 중이었다면 준비 큐에서 기다렸습니다.`,
+      check:
+        `모든 작업이 도착하자마자 CPU를 받아 평균 최초 응답 시간은 ${fmt(result.stats.averageResponse)} ms입니다.` +
+        (cut
+          ? ` ${cut.time} ms에 도착한 ${josa(cut.chosen, "는")} 남은 CPU 시간이 더 짧아 실행 중이던 ${josa(result.frames[cut.time - 1].running!, "를")} 선점했습니다.`
+          : ""),
       scene: milestones.length,
     };
+  }
   const holder = result.frames[waited.arrival]?.running;
   return {
     ...base,

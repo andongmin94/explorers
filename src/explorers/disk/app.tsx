@@ -191,6 +191,7 @@ export function App() {
         <DiskRecords
           lesson={lesson}
           snap={snap}
+          onPause={() => playback.pause()}
           tab={recordTab}
           onTab={setRecordTab}
           onSeek={(n) => playback.jump(n)}

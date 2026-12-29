@@ -13,7 +13,7 @@ import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { cn } from "@/lib/cn.ts";
 import { createProgress, LABELS } from "@/lib/lesson-kit.ts";
-import { progressIdFor } from "@/lib/lesson-rail.ts";
+import { progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { TxDeck } from "./deck.tsx";
 import { EXPLORER, LESSONS, RAIL_TITLE, lessonById, lessonNumber } from "./lessons.ts";
@@ -27,11 +27,13 @@ import type { Quiz } from "./types.ts";
 
 export function App({ page }: { page: TxPage }) {
   const lesson = lessonById(page.lessonId)!;
+  const [query] = useState(() => new URLSearchParams(location.search));
   const [player] = useState(
     () =>
       new Player({
         runs: page.runs,
-        mode: page.modes[0],
+        mode: page.modes.find((mode) => mode === query.get("mode")) ?? page.modes[0],
+        step: Number(query.get("step")),
         stopAt: page.stopAt,
       }),
   );
@@ -57,7 +59,17 @@ export function App({ page }: { page: TxPage }) {
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("lesson");
-  const [recordTab, setRecordTab] = useState<RecordTab>("timeline");
+  const [recordTab, setRecordTab] = useState<RecordTab>(() => {
+    const record = query.get("record");
+    return record === "log" || record === "results" ? record : "timeline";
+  });
+  useEffect(() => {
+    replaceLessonQuery({
+      mode: snap.mode === page.modes[0] ? null : snap.mode,
+      step: snap.done || null,
+      record: recordTab === "timeline" ? null : recordTab,
+    });
+  }, [page, snap.mode, snap.done, recordTab]);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
 

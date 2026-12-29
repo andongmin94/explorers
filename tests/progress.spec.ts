@@ -60,8 +60,15 @@ for (const [slug, input, other, algorithm, condition] of [
       new URLSearchParams(input).get(condition),
     );
     await expect(link).toContainText(percent);
+    const otherTab = await page.context().newPage();
+    await otherTab.goto(`/${slug}/?lesson=${other}`);
+    const resume = otherTab.locator('a[data-lesson="custom"]');
+    await expect(resume).toHaveAttribute("href", new RegExp(`step=${last}$`));
     await seek(page).press("ArrowLeft");
     await expect(seek(page)).toHaveValue(String(Number(last) - 1));
+    await expect(resume).toHaveAttribute("href", new RegExp(`step=${Number(last) - 1}$`));
+    await resume.click();
+    await expect(seek(otherTab)).toHaveValue(String(Number(last) - 1));
     await page.reload();
     await expect(seek(page)).toHaveValue(String(Number(last) - 1));
   });
@@ -139,6 +146,77 @@ test("disk: switching algorithms never carries answers into another queue compar
   await expect(progress(page)).toContainText("확인 문제 0/3");
   await recall(page, "custom-first-scan", 1);
   await expect(progress(page)).toContainText("확인 문제 1/3");
+});
+
+test("disk: each logged distance includes the path through the edges", async ({ page }) => {
+  for (const [algo, path, distance] of [
+    ["scan", "40 → 0 → 60", "100칸"],
+    ["cscan", "40 → 0 → 199 → 60", "378칸"],
+  ]) {
+    await page.goto(
+      `/disk/?lesson=custom&head=50&q=40,60&dir=down&algs=scan,cscan&algo=${algo}&step=2&record=log`,
+    );
+    const cells = page.locator('#log-table tr[data-seek-row="2"] td');
+    await expect(cells.nth(2)).toHaveText(path);
+    await expect(cells.nth(3)).toHaveText(distance);
+  }
+});
+
+for (const [slug, path, tab, label, last] of [
+  ["git", "?lesson=rebase", "log", "사건", 12],
+  [
+    "disk",
+    "?lesson=custom&head=50&q=44,33,62,26,105,80,46,55,120,79,87,92&dir=down&algs=scan,cscan",
+    "log",
+    "요청",
+    12,
+  ],
+  [
+    "memory",
+    "?lesson=custom&refs=ABCDEFGHABCDEFGH&frames=3&policies=clock,opt",
+    "events",
+    "접근",
+    16,
+  ],
+] as const) {
+  test(`${slug}: paging older records leaves the current scene in place`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(`/${slug}/${path}&step=${last}`);
+    await page.locator(`[data-record="${tab}"]`).click();
+    const log = page.locator('[data-plate="records"] [role="tabpanel"]:visible tbody');
+    const rows = log.locator("tr");
+    const previous = page.getByRole("button", { name: `이전 ${label} 기록 쪽` });
+    await expect(rows.last()).toBeInViewport({ ratio: 1 });
+    await expect(previous).toBeEnabled();
+    while (await previous.isEnabled()) await previous.click();
+    await expect(rows.first()).toBeInViewport({ ratio: 1 });
+    await expect(rows.last()).toBeHidden();
+    await expect(seek(page)).toHaveValue(String(last));
+    await seek(page).press("ArrowLeft");
+    await expect(log.locator('tr[aria-current="true"]')).toBeInViewport({ ratio: 1 });
+    await expect(seek(page)).toHaveValue(String(last - 1));
+  });
+}
+
+test("transaction: reloading keeps the lock order, completed event, log and progress", async ({
+  page,
+}) => {
+  await page.goto("/transaction/deadlock.html");
+  const same = page.locator('[data-order="same"]');
+  const log = page.locator('[data-record="log"]');
+  await same.click();
+  await seek(page).press("End");
+  await log.click();
+  await expect(page).toHaveURL(/mode=same&step=9&record=log/);
+  await page.reload();
+  await expect(same).toBeChecked();
+  await expect(seek(page)).toHaveValue("9");
+  await expect(log).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('#record-log [data-row-seek="9"]')).toBeVisible();
+  await expect(progress(page)).toContainText("핵심 장면 1/5");
+  await page.locator('[data-order="opposite"]').click();
+  await expect(seek(page)).toHaveValue("0");
+  await expect(page).not.toHaveURL(/mode=|step=/);
 });
 
 test("disk: a link to the last request agrees with its progress line on first paint", async ({
@@ -322,6 +400,16 @@ test("protocol: layer names fit and fields, bytes and packets share one selectio
   await inspector.locator('[data-tab="hex"]').click();
   await inspector.locator('.pe-hx[data-i="24"]').hover();
   await expect(note).toContainText("TTL");
+  await inspector.locator('[data-tab="tree"]').click();
+  await expect(field).toBeVisible();
+  await expect(note).toContainText("TTL");
+  expect(
+    await note.evaluate(
+      (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+    ),
+  ).toBe(true);
+  await inspector.locator('button[data-layer="eth"]').click();
+  await inspector.locator('[data-tab="hex"]').click();
   await inspector.locator('.pe-hx[data-i="0"]').hover();
   await expect(note).not.toContainText("TTL");
   await expect(inspector.locator(".pe-hx[data-lit]")).toHaveCount(6);

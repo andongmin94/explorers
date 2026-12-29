@@ -15,6 +15,12 @@ import type { Algorithm } from "../types.ts";
 
 const draft = (patch: Partial<Draft>): Draft => ({ ...draftOf(DEFAULT_INPUT), ...patch });
 
+test("first-pick feedback includes LOOK when it chooses the distractor", () => {
+  const lesson = buildLesson("custom", "?head=50&q=90,45,10&dir=down&algs=fcfs,look");
+  const q = lesson.recapFor("fcfs").recall.find((r) => r.id === "custom-first-fcfs")!;
+  assert.match(q.choices.find((c) => c.label === "45")!.why, /45번.*LOOK.*90번/);
+});
+
 test("same request order still compares SCAN's trip to the edge with LOOK", () => {
   const lesson = buildLesson("custom", "?head=50&q=40,60&dir=down&algs=scan,look");
   for (const alg of lesson.algorithms) {

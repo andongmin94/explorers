@@ -1,17 +1,17 @@
 // 관찰 기록: 프레임 기록 · 접근 기록 · 정책별 결과. The frame record is the
 // kit's content table turned on its side: accesses are columns, the current
 // access is the selected column (accent number in the header, accent tint
-// down the column), rows alternate as in the kit. The access log shows a
-// window of rows around the current one.
+// down the column), rows alternate as in the kit. The log follows completed accesses.
 import { useRef } from "react";
 
+import { Pager, usePager } from "@/components/learning/pager.tsx";
 import { Records } from "@/components/shell/console.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { rowClass, Table, Td, Th } from "@/components/ui/table.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs.tsx";
 import { Label, Text } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
-import { useRowWindow } from "@/lib/fit.ts";
+import { useFollowRows, type PagerStore } from "@/lib/fit.ts";
 import { compulsoryCount } from "./lesson.ts";
 import { Outcome, PageChip } from "./parts.tsx";
 import type { Playback, PlaybackSnapshot } from "./playback.ts";
@@ -40,6 +40,7 @@ export function MemoryRecords({
   masked: boolean;
 }) {
   const lesson = playback.lesson;
+  const logPager = usePager();
   return (
     <Records aria-label="관찰 기록">
       <Tabs value={tab} onValueChange={(value) => onTab(value as RecordTab)}>
@@ -58,13 +59,23 @@ export function MemoryRecords({
               {lesson.id === "belady" ? "프레임 수별 결과" : "정책별 결과"}
             </TabsTab>
           </TabsList>
-          <Label className="whitespace-nowrap phone:hidden">기록을 눌러 그 접근으로 이동</Label>
+          <div className="flex items-center gap-3 phone:hidden">
+            <Label className="whitespace-nowrap">기록을 눌러 그 접근으로 이동</Label>
+            {tab === "events" && !masked && (
+              <Pager
+                pager={logPager}
+                label="접근 기록 쪽"
+                className="pt-0"
+                onNavigate={() => playback.pause()}
+              />
+            )}
+          </div>
         </PlateHead>
         <TabsPanel value="history" id="record-history" className={bodyClass(masked)}>
           <History playback={playback} snap={snap} />
         </TabsPanel>
         <TabsPanel value="events" id="record-events" className={bodyClass(masked)}>
-          <Events playback={playback} snap={snap} />
+          <Events playback={playback} snap={snap} pager={logPager} />
         </TabsPanel>
         <TabsPanel value="results" id="record-results" className={bodyClass(masked)}>
           <Results playback={playback} snap={snap} />
@@ -193,11 +204,18 @@ function reasonOf(s: Step, algorithm: string) {
   }
 }
 
-function Events({ playback, snap }: { playback: Playback; snap: PlaybackSnapshot }) {
+function Events({
+  playback,
+  snap,
+  pager,
+}: {
+  playback: Playback;
+  snap: PlaybackSnapshot;
+  pager: PagerStore;
+}) {
   const { run, committed, mode } = snap;
   const box = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLTableSectionElement>(null);
-  useRowWindow(box, body, [committed, mode.id]);
+  useFollowRows(box, [committed, mode.id, pager], { pager });
   const seek = (i: number) => void playback.seek(i);
   return (
     <div ref={box} className="console:min-h-0 console:flex-auto console:overflow-hidden">
@@ -217,7 +235,7 @@ function Events({ playback, snap }: { playback: Playback; snap: PlaybackSnapshot
               <Th>근거</Th>
             </tr>
           </thead>
-          <tbody ref={body} id="events-body">
+          <tbody id="events-body">
             {run.steps.slice(1, committed + 1).map((s) => (
               // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the access button is the keyboard path
               <tr

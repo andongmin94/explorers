@@ -1,16 +1,17 @@
 // 관찰 기록: 헤드 이동 경로 · 요청 기록 · 누적 결과. The route is a seek graph
 // (processing order across, cylinder 0–199 down) whose stops are keys; the
-// log shows a window of rows around the current one; the sweep lessons draw
+// log follows completed requests; the sweep lessons draw
 // each request's wait at its cylinder (03 adds the worst wait under a stream).
 import { useRef } from "react";
 
+import { Pager, usePager } from "@/components/learning/pager.tsx";
 import { Records } from "@/components/shell/console.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { rowClass, Table, Td, Th } from "@/components/ui/table.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs.tsx";
 import { Label, Text } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
-import { useRowWindow } from "@/lib/fit.ts";
+import { useFollowRows, type PagerStore } from "@/lib/fit.ts";
 import { josa } from "@/lib/josa.ts";
 import { routePoints, ticksFor } from "./engine.ts";
 import type { Lesson } from "./lessons.ts";
@@ -39,15 +40,18 @@ export function DiskRecords({
   snap,
   tab,
   onTab,
+  onPause,
   onSeek,
 }: {
   lesson: Lesson;
   snap: PlaybackSnapshot;
   tab: RecordTab;
   onTab: (tab: RecordTab) => void;
+  onPause: () => void;
   onSeek: (index: number) => void;
 }) {
   const seen = snap.run.steps.slice(0, snap.committed + 1);
+  const logPager = usePager();
   return (
     <Records aria-label="관찰 기록">
       <Tabs value={tab} onValueChange={(value) => onTab(value as RecordTab)}>
@@ -66,15 +70,18 @@ export function DiskRecords({
               누적 결과
             </TabsTab>
           </TabsList>
-          <Label className="whitespace-nowrap phone:hidden">
-            완료한 요청을 눌러 그 순간으로 이동
-          </Label>
+          <div className="flex items-center gap-3 phone:hidden">
+            <Label className="whitespace-nowrap">완료한 요청을 눌러 이동</Label>
+            {tab === "log" && (
+              <Pager pager={logPager} label="요청 기록 쪽" className="pt-0" onNavigate={onPause} />
+            )}
+          </div>
         </PlateHead>
         <TabsPanel value="path" id="record-path" className={panelClass}>
           <RouteChart lesson={lesson} snap={snap} seen={seen} onSeek={onSeek} />
         </TabsPanel>
         <TabsPanel value="log" id="record-log" className={panelClass}>
-          <RequestLog snap={snap} seen={seen} onSeek={onSeek} />
+          <RequestLog snap={snap} seen={seen} onSeek={onSeek} pager={logPager} />
         </TabsPanel>
         <TabsPanel value="results" id="record-results" className={panelClass}>
           {lesson.waits ? (
@@ -253,15 +260,16 @@ function RequestLog({
   snap,
   seen,
   onSeek,
+  pager,
 }: {
   snap: PlaybackSnapshot;
   seen: Step[];
+  pager: PagerStore;
   onSeek: (index: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLTableSectionElement>(null);
   const { committed } = snap;
-  useRowWindow(box, body, [committed, snap.algorithm]);
+  useFollowRows(box, [committed, snap.algorithm, pager], { pager });
   return (
     <div ref={box} className="console:min-h-0 console:flex-auto console:overflow-hidden">
       {committed === 0 && (
@@ -279,7 +287,7 @@ function RequestLog({
             <Th>누적 거리</Th>
           </tr>
         </thead>
-        <tbody ref={body}>
+        <tbody>
           {seen.slice(1).map((s) => (
             // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the order button is the keyboard path
             <tr
@@ -304,9 +312,7 @@ function RequestLog({
                 </button>
               </Td>
               <Td>요청 {s.request!.id}</Td>
-              <Td>
-                {s.before.head} → {s.state.head}
-              </Td>
+              <Td>{s.path.join(" → ")}</Td>
               <Td>{s.distance}칸</Td>
               <Td>{s.state.total}칸</Td>
             </tr>

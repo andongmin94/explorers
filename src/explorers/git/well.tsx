@@ -8,13 +8,12 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { cn } from "@/lib/cn.ts";
+import { CONSOLE_QUERY } from "@/lib/use-media-query.ts";
 import { lineKinds } from "./engine.ts";
 import { headCommit, titleOf } from "./format.ts";
 import type { Lesson } from "./lesson-model.ts";
 import { kindOfFor } from "./scene.ts";
 import type { GitState, StageKey } from "./types.ts";
-
-export const CONSOLE_QUERY = "(min-width: 1100px) and (min-height: 700px)";
 
 const tinted =
   "bg-[color-mix(in_srgb,var(--git-row)_13%,transparent)] shadow-[inset_3px_0_var(--git-row)]";

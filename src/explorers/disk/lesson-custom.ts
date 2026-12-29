@@ -5,7 +5,7 @@
 // Sources: OSTEP 37.5, Silberschatz 10th ed. 11.2.
 import { josa } from "@/lib/josa.ts";
 import { LABELS, type RecallQuestion } from "@/lib/lesson-kit.ts";
-import { passedOver, pick, shortestTotal, worstWait } from "./engine.ts";
+import { ALGORITHMS, passedOver, pick, shortestTotal, worstWait } from "./engine.ts";
 import type {
   Algorithm,
   Candidate,
@@ -370,7 +370,7 @@ export function customLesson(
 
   /* ---------- 정리 ---------- */
   // Two questions answered from this input: the first pick, and which method moved less.
-  const firstPicks = (["fcfs", "sstf", "scan", "cscan"] as Algorithm[]).map((m) => ({
+  const firstPicks = ALGORITHMS.map((m) => ({
     m,
     c: pick(
       m,

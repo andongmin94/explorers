@@ -963,6 +963,7 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
   // Before the first replacement both policies fill the same empty frames, so
   // the first replacement is at the same access in both runs.
   const first = ra.steps.find((step) => step.victim !== null)?.index ?? null;
+  const noReplacement = `사용한 페이지 ${pagesOf(refs).length}개가 프레임 ${frames}개에 모두 담겨, 두 정책 모두 빈 프레임만 썼습니다.`;
   const fork =
     ra.steps.find((step) => step.victim !== null && rb.steps[step.index].victim !== step.victim)
       ?.index ?? null;
@@ -1047,7 +1048,7 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
         ? `<b>갈림길은 ${fork}번째 ${refs[fork - 1]}입니다.</b> ${topic(a)} ${eul(victimAt(ra, fork))}, ${topic(b)} ${eul(victimAt(rb, fork))} 내보냅니다. ${outcome}`
         : first !== null
           ? `<b>두 정책의 선택이 끝까지 같습니다.</b> 이 입력에서는 ${josa(names, "이/가")} 교체할 때마다 같은 페이지를 내보냈습니다.`
-          : `<b>교체가 한 번도 없습니다.</b> 사용한 페이지 ${pagesOf(refs).length}개가 프레임 ${frames}개에 모두 담겨, 두 정책 모두 빈 프레임만 썼습니다.`,
+          : `<b>교체가 한 번도 없습니다.</b> ${noReplacement}`,
     compareNote: () =>
       `${POLICY[a]} 부재 ${ra.stats.faults}회, ${POLICY[b]} 부재 ${rb.stats.faults}회이고, 같은 입력에서 OPT(MIN)는 ${optFaults}회입니다. 접근 순서나 프레임 수를 바꾸면 차이도 달라집니다.`,
     recap: () => ({
@@ -1056,7 +1057,9 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
         `부재 중 ${coldCount}회는 처음 참조한 강제 부재라 어떤 정책도 피할 수 없습니다.`,
         fork !== null
           ? `두 정책은 ${fork}번째 접근에서 처음 다른 페이지를 내보냈습니다. ${outcome}`
-          : "두 정책이 내보낸 페이지가 끝까지 같아 결과도 같습니다. 정책의 차이는 입력에 따라 드러나기도 하고 숨기도 합니다.",
+          : first === null
+            ? `교체가 한 번도 없습니다. ${noReplacement}`
+            : "두 정책이 내보낸 페이지가 끝까지 같아 결과도 같습니다. 정책의 차이는 입력에 따라 드러나기도 하고 숨기도 합니다.",
       ],
       recall: [
         {

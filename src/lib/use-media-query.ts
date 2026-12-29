@@ -19,3 +19,4 @@ export function useMediaQuery(query: string): boolean {
 
 export const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 export const PHONE = "(max-width: 759px)";
+export const CONSOLE_QUERY = "(min-width: 1100px) and (min-height: 700px)";

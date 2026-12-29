@@ -21,7 +21,7 @@ import {
   type RecallChoice,
   type RecallQuestion,
 } from "@/lib/lesson-kit.ts";
-import { nextLesson } from "@/lib/lesson-rail.ts";
+import { nextLesson, useRecentExperiment } from "@/lib/lesson-rail.ts";
 import { useMediaQuery } from "@/lib/use-media-query.ts";
 import { fix } from "./format.ts";
 import { STAGES } from "./lesson.ts";
@@ -68,6 +68,7 @@ export function DiskSide({
   onEditInput?: () => void;
 }) {
   const lesson = playback.lesson;
+  const savedExperiment = useRecentExperiment("disk");
   const lessonPager = usePager();
   const distancePager = usePager();
   const scenePager = usePager();
@@ -299,7 +300,7 @@ export function DiskSide({
               pager={lessonPager}
               recall={lesson.recall}
               summary={summary}
-              next={nextLesson(LESSONS, lesson.id, "disk")}
+              next={nextLesson(LESSONS, lesson.id, savedExperiment)}
               onCompare={onCompare}
             />
           )}

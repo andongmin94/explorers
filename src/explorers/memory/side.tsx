@@ -21,7 +21,7 @@ import {
   type RecallChoice,
   type RecallQuestion,
 } from "@/lib/lesson-kit.ts";
-import { nextLesson } from "@/lib/lesson-rail.ts";
+import { nextLesson, useRecentExperiment } from "@/lib/lesson-rail.ts";
 import { LESSONS } from "./lessons.ts";
 import { PageChip } from "./parts.tsx";
 import type { Playback, PlaybackSnapshot } from "./playback.ts";
@@ -71,6 +71,7 @@ export function MemorySide({
   onCustom?: () => void;
 }) {
   const lesson = playback.lesson;
+  const savedExperiment = useRecentExperiment("memory");
   const total = playback.total;
   const { run, mode, index, committed, busy } = snap;
   const nowPager = usePager();
@@ -298,7 +299,7 @@ export function MemorySide({
               pager={nowPager}
               recall={lesson.recap(playback.runs, playback.extras).recall}
               summary={summary}
-              next={nextLesson(LESSONS, lesson.id, "memory")}
+              next={nextLesson(LESSONS, lesson.id, savedExperiment)}
               onCompare={onCompare}
             />
           )}

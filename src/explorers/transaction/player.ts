@@ -35,6 +35,7 @@ export interface PlayerSnapshot {
 export interface PlayerOptions {
   runs: Record<string, { steps: PlayerStep[] }>;
   mode: string;
+  step?: number;
   /** Guided play halts after these events. */
   stopAt: (mode: string, index: number) => boolean;
 }
@@ -65,9 +66,10 @@ export class Player {
   private listeners = new Set<() => void>();
   private cached: PlayerSnapshot | null = null;
 
-  constructor({ runs, mode, stopAt }: PlayerOptions) {
+  constructor({ runs, mode, step = 0, stopAt }: PlayerOptions) {
     this.runs = runs;
     this.mode = mode;
+    if (this.steps()[step]) this.s.index = this.s.done = step;
     this.stopAt = stopAt;
   }
 

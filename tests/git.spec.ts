@@ -30,6 +30,22 @@ for (const path of [
 }
 
 test.describe("Git lessons", () => {
+  test("commit history follows the deck when changing between stacked and desktop views", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 680 });
+    await page.goto("/git/?lesson=conflict&step=12&choice=both&record=commits");
+    const rows = page.locator("#commit-rows tr");
+    await expect(rows.last()).toBeVisible();
+    for (const height of [720, 680, 720]) {
+      await page.setViewportSize({ width: 1280, height });
+      if (height === 720) {
+        await expect(rows.first()).toBeVisible();
+        await expect(rows.last()).toBeInViewport({ ratio: 1 });
+      } else await expect(page.locator('[data-plate="deck"]')).toBeVisible();
+    }
+  });
+
   test("commit history separates creation branches from current tips", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/git/?lesson=rebase&step=12");

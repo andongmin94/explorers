@@ -19,6 +19,7 @@ import {
   progressIdFor,
   recentExperiment,
   rememberExperiment,
+  useRecentExperiment,
   type Experiment,
   type RailLesson,
 } from "@/lib/lesson-rail.ts";
@@ -62,8 +63,9 @@ export function LessonRail({
       rememberExperiment(explorer, { progressKey, algo, step });
   }, [phone, explorer, progressKey, algo, step]);
   const custom = lessons.find((lesson) => lesson.id === "custom");
+  const saved = useRecentExperiment(explorer);
   const recent =
-    custom && !phone && current !== "custom" ? recentExperiment(explorer, custom) : custom;
+    custom && !phone && current !== "custom" ? recentExperiment(saved, custom) : custom;
 
   // The tab names the lesson first: several open tabs tell apart.
   useEffect(() => {

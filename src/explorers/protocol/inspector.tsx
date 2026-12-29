@@ -11,14 +11,13 @@ import { Button } from "@/components/ui/button.tsx";
 import { TabsList, TabsTab, Tabs } from "@/components/ui/tabs.tsx";
 import { cn } from "@/lib/cn.ts";
 import { usePagerState } from "@/lib/fit.ts";
-import { useMediaQuery } from "@/lib/use-media-query.ts";
+import { CONSOLE_QUERY, useMediaQuery } from "@/lib/use-media-query.ts";
 import type { ProtocolController } from "./controller.ts";
 import { translate } from "./i18n.ts";
 import { getEncodedLessonPackets, getLessonPackets, type EncodedFrame } from "./packets/encode.ts";
 import { PACKET_COLORS } from "./simulation/network-drawing.ts";
 import type { Lesson } from "./types.ts";
 
-const CONSOLE = "(min-width: 1100px) and (min-height: 700px)";
 const TALL = "(min-height: 1000px)";
 
 const LAYER_COLORS: Record<string, string> = {
@@ -64,7 +63,7 @@ export function PacketInspector({
   index: number;
   lost: boolean;
 }) {
-  const onConsole = useMediaQuery(CONSOLE);
+  const onConsole = useMediaQuery(CONSOLE_QUERY);
   const tall = useMediaQuery(TALL);
   const frame = getEncodedLessonPackets(lesson)[index];
   const visible = controller.visiblePackets();
@@ -157,6 +156,7 @@ export function PacketInspector({
           element: (
             <div
               data-field={i}
+              title={onConsole && fieldNote ? fieldNote : undefined}
               // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a field with a note takes focus to show it
               tabIndex={field.note ? 0 : undefined}
               className={cn(
@@ -350,7 +350,13 @@ export function PacketInspector({
           );
         })}
       </div>
-      <Tabs value={tab} onValueChange={(value) => setTab(value as "tree" | "hex")}>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          if (value === "tree" && lit?.field != null) pager.showKey(`f${lit.field}`);
+          setTab(value as "tree" | "hex");
+        }}
+      >
         <TabsList aria-label="검사 보기" className="pe-ins-tabs mx-4 mb-1.5 self-start">
           <TabsTab value="tree" data-tab="tree">
             필드
@@ -377,7 +383,7 @@ export function PacketInspector({
           {onConsole && (
             <p
               aria-live="polite"
-              className="m-0 min-h-[1.5em] self-center overflow-hidden text-caption leading-[1.5] text-ellipsis whitespace-nowrap text-label-2"
+              className="m-0 flex min-h-[3em] items-center text-caption leading-[1.5] text-label-2 [overflow-wrap:anywhere]"
             >
               {note ? translate(note) : "ⓘ 표시가 있는 필드에 마우스를 올리면 설명이 나옵니다"}
             </p>

@@ -6,6 +6,7 @@
 //
 // Lessons switch by navigation (each lesson is its own URL), so a page only
 // ever runs one lesson. A lesson may give its own `href` (e.g. another page).
+import { useSyncExternalStore } from "react";
 import { lessonId } from "./lesson-kit.ts";
 
 /** The part of a lesson the rail needs. */
@@ -37,11 +38,25 @@ export function rememberExperiment(explorer: string, experiment: Experiment) {
   }
 }
 
-export function recentExperiment(explorer: string, lesson: RailLesson): RailLesson {
-  if (lesson.id !== "custom" || !lesson.progressKey) return lesson;
+function subscribeStorage(notify: () => void) {
+  window.addEventListener("storage", notify);
+  return () => window.removeEventListener("storage", notify);
+}
+
+/** Moving between milestones updates the resume link without changing progress. */
+export function useRecentExperiment(explorer: string) {
+  return useSyncExternalStore(subscribeStorage, () => {
+    try {
+      return localStorage.getItem(`explorers:recent:${explorer}`);
+    } catch {
+      return null;
+    }
+  });
+}
+
+export function recentExperiment(saved: string | null, lesson: RailLesson): RailLesson {
+  if (!saved || lesson.id !== "custom" || !lesson.progressKey) return lesson;
   try {
-    const saved = localStorage.getItem(`explorers:recent:${explorer}`);
-    if (!saved) return lesson;
     const experiment: Experiment = JSON.parse(saved);
     if (!experiment.progressKey.startsWith("lesson=custom&")) return lesson;
     return {
@@ -86,11 +101,11 @@ export function replaceLessonQuery(values: Record<string, string | number | null
 export function nextLesson(
   lessons: RailLesson[],
   currentId: string,
-  explorer?: string,
+  saved?: string | null,
 ): { href: string; title: string } | null {
   const i = lessons.findIndex((l) => l.id === currentId);
   const entry = i >= 0 ? lessons[i + 1] : null;
-  const next = entry && explorer ? recentExperiment(explorer, entry) : entry;
+  const next = entry && saved ? recentExperiment(saved, entry) : entry;
   return next ? { href: lessonHref(lessons, next), title: next.name } : null;
 }
 

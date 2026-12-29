@@ -4,6 +4,7 @@ import { ALGORITHMS, DEFAULT_PROCESSES, preFrame, simulate } from "../engine.ts"
 import { parseCustom, processesOf } from "../custom.ts";
 import { LESSONS, METHODS, lessonRuns, type Lesson, type LessonContent } from "../lessons.ts";
 import type { Algorithm, ProcessDef, SimResult } from "../types.ts";
+import { arrivalWaits } from "../misconceptions.ts";
 import { currentLesson, nextLesson, progressIdFor } from "@/lib/lesson-rail.ts";
 
 const trace = (result: SimResult) => result.segments.map(({ id, start, end }) => [id, start, end]);
@@ -266,6 +267,23 @@ test("02 and 03 compare their two methods with the engine's numbers", () => {
   assert.match(three.body, /SJF 9.33 ms, SRTF 6.33 ms/);
   assert.match(three.body, /1 ms에 P2가 도착한 순간/);
   assert.match(three.caveat!, /SJF 2회, SRTF 3회/);
+});
+
+test("immediate dispatch can mean preemption, and short RR jobs can finish in one turn", () => {
+  const content = byId.custom.content;
+  const srtf = simulate({
+    algorithm: "srtf",
+    processes: processesOf(parseCustom("?jobs=0:7,1:1").config),
+  });
+  const evidence = arrivalWaits(srtf, content.milestones(srtf)).check;
+  assert.match(evidence, /1 ms.*P2.*P1.*선점/);
+  assert.doesNotMatch(evidence, /비어 있었/);
+  const rr = simulate({
+    algorithm: "rr",
+    quantum: 5,
+    processes: processesOf(parseCustom("?jobs=0:1,1:1").config),
+  });
+  assert.match(content.chapter(rr.frames[1], rr).key, /P2.*1 ms.*할당량 5 ms.*넘기지 않/);
 });
 
 test("custom scheduling distinguishes ready jobs, CPU bursts and returns from I/O", () => {

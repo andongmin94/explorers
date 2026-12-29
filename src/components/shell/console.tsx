@@ -31,7 +31,7 @@ export function Console({
   useLayoutEffect(() => {
     const grid = ref.current;
     const records = grid?.querySelector<HTMLElement>(':scope > [data-plate="records"]');
-    const deck = grid?.querySelector<HTMLElement>(':scope > [data-plate="deck"]');
+    const deck = grid?.querySelector<HTMLElement>('[data-plate="deck"]');
     if (!grid || !records || !deck) return;
     const update = () => {
       const want = parseFloat(getComputedStyle(records).scrollMarginTop) || 0;
