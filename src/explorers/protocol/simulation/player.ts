@@ -102,6 +102,7 @@ function createLessonPlayer(
       started,
       done,
       activeStep,
+      completedEvents: nextEventIndex,
       labels: labelsAtPosition[nextEventIndex],
       event: activeEventIndex >= 0 ? events[activeEventIndex] : null,
       steps: lesson.steps.map((_step, stepIndex: number): StepStatus => {
@@ -278,12 +279,15 @@ function createLessonPlayer(
       // The current flight keeps its clock when the other view is opened.
       currentMode = nextMode;
     },
-    jump(stepIndex: number, { paused = false } = {}) {
+    jump(stepIndex: number, { paused = false, completedEvents = 0 } = {}) {
       cancelPendingWork(paused);
-      nextEventIndex = events.findIndex((event) => event.step === stepIndex);
+      const first = events.findIndex((event) => event.step === stepIndex);
+      // A link can restore a completed event inside this step, never a later step.
+      nextEventIndex = events[completedEvents - 1]?.step === stepIndex ? completedEvents : first;
+      if (nextEventIndex === lastEventByStep[stepIndex] + 1) finishedSteps.add(stepIndex);
       // Jumping to a step start is already the stop before its first event.
       heldBefore = nextEventIndex;
-      atStepStart = paused;
+      atStepStart = paused && nextEventIndex === first;
       restoreScene(!paused);
       if (paused) pause();
       else play();

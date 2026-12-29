@@ -86,7 +86,6 @@ export function PacketInspector({
     setLit(null);
   }
   const pager = usePager();
-  const { page } = usePagerState(pager);
   const treeRef = useRef<HTMLDivElement>(null);
   const bytePager = usePager();
   const { page: bytePage, count: bytePages } = usePagerState(bytePager);
@@ -241,14 +240,18 @@ export function PacketInspector({
     return () => observer.disconnect();
   }, [onConsole, bytePages]);
 
-  // Follow a new field page without undoing manual byte navigation.
-  useLayoutEffect(() => {
-    if (!onConsole) return;
+  // A byte hover can turn the field page. Only a manual field turn should move the bytes back.
+  function turnFields(page: number) {
+    setLit(null);
     const first = frame.fields.find(
       (field, i) => field.to > field.from && pager.keys.get(`f${i}`) === page,
     );
-    bytePager.set(Math.floor((first?.from ?? 0) / pageSize), Math.ceil(length / pageSize));
-  }, [onConsole, frame, length, pager, page, pageSize, bytePager]);
+    if (first) bytePager.show(Math.floor(first.from / pageSize));
+  }
+  useLayoutEffect(() => {
+    if (!onConsole) return;
+    bytePager.set(0, Math.ceil(length / pageSize));
+  }, [onConsole, frame, length, pageSize, bytePager]);
 
   const isLit = (offset: number) => Boolean(lit && offset >= lit.from && offset < lit.to);
 
@@ -388,7 +391,7 @@ export function PacketInspector({
               {note ? translate(note) : "ⓘ 표시가 있는 필드에 마우스를 올리면 설명이 나옵니다"}
             </p>
           )}
-          <Pager pager={pager} label="필드 쪽" className="pt-1" onNavigate={() => setLit(null)} />
+          <Pager pager={pager} label="필드 쪽" className="pt-1" onNavigate={turnFields} />
         </div>
         <div
           ref={hexRef}

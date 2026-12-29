@@ -61,9 +61,10 @@ interface CustomState {
 }
 
 function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: CustomState | null }) {
-  const [playback] = useState(
-    () => new Playback(initial, custom && !custom.errors.length ? location.search : ""),
+  const [search] = useState(() =>
+    custom?.errors.length || (!custom && isPhone()) ? "" : location.search,
   );
+  const [playback] = useState(() => new Playback(initial, search));
   const snap = usePlayback(playback);
   const { lesson, progress } = playback;
   const lessonNumber = String(LESSONS.findIndex((l) => l.id === lesson.id) + 1).padStart(2, "0");
@@ -79,7 +80,10 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("now");
-  const [recordTab, setRecordTab] = useState<RecordTab>("timeline");
+  const [recordTab, setRecordTab] = useState<RecordTab>(() => {
+    const record = !isPhone() && new URLSearchParams(search).get("record");
+    return record === "log" || record === "metrics" ? record : "timeline";
+  });
   const [selected, setSelected] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -92,12 +96,16 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
 
   useEffect(() => playback.select(selected), [playback, selected, snap.algorithm]);
   useEffect(() => {
-    if (custom && !custom.errors.length && !snap.transitioning && !isPhone())
+    if (!custom?.errors.length && !isPhone())
       replaceLessonQuery({
         algo: snap.algorithm === lesson.methods[0] ? null : snap.algorithm,
-        step: snap.time < 0 ? null : snap.time,
+        step: snap.committed < 0 ? null : snap.committed,
+        record: recordTab === "timeline" ? null : recordTab,
+        ...(!custom && {
+          q: lesson.quantum && snap.quantum !== lesson.quantum ? snap.quantum : null,
+        }),
       });
-  }, [custom, lesson, snap.algorithm, snap.time, snap.transitioning]);
+  }, [custom, lesson, snap.algorithm, snap.committed, snap.quantum, recordTab]);
 
   // Back at the start on a phone: bring the stage into view.
   useEffect(() => {
@@ -194,8 +202,8 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
           current={lesson.id}
           progress={progress}
           experiment={
-            lesson.progressKey && !custom?.errors.length && !snap.transitioning
-              ? { progressKey: lesson.progressKey, algo: snap.algorithm, step: snap.time }
+            lesson.progressKey && !custom?.errors.length
+              ? { progressKey: lesson.progressKey, algo: snap.algorithm, step: snap.committed }
               : undefined
           }
         />
@@ -285,7 +293,10 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
         <CpuCustomSheet
           key={snap.quantum}
           open={customOpen}
-          onOpenChange={setCustomOpen}
+          onOpenChange={(open) => {
+            if (!open && custom.errors.length && !isPhone()) custom.run(custom.config);
+            else setCustomOpen(open);
+          }}
           config={{ ...custom.config, quantum: lesson.quantum ?? custom.config.quantum }}
           problems={custom.errors}
           onRun={(config) => {

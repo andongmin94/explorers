@@ -492,6 +492,13 @@ test("protocol: back and forward restore lessons and the packet buttons keep the
   const earlier = page.locator(`tr[data-packet="${index - 1}"]`);
   await expect(earlier).toBeFocused();
   await expect(earlier).toBeInViewport();
+  await expect(page).not.toHaveURL(/packet=/);
+  await earlier.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`[?&]packet=${index}(&|$)`));
+  const step = await seek(page).inputValue();
+  await page.reload();
+  await expect(inspector).toHaveAttribute("data-index", String(index - 1));
+  await expect(seek(page)).toHaveValue(step);
 });
 
 for (const [mode, prediction, next] of [

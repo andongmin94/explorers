@@ -60,7 +60,9 @@ export function MemoryRecords({
             </TabsTab>
           </TabsList>
           <div className="flex items-center gap-3 phone:hidden">
-            <Label className="whitespace-nowrap">기록을 눌러 그 접근으로 이동</Label>
+            {tab !== "results" && (
+              <Label className="whitespace-nowrap">기록을 눌러 그 접근으로 이동</Label>
+            )}
             {tab === "events" && !masked && (
               <Pager
                 pager={logPager}

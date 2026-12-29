@@ -184,6 +184,7 @@ export function App({ page }: { page: TxPage }) {
           page={page}
           tab={recordTab}
           onTab={setRecordTab}
+          onPause={() => player.pause()}
           mode={snap.mode}
           snap={snap}
           steps={steps}

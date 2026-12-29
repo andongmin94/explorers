@@ -51,14 +51,14 @@ export function App() {
   // The scene reads the initial link when it attaches, before its first render.
   const started = snap.renders > 0;
   useEffect(() => {
-    if (!started || snap.busy) return;
+    if (!started) return;
     replaceLessonQuery({
       choice: snap.choice === lesson.defaultVariant ? null : snap.choice,
       step: snap.completed || null,
       record: recordTab === "log" ? null : recordTab,
       animate: null,
     });
-  }, [started, snap.busy, snap.choice, snap.completed, lesson, recordTab]);
+  }, [started, snap.choice, snap.completed, lesson, recordTab]);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   // Any render of the step (a move) closes an open prediction, as before.

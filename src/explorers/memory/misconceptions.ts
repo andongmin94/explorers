@@ -9,6 +9,7 @@
 // Silberschatz 10.4 (FIFO, Belady's anomaly, stack algorithms, second chance).
 import type { Misconception } from "@/lib/lesson-kit.ts";
 import { eul, eun, ga, josa } from "@/lib/josa.ts";
+import { MAX_FRAMES } from "./custom.ts";
 import { simulate } from "./engine.ts";
 import { countFaults } from "./policies.ts";
 import type { Extras, Run, Runs, Step } from "./types.ts";
@@ -219,8 +220,8 @@ export function customMisconceptions(
     scene: last,
   });
 
-  // More frames: compare n and n+1 under FIFO for this very input.
-  const n = a.frameCount;
+  // Both frame counts should be selectable in the experiment.
+  const n = Math.min(a.frameCount, MAX_FRAMES - 1);
   const fifoN = countFaults(a.references, n, "fifo").faults;
   const fifoMore = countFaults(a.references, n + 1, "fifo").faults;
   const lruN = countFaults(a.references, n, "lru").faults;

@@ -8,7 +8,9 @@ import { Console, Footer, Kbd, Stage } from "@/components/shell/console.tsx";
 import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Led, Readout } from "@/components/ui/content.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
+import { replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
+import { PHONE } from "@/lib/use-media-query.ts";
 import { initialLessonId, ProtocolController, useController, type Snapshot } from "./controller.ts";
 import { ProtocolDeck } from "./deck.tsx";
 import { translate } from "./i18n.ts";
@@ -58,6 +60,15 @@ export function App({ lesson: first }: { lesson: Lesson }) {
       controller.dispose();
     };
   }, [controller]);
+  useEffect(() => {
+    // Ignore the old player while the browser's back/forward destination loads.
+    if (!playback || matchMedia(PHONE).matches || initialLessonId() !== lesson.id) return;
+    replaceLessonQuery({
+      step: playback.started ? playback.activeStep + 1 : null,
+      event: playback.completedEvents || null,
+      packet: snap.inspected === null ? null : snap.inspected + 1,
+    });
+  }, [lesson.id, playback, snap.inspected]);
   useEffect(() => {
     document.title = `${lesson.name} · 프로토콜 탐색기`;
   }, [lesson.name]);

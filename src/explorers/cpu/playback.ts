@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 
 import { createProgress, type Progress } from "@/lib/lesson-kit.ts";
 import { progressIdFor } from "@/lib/lesson-rail.ts";
+import { MAX_QUANTUM, MIN_QUANTUM } from "./custom.ts";
 import { preFrame, simulate } from "./engine.ts";
 import { frameAtMove } from "./lesson.ts";
 import { LESSONS, METHODS, lessonRuns, type Lesson } from "./lessons.ts";
@@ -21,6 +22,8 @@ export interface PlaybackSnapshot {
   speed: number;
   /** Simulation time; -1 is the start screen (목표). */
   time: number;
+  /** Last settled time, used by the page and the resume link during a move. */
+  committed: number;
   playing: boolean;
   guided: boolean;
   /** A move is travelling in the scene. */
@@ -45,6 +48,7 @@ export class Playback {
   quantum: number;
   speed = 1;
   time = -1;
+  private moveFrom = -1;
   playing = false;
   guided = true;
   transitioning = false;
@@ -71,7 +75,15 @@ export class Playback {
     this.lesson = lesson;
     const q = new URLSearchParams(search);
     this.algorithm = lesson.methods.find((method) => method === q.get("algo")) ?? lesson.methods[0];
-    this.quantum = lesson.quantum ?? 2;
+    const quantum = Number(q.get("q"));
+    this.quantum =
+      lesson.quantum !== null &&
+      !lesson.progressKey &&
+      Number.isInteger(quantum) &&
+      quantum >= MIN_QUANTUM &&
+      quantum <= MAX_QUANTUM
+        ? quantum
+        : (lesson.quantum ?? 2);
     this.result = this.run();
     this.progress = this.lessonProgress();
     this.pre = preFrame(this.result);
@@ -92,6 +104,7 @@ export class Playback {
       quantum: this.quantum,
       speed: this.speed,
       time: this.time,
+      committed: this.transitioning ? this.moveFrom : this.time,
       playing: this.playing,
       guided: this.guided,
       transitioning: this.transitioning,
@@ -204,6 +217,7 @@ export class Playback {
     const autoAdvance = this.playing;
     this.resumeAutomatically = autoAdvance;
     const token = ++this.transitionId;
+    if (!this.transitioning) this.moveFrom = this.time;
     this.time = next;
     this.accumulator = 0;
     this.transitioning = animate && !this.reducedMotion?.matches;

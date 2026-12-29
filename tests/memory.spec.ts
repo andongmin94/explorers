@@ -220,6 +220,8 @@ test("직접 실험: runs the learner's input and keeps it in the URL @core", as
   // A broken shared link runs the defaults and says why.
   await page.goto("/memory/?lesson=custom&refs=XYZ&frames=3&policies=fifo,lru");
   await expect(page.getByRole("dialog")).toContainText("기본 조건으로 실행했습니다");
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/refs=XYZ/);
   expect(errors).toEqual([]);
 });
 

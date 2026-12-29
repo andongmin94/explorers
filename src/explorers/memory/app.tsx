@@ -76,14 +76,18 @@ interface CustomState {
 function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | null }) {
   const lessonNumber = String(LESSONS.findIndex((l) => l.id === lesson.id) + 1).padStart(2, "0");
   const [progress] = useState(() => lessonProgress(lesson));
-  const [playback] = useState(
-    () => new Playback(lesson, progress, custom && !custom.errors.length ? location.search : ""),
+  const [search] = useState(() =>
+    custom?.errors.length || (!custom && matchMedia(PHONE).matches) ? "" : location.search,
   );
+  const [playback] = useState(() => new Playback(lesson, progress, search));
   const snap = usePlayback(playback);
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   const [sideTab, setSideTab] = useState<SideTab>("now");
-  const [recordTab, setRecordTab] = useState<RecordTab>("history");
+  const [recordTab, setRecordTab] = useState<RecordTab>(() => {
+    const record = !matchMedia(PHONE).matches && new URLSearchParams(search).get("record");
+    return record === "events" || record === "results" ? record : "history";
+  });
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   // 직접 실험: the form opens by itself when a shared link could not be used.
@@ -93,12 +97,13 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
 
   const { run, mode, index, busy } = snap;
   useEffect(() => {
-    if (custom && !custom.errors.length && !matchMedia(PHONE).matches)
+    if (!custom?.errors.length && !matchMedia(PHONE).matches)
       replaceLessonQuery({
         algo: mode.id === lesson.modes[0].id ? null : mode.id,
         step: snap.committed || null,
+        record: recordTab === "history" ? null : recordTab,
       });
-  }, [custom, lesson, mode.id, snap.committed]);
+  }, [custom, lesson, mode.id, snap.committed, recordTab]);
   const next = run.steps[index + 1];
   const nextQuiz = !busy && next ? lesson.predict(next, run, mode) : null;
   const asked = quiz ?? nextQuiz;
@@ -302,7 +307,11 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
       {custom && (
         <MemoryCustomSheet
           open={customOpen}
-          onOpenChange={setCustomOpen}
+          onOpenChange={(open) => {
+            if (!open && custom.errors.length && !matchMedia(PHONE).matches)
+              custom.run(custom.config);
+            else setCustomOpen(open);
+          }}
           config={custom.config}
           problems={custom.errors}
           onRun={(config) => {

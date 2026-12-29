@@ -6,6 +6,7 @@
 // same moments the vanilla page updated them.
 import { useSyncExternalStore } from "react";
 
+import { PHONE } from "@/lib/use-media-query.ts";
 import { protocolCatalog } from "./lessons/catalog.ts";
 import { isLessonId, loadedLesson, loadLesson } from "./lessons/load.ts";
 import { getLessonPackets } from "./packets/encode.ts";
@@ -268,8 +269,27 @@ export class ProtocolController {
       },
     );
     this.player = player;
-    player.reset();
+    if (!this.restorePosition(player, lesson)) player.reset();
     this.emit();
+  }
+
+  /** Step and packet numbers in a shared link match their one-based labels. */
+  private restorePosition(player: Player, lesson: Lesson) {
+    if (matchMedia(PHONE).matches || initialLessonId() !== lesson.id) return false;
+    const query = new URLSearchParams(location.search);
+    const packet = Number(query.get("packet")) - 1;
+    const position = getPacketPositions(lesson)[packet];
+    const step = query.has("step") ? Number(query.get("step")) - 1 : (position?.step ?? -1);
+    if (!lesson.steps[step]) return false;
+    let completedEvents = Number(query.get("event"));
+    if (!Number.isInteger(completedEvents)) completedEvents = 0;
+    if (position && position.step <= step) {
+      this.inspected = packet;
+      // An inspected packet can still have been in flight at the time of sharing.
+      if (position.step === step) completedEvents = Math.max(completedEvents, position.event + 1);
+    }
+    player.jump(step, { paused: true, completedEvents });
+    return true;
   }
 
   /**

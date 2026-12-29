@@ -23,8 +23,14 @@ export function TxRecords({
   page,
   tab,
   onTab,
+  onPause,
   ...props
-}: RecordProps & { page: TxPage; tab: RecordTab; onTab: (tab: RecordTab) => void }) {
+}: RecordProps & {
+  page: TxPage;
+  tab: RecordTab;
+  onTab: (tab: RecordTab) => void;
+  onPause: () => void;
+}) {
   const count = Math.max(0, props.snap.done);
   const logPager = usePager();
   return (
@@ -52,8 +58,12 @@ export function TxRecords({
             </TabsTab>
           </TabsList>
           <div className="flex items-center gap-3">
-            <Label className="whitespace-nowrap phone:hidden">기록을 눌러 그 사건으로 이동</Label>
-            {tab === "log" && <Pager pager={logPager} label="사건 기록 쪽" className="pt-0" />}
+            {tab !== "results" && (
+              <Label className="whitespace-nowrap phone:hidden">기록을 눌러 그 사건으로 이동</Label>
+            )}
+            {tab === "log" && (
+              <Pager pager={logPager} label="사건 기록 쪽" className="pt-0" onNavigate={onPause} />
+            )}
           </div>
         </PlateHead>
         <TabsPanel value="timeline" className={panelClass}>

@@ -107,6 +107,8 @@ test("custom CPU: a malformed job opens the input errors instead of truncating a
 }) => {
   await page.goto("/cpu/?lesson=custom&jobs=0:2:9,1:3&q=2&methods=rr,fcfs");
   await expect(page.getByRole("dialog")).toContainText(/기본 조건.*P1.*도착 시각:구간 길이/);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL((url) => url.searchParams.get("jobs") !== "0:2:9,1:3");
 });
 
 test("a misconception shows at its 핵심 장면", async ({ page }) => {

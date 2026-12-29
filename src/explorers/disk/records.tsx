@@ -71,7 +71,9 @@ export function DiskRecords({
             </TabsTab>
           </TabsList>
           <div className="flex items-center gap-3 phone:hidden">
-            <Label className="whitespace-nowrap">완료한 요청을 눌러 이동</Label>
+            {tab !== "results" && (
+              <Label className="whitespace-nowrap">완료한 요청을 눌러 이동</Label>
+            )}
             {tab === "log" && (
               <Pager pager={logPager} label="요청 기록 쪽" className="pt-0" onNavigate={onPause} />
             )}
@@ -108,7 +110,7 @@ function labelPlace(seen: Step[], i: number) {
   const c = seen[i].state.head;
   const prev = seen[i - 1];
   const other = prev ?? seen[i + 1];
-  const above = other ? other.state.head > c : true;
+  const above = other ? other.state.head > c || (!prev && other.state.head === c) : true;
   return { left: Boolean(prev), above };
 }
 
@@ -140,7 +142,10 @@ function RouteChart({
           {committed < N ? "처리한 요청만 표시" : `누적 ${seen[committed].state.total}칸`}
         </Label>
       </div>
-      <div className={plotClass}>
+      <div
+        className={cn(plotClass, "@container")}
+        style={{ "--slot": `${100 / N}cqw` } as React.CSSProperties}
+      >
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -183,6 +188,7 @@ function RouteChart({
               type="button"
               data-seek={s.index}
               aria-current={current ? "true" : undefined}
+              title={s.index ? `${s.state.head}번 실린더 · ${s.distance}칸 이동` : undefined}
               aria-label={`${josa(s.index ? `${s.index}번째 요청, 헤드 ${s.state.head}` : `시작, 헤드 ${head}`, "으로/로")} 이동`}
               onClick={() => onSeek(s.index)}
               style={
@@ -202,31 +208,40 @@ function RouteChart({
               />
               <span
                 className={cn(
-                  "absolute flex items-baseline gap-1 leading-none",
+                  "pointer-events-none absolute flex min-[760px]:@container/stop min-[760px]:w-(--slot)",
+                  place.left && "justify-end",
                   place.left ? "right-[17px]" : "left-[17px]",
                   place.above ? "bottom-3" : "top-3",
-                  current &&
-                    cn(
-                      "rounded-full bg-accent px-[7px] py-[3px] text-on-accent",
-                      place.above ? "-mb-[3px]" : "-mt-[3px]",
-                    ),
                 )}
               >
-                <b className={cn("font-semibold", !current && "group-hover/stop:text-accent-text")}>
-                  {s.state.head}
-                </b>
-                {s.index > 0 && (
-                  <small
-                    className={cn(
-                      "text-caption font-medium",
-                      // The first stop stands too close to the axis on a phone.
-                      i === 1 && "phone:hidden",
-                      current ? "text-inherit opacity-72" : "text-label-2",
-                    )}
+                <span
+                  className={cn(
+                    "pointer-events-auto flex items-baseline gap-1 leading-none",
+                    current &&
+                      cn(
+                        "rounded-full bg-accent px-[7px] py-[3px] text-on-accent",
+                        place.above ? "-mb-[3px]" : "-mt-[3px]",
+                      ),
+                  )}
+                >
+                  <b
+                    className={cn("font-semibold", !current && "group-hover/stop:text-accent-text")}
                   >
-                    +{s.distance}
-                  </small>
-                )}
+                    {s.state.head}
+                  </b>
+                  {s.index > 0 && (
+                    <small
+                      className={cn(
+                        "text-caption font-medium min-[760px]:@max-[5.5rem]/stop:hidden",
+                        // The first stop stands too close to the axis on a phone.
+                        i === 1 && "phone:hidden",
+                        current ? "text-inherit opacity-72" : "text-label-2",
+                      )}
+                    >
+                      +{s.distance}
+                    </small>
+                  )}
+                </span>
               </span>
             </button>
           );

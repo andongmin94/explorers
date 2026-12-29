@@ -265,7 +265,11 @@ export class Playback {
     this.run = lesson.simulate(this.choice);
     // Predictions after the fork are worded for one method: ask them again.
     for (const k of lesson.predictionSteps) if (k > lesson.fork) this.settled.delete(k);
-    if (lesson.gate) return this.move(lesson.gate.resume, true);
+    if (lesson.gate) {
+      // The new resolution starts from the unresolved conflict, even after a completed merge.
+      this.completed = lesson.gate.step;
+      return this.move(lesson.gate.resume, true);
+    }
     await this.move(lesson.fork, false);
     await this.move(lesson.fork + 1, true);
   }

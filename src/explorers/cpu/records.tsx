@@ -90,7 +90,9 @@ export function CpuRecords({
               <Pager pager={logPager} label="사건 기록 쪽" className="pt-0" onNavigate={onPause} />
             </div>
           ) : (
-            <Label className="whitespace-nowrap phone:hidden">기록을 눌러 그 순간으로 이동</Label>
+            <Label className="whitespace-nowrap phone:hidden">
+              {tab === "metrics" ? "작업을 눌러 상세 정보 보기" : "기록을 눌러 그 순간으로 이동"}
+            </Label>
           )}
         </PlateHead>
         <TabsPanel value="timeline" className={bodyClass}>

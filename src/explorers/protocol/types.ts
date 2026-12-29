@@ -92,6 +92,7 @@ export interface PlaybackState {
   started: boolean;
   done: boolean;
   activeStep: number;
+  completedEvents: number;
   labels: Labels | undefined;
   event: LessonEvent | null;
   steps: StepStatus[];

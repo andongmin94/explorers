@@ -184,7 +184,7 @@ export function Pager({
   label?: string;
   className?: string;
   /** Only when the reader turns a page, never on reflow or automatic follow. */
-  onNavigate?: () => void;
+  onNavigate?: (page: number) => void;
 }) {
   const { page, count } = usePagerState(pager);
   return (
@@ -199,7 +199,7 @@ export function Pager({
         aria-label={`이전 ${label}`}
         disabled={page === 0}
         onClick={() => {
-          onNavigate?.();
+          onNavigate?.(page - 1);
           pager.prev();
         }}
       >
@@ -217,7 +217,7 @@ export function Pager({
         aria-label={`다음 ${label}`}
         disabled={page >= count - 1}
         onClick={() => {
-          onNavigate?.();
+          onNavigate?.(page + 1);
           pager.next();
         }}
       >
