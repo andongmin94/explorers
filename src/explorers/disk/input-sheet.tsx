@@ -44,10 +44,12 @@ export function InputSheet({
   open,
   onOpenChange,
   input,
+  problem,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   input: CustomInput;
+  problem: string | null;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -55,13 +57,13 @@ export function InputSheet({
         aria-labelledby="input-title"
         className="console:w-[min(640px,calc(100vw-48px))]"
       >
-        {open && <InputForm input={input} />}
+        {open && <InputForm input={input} problem={problem} />}
       </SheetContent>
     </Sheet>
   );
 }
 
-function InputForm({ input }: { input: CustomInput }) {
+function InputForm({ input, problem }: { input: CustomInput; problem: string | null }) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(input));
   const [touched, setTouched] = useState(false);
   const id = useId();
@@ -99,6 +101,11 @@ function InputForm({ input }: { input: CustomInput }) {
           <SheetTitle render={<Title id="input-title" className="mt-1" />}>
             내 요청 큐로 두 방식 비교하기
           </SheetTitle>
+          {problem && (
+            <Text role="alert" className="mt-2 text-[var(--sys-red)]">
+              {problem}
+            </Text>
+          )}
           <Text className="mt-1.5 text-label-2">
             요청은 모두 시작 전에 도착했다고 봅니다. 같은 입력을 두 방식이 처리하고,
             해설·비교·정리가 이 입력으로 다시 만들어집니다.

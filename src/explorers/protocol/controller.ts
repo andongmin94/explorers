@@ -269,6 +269,8 @@ export class ProtocolController {
       return;
     }
     if (!fromUrl && typeof history !== "undefined") {
+      // An in-page lesson switch doesn't fire pagehide. Finish the old entry first.
+      this.syncLink();
       history.pushState(null, "", lessonUrl(lessonId));
     }
     this.startLesson(lesson);
@@ -321,6 +323,7 @@ export class ProtocolController {
     const frame = this.frame();
     const current = state.packets.flatMap((s, i) => (s === "current" ? [i + 1] : []));
     replaceLessonQuery({
+      view: frame ? null : this.view,
       step: state.started ? state.activeStep + 1 : null,
       event: state.completedEvents || null,
       sent: frame ? state.packets.findLastIndex((s) => s !== "future") + 1 : null,
@@ -350,6 +353,12 @@ export class ProtocolController {
     if (matchMedia(PHONE).matches || initialLessonId() !== lesson.id) return false;
     const saved = takeFlight(lesson.id);
     const query = new URLSearchParams(location.search);
+    // A stationary link can also name the view, including on the overview.
+    const view = query.get("view");
+    if (view === "sequence" || view === "network") {
+      this.view = view;
+      player.setMode(view);
+    }
     const packet = saved ? (saved.inspected ?? -1) : Number(query.get("packet")) - 1;
     const positions = getPacketPositions(lesson);
     const position = positions[packet];

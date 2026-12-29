@@ -237,6 +237,8 @@ for (const lesson of LESSONS) {
         }
         assert.ok(p.hint && p.readyLabel);
         if (p.followUp) assert.ok(p.followUp.choices.includes(p.followUp.answer));
+        if (m === "rr" && p.followUp?.context)
+          assert.ok(p.followUp.choices.every((n) => n >= 1 && n <= result.quantum));
       }
     }
   });

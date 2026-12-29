@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { CancelToken, Lesson, LessonEvent, Renderer, WireData } from "../types.ts";
 import test from "node:test";
 import { createLessonPlayer } from "../simulation/player.ts";
+import { decodeFrame, encodeFrame } from "../flight-link.ts";
 import { animateWithClock, packetClock, playbackClock } from "../simulation/clock.ts";
 import { lessonsById, protocolCatalog } from "../lessons/index.ts";
 import { learning } from "../lessons/learning.ts";
@@ -403,6 +404,30 @@ test("one toggle pauses a single event and resuming it does not start a second e
     assert.equal(state.running, false);
     assert.equal(runs, 1);
     assert.equal(state.packets[7], "future");
+
+    // A second player opening the link must stop at the same arrival.
+    player.jump(4, { paused: true });
+    player.step();
+    player.pause();
+    const flight = player.flight!;
+    flight.packets[0].cursor = { segment: 1, elapsed: 32.5 };
+    const departure = { event: flight.event, k: 0, current: [0] };
+    const link = encodeFrame("icmp", { view: "network", flight });
+    const motion = decodeFrame(link, lessonsById.icmp, departure)!.flight;
+    assert.deepEqual(motion, flight);
+    const recipient = createLessonPlayer(lessonsById.icmp, renderer, (s) => {
+      state = s;
+    });
+    try {
+      recipient.jump(4, { paused: true, departure, motion });
+      recipient.play();
+      finish();
+      await new Promise(setImmediate);
+      assert.equal(state.playing, false);
+      assert.equal(state.packets[7], "future");
+    } finally {
+      recipient.dispose();
+    }
   } finally {
     player.dispose();
   }

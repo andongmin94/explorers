@@ -516,7 +516,11 @@ export function prediction(result: SimResult, time: number): Prediction | null {
       question: `${josa(chosen, "는")} ${t} ms부터 CPU를 몇 ms 연속으로 쓸까요?`,
       context: `${chosen}의 이번 CPU 구간 ${len(chosen)} ms 남음 · ${algorithm === "srtf" ? srtfContext(result, at, len(chosen)) : algorithm === "rr" ? `할당량 ${result.quantum} ms` : "비선점"}`,
       answer,
-      choices: numberChoices(answer, { min: 1, seed }),
+      choices: numberChoices(answer, {
+        min: 1,
+        max: algorithm === "rr" ? result.quantum : Infinity,
+        seed,
+      }),
       explanation: cut
         ? `${segment.end} ms에 더 짧은 작업이 준비되어 선점됩니다. ${t}–${segment.end} ms, ${answer} ms입니다.`
         : segment.reason === "quantum"

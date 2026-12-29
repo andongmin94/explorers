@@ -158,7 +158,12 @@ export class Playback {
   }
 
   private lessonProgress() {
+    const resume: Record<string, string> = {};
+    if (this.algorithm !== this.lesson.methods[0]) resume.algo = this.algorithm;
+    if (this.lesson.quantum && this.quantum !== this.lesson.quantum)
+      resume.q = String(this.quantum);
     return createProgress(progressIdFor("cpu", LESSONS, this.lesson), {
+      resume: !this.lesson.progressKey && (resume.algo || resume.q) ? resume : undefined,
       scenes: this.milestones().map((scene) => this.sceneId(scene)),
       recall: this.lesson.content.recall(lessonRuns(this.lesson, this.quantum)).length,
     });

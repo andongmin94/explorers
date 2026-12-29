@@ -78,17 +78,22 @@ function memoryStore(): ProgressStore {
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, String(v)) };
 }
 
+// Changing the run recreates its progress object, but stays in the same document.
+let pageStore: ProgressStore | undefined;
 function defaultStore(): ProgressStore {
+  if (pageStore) return pageStore;
   try {
-    return globalThis.localStorage ?? memoryStore();
+    if (globalThis.localStorage) return globalThis.localStorage;
   } catch {
-    return memoryStore();
+    // The browser can deny access to the localStorage property itself.
   }
+  return (pageStore = memoryStore());
 }
 
 interface Totals {
   scenes: number;
   sceneIds?: string[];
+  resume?: Record<string, string>;
   recall: number;
   compare: boolean;
 }
@@ -118,6 +123,7 @@ export interface ProgressSummary {
 }
 
 export interface Progress {
+  readonly resume?: Record<string, string>;
   markScene(sceneId: string | number): void;
   hasScene(sceneId: string | number): boolean;
   markPrediction(
@@ -135,6 +141,8 @@ export interface Progress {
 export interface ProgressOptions {
   /** A count, or the stops on the active path when a lesson has several paths. */
   scenes?: number | string[];
+  /** Query parameters selecting the path counted by these stops. */
+  resume?: Record<string, string>;
   recall?: number;
   compare?: boolean;
   store?: ProgressStore;
@@ -153,7 +161,7 @@ export interface ProgressOptions {
  */
 export function createProgress(
   id: string,
-  { scenes = 0, recall = 0, compare = true, store = defaultStore() }: ProgressOptions = {},
+  { scenes = 0, recall = 0, compare = true, resume, store = defaultStore() }: ProgressOptions = {},
 ): Progress {
   const empty = (): ProgressState => ({
     scenes: [],
@@ -166,6 +174,7 @@ export function createProgress(
     typeof scenes === "number"
       ? { scenes, recall, compare }
       : { scenes: scenes.length, sceneIds: scenes, recall, compare };
+  if (resume) totals.resume = resume;
   const saved = readAll(store)[id];
   let state = { ...empty(), ...saved, totals };
   let snapshot = summarize(state);
@@ -185,8 +194,10 @@ export function createProgress(
     try {
       store.setItem(STORE_KEY, JSON.stringify(all));
     } catch {
-      store = memoryStore();
-      store.setItem(STORE_KEY, JSON.stringify({ [id]: state }));
+      const memory = memoryStore();
+      if (store === defaultStore()) pageStore = memory;
+      store = memory;
+      store.setItem(STORE_KEY, JSON.stringify(all));
     }
     publish();
   }
@@ -201,6 +212,7 @@ export function createProgress(
   if (JSON.stringify(saved?.totals) !== JSON.stringify(totals)) update(() => {});
 
   return {
+    resume,
     hasScene: (id) => state.scenes.includes(String(id)),
     markScene(sceneId) {
       const key = String(sceneId);
@@ -298,10 +310,19 @@ export type LessonStatus = "new" | "progress" | "done";
 export function lessonStatus(
   id: string,
   { store = defaultStore() }: { store?: ProgressStore } = {},
-): { status: LessonStatus; ratio: number } {
+): { status: LessonStatus; ratio: number; resume?: Record<string, string> } {
   const state = readAll(store)[id];
   if (!state) return { status: "new", ratio: 0 };
-  return summaryStatus(summarize(state));
+  const status = summaryStatus(summarize(state));
+  let resume = state.totals?.resume;
+  // Earlier saves recorded the alternate run only as a prefix on the scene ids.
+  if (!resume && !id.includes("?")) {
+    const method = state.totals?.sceneIds?.[0]?.match(/^([^:]+):/)?.[1];
+    const explorer = id.split(":")[0];
+    if (method && explorer === "cpu") resume = { algo: method };
+    if (method && explorer === "transaction") resume = { mode: method };
+  }
+  return resume ? { ...status, resume } : status;
 }
 
 export function summaryStatus(s: ProgressSummary): { status: LessonStatus; ratio: number } {

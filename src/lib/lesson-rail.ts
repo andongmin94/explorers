@@ -7,7 +7,8 @@
 // Lessons switch by navigation (each lesson is its own URL), so a page only
 // ever runs one lesson. A lesson may give its own `href` (e.g. another page).
 import { useSyncExternalStore } from "react";
-import { lessonId } from "./lesson-kit.ts";
+import { lessonId, lessonStatus } from "./lesson-kit.ts";
+import { PHONE } from "./use-media-query.ts";
 
 /** The part of a lesson the rail needs. */
 export interface RailLesson {
@@ -80,9 +81,16 @@ export function currentLesson<L extends RailLesson>(
 }
 
 /** URL of a lesson: its own href, the bare page for the first, else ?lesson=id. */
-export function lessonHref(lessons: RailLesson[], lesson: RailLesson): string {
-  if (lesson.href) return lesson.href;
-  return lesson.id === lessons[0].id ? "./" : `./?lesson=${encodeURIComponent(lesson.id)}`;
+export function lessonHref(
+  lessons: RailLesson[],
+  lesson: RailLesson,
+  resume?: Record<string, string>,
+): string {
+  const href =
+    lesson.href ??
+    (lesson.id === lessons[0].id ? "./" : `./?lesson=${encodeURIComponent(lesson.id)}`);
+  if (!resume) return href;
+  return href + (href.includes("?") ? "&" : "?") + new URLSearchParams(resume);
 }
 
 /** Keep a scene link current without adding history entries for individual steps. */
@@ -102,11 +110,17 @@ export function nextLesson(
   lessons: RailLesson[],
   currentId: string,
   saved?: string | null,
+  explorer?: string,
 ): { href: string; title: string } | null {
   const i = lessons.findIndex((l) => l.id === currentId);
   const entry = i >= 0 ? lessons[i + 1] : null;
   const next = entry && saved ? recentExperiment(saved, entry) : entry;
-  return next ? { href: lessonHref(lessons, next), title: next.name } : null;
+  if (!next) return null;
+  const resume =
+    explorer && !next.progressKey && !matchMedia(PHONE).matches
+      ? lessonStatus(progressIdFor(explorer, lessons, next)).resume
+      : undefined;
+  return { href: lessonHref(lessons, next, resume), title: next.name };
 }
 
 /** Progress id for a lesson of this explorer (see lessonId in lesson-kit.ts). */

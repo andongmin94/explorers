@@ -173,10 +173,22 @@ test.describe("disk 직접 실험", () => {
     expect(errors).toEqual([]);
   });
 
-  test("a broken query falls back to the default input and says why", async ({ page }) => {
-    await page.goto("/disk/?lesson=custom&head=999&q=5");
-    await expect(page.locator("#custom-input-problem")).toContainText("기본 입력으로 엽니다");
+  test("a broken query explains the fallback without running the default input", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/disk/?lesson=custom&head=50&q=10,10&step=8&record=results&play=next&dialog=compare",
+    );
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("alert")).toContainText("10번 실린더가 두 번");
     await expect(page.locator("#lcd-head")).toHaveText(/^53/);
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/head=53&max=199&dir=down&q=98,183/);
+    await expect(page.locator('[data-plate="deck"] input[type=range]')).toHaveValue("0");
+    await expect(page.locator('[data-lesson="custom"] [data-status]')).toHaveAttribute(
+      "data-status",
+      "new",
+    );
   });
 });
 

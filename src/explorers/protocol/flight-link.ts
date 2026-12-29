@@ -14,7 +14,7 @@ export function encodeFrame(lesson: string, { view, flight, sequence }: FlightFr
   const { camera, gap, mode, packets } = flight;
   const move = camera?.move;
   return [
-    [lesson, flight.event, view, mode],
+    [lesson, flight.event, view, mode, ...(flight.singleEvent ? ["once"] : [])],
     [
       gap.elapsed,
       ...packets.flatMap(({ cursor }) => (cursor ? [cursor.segment, cursor.elapsed] : [-1, 0])),
@@ -48,12 +48,13 @@ export function decodeFrame(
 ): FlightFrame | undefined {
   if (!raw || raw.length > 2048) return;
   const [header, ...groups] = raw.split("_");
-  const [id, event, view, mode, extra] = header.split(",");
+  const [id, event, view, mode, stop, extra] = header.split(",");
   if (
     id !== lesson.id ||
     Number(event) !== departure.event ||
     !isView(view) ||
     !isView(mode) ||
+    (stop !== undefined && stop !== "once") ||
     extra !== undefined ||
     groups.length !== 4
   )
@@ -75,6 +76,7 @@ export function decodeFrame(
   }
 
   const flight: PacketFlight = { event: departure.event, mode, gap: { elapsed }, packets };
+  if (stop === "once") flight.singleEvent = true;
   if (box.length) {
     const [width, height, ...coords] = box;
     if (width <= 0 || height <= 0 || !isBox(coords)) return;

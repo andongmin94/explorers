@@ -124,11 +124,10 @@ export function LessonRail({
         <div className="grid">
           {lessons.map((entry, i) => {
             const lesson = entry.id === "custom" && recent ? recent : entry;
-            const { status, ratio } =
-              lesson.id === current
-                ? summaryStatus(summary)
-                : lessonStatus(progressIdFor(explorer, lessons, lesson));
             const here = lesson.id === current;
+            const { status, ratio, resume } = here
+              ? { ...summaryStatus(summary), resume: progress.resume }
+              : lessonStatus(progressIdFor(explorer, lessons, lesson));
             const Icon = STATUS_ICON[status];
             const detail =
               status === "done"
@@ -142,7 +141,7 @@ export function LessonRail({
                 href={
                   here && !phone && experiment
                     ? experimentHref(experiment)
-                    : lessonHref(lessons, lesson)
+                    : lessonHref(lessons, lesson, phone ? undefined : resume)
                 }
                 data-lesson={lesson.id}
                 aria-current={here ? "page" : undefined}

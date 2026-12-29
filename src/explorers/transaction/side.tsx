@@ -22,7 +22,7 @@ import {
   type RecallQuestion,
 } from "@/lib/lesson-kit.ts";
 import { nextLesson } from "@/lib/lesson-rail.ts";
-import { LESSONS } from "./lessons.ts";
+import { EXPLORER, LESSONS } from "./lessons.ts";
 import type { TxPage, TxStep } from "./page.ts";
 import { pad, Sql } from "./parts.tsx";
 import type { Player, PlayerSnapshot } from "./player.ts";
@@ -253,7 +253,7 @@ export function TxSide({
               pager={lessonPager}
               recall={page.recap.recall}
               summary={summary}
-              next={nextLesson(LESSONS, page.lessonId)}
+              next={nextLesson(LESSONS, page.lessonId, null, EXPLORER)}
               onCompare={onCompare}
             />
           )}

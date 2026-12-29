@@ -221,6 +221,14 @@ test("transaction: reloading keeps the lock order, completed event, log and prog
   await expect(log).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('#record-log [data-row-seek="9"]')).toBeVisible();
   await expect(progress(page)).toContainText("핵심 장면 1/5");
+  await page.locator('a[data-lesson="lost-update"]').click();
+  await expect(page.locator('a[data-lesson="deadlock"]')).toHaveAttribute(
+    "href",
+    "deadlock.html?mode=same",
+  );
+  await seek(page).press("End");
+  await page.locator('[data-slot="recap-actions"] a').click();
+  await expect(same).toBeChecked();
   await page.locator('[data-order="opposite"]').click();
   await expect(seek(page)).toHaveValue("0");
   await expect(page).not.toHaveURL(/mode=|step=/);
@@ -314,6 +322,7 @@ test("cpu: only stops on the selected scheduling path count toward its total", a
   await seek(page).press("End");
   await expect(progress(page)).toContainText("핵심 장면 5/5");
   await page.goto("/cpu/?lesson=srtf");
+  await expect(page.locator('a[data-lesson="rr"]')).toHaveAttribute("href", "./?algo=fcfs");
   await page.locator('[data-algorithm="srtf"]').click();
   for (let i = 0; i < 6; i++) await next.click();
   await expect(progress(page)).toContainText("핵심 장면 6/6");

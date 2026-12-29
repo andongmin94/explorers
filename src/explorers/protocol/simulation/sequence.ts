@@ -6,6 +6,7 @@ import {
   smoothScrollTo,
 } from "../motion.ts";
 import { escapeHtml, isolateLtrText, translate } from "../i18n.ts";
+import { PHONE } from "@/lib/use-media-query.ts";
 import { NETWORK_NODE_LABELS } from "./network-drawing.ts";
 import {
   SEQUENCE_ANIMATION_TIMINGS,
@@ -362,6 +363,21 @@ export function sequencePosition(panel: SequencePanel) {
 }
 export type SequencePosition = ReturnType<typeof sequencePosition>;
 
+// A saved pixel offset can put the whole flight below a shorter viewport.
+// Keep that offset whenever all the active arrows still fit.
+function keepFlightVisible(panel: SequencePanel) {
+  if (matchMedia(PHONE).matches) return;
+  const arrows = panel.querySelectorAll<SVGGElement>(".seq-arrow.is-current");
+  if (!arrows.length) return;
+  const area = panel.querySelector<HTMLElement>(".seq-scroll")!;
+  const boxes = Array.from(arrows, (arrow) => arrow.getBBox());
+  const top = Math.min(...boxes.map((box) => box.y));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  const height = area.clientHeight;
+  if (top < area.scrollTop || bottom > area.scrollTop + height)
+    area.scrollTop = Math.max((top + bottom - height) / 2, bottom - height);
+}
+
 function redrawSequence(panel: SequencePanel, lesson: Lesson, position: SequencePosition) {
   const scrollArea = q(panel, ".seq-scroll");
   q(panel, ".seq-svg")
@@ -373,6 +389,7 @@ function redrawSequence(panel: SequencePanel, lesson: Lesson, position: Sequence
   }
   scrollArea.scrollTop = position.top;
   scrollArea.scrollLeft = position.left;
+  keepFlightVisible(panel);
 }
 function refreshSequenceDiagram(panel: SequencePanel) {
   if (panel._lesson && panel.dataset.lesson === panel._want)
@@ -386,7 +403,7 @@ function bindSequenceScrolling(panel: SequencePanel) {
   const observer = new ResizeObserver(() => {
     if (Math.abs(scrollArea.clientWidth - panel._width!) >= 1) {
       refreshSequenceDiagram(panel);
-    }
+    } else keepFlightVisible(panel);
   });
   observer.observe(scrollArea);
   return () => {

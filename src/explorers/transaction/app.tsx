@@ -46,6 +46,7 @@ export function App({ page }: { page: TxPage }) {
       id: snap.mode === page.modes[0] ? String(i + 1) : `${snap.mode}:${i + 1}`,
     }));
     const progress = createProgress(progressIdFor(EXPLORER, LESSONS, page.lessonId), {
+      resume: snap.mode === page.modes[0] ? undefined : { mode: snap.mode },
       scenes: scenes.map((m) => m.id),
       recall: page.recap.recall.length,
     });

@@ -100,6 +100,7 @@ export interface CameraMove {
 export interface PacketFlight {
   event: number;
   mode: ViewMode;
+  singleEvent?: boolean;
   gap: { elapsed: number };
   packets: { status: PacketStatus; cursor?: PacketCursor }[];
   camera?: { width: number; height: number; view: number[]; move?: CameraMove };

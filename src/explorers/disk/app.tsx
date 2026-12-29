@@ -13,6 +13,7 @@ import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { createProgress, LABELS } from "@/lib/lesson-kit.ts";
 import { currentLesson, progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
+import { PHONE } from "@/lib/use-media-query.ts";
 import { DiskComparison } from "./comparison.tsx";
 import { DiskDeck } from "./deck.tsx";
 import { InputSheet } from "./input-sheet.tsx";
@@ -31,12 +32,15 @@ export function App() {
   const [progress] = useState(() =>
     createProgress(progressIdFor("disk", LESSONS, lesson), lesson.totals),
   );
-  const [playback] = useState(() => new Playback(lesson, progress));
+  // A rejected input also invalidates its position, autoplay and dialog actions.
+  const [problem] = useState(() => (matchMedia(PHONE).matches ? null : lesson.problem));
+  const [search] = useState(() => (problem ? "" : location.search));
+  const [playback] = useState(() => new Playback(lesson, progress, search));
   const snap = usePlayback(playback);
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
 
   // Deep link: &record=log picks a records tab, &dialog=compare|predict opens one.
-  const [query] = useState(() => new URLSearchParams(location.search));
+  const [query] = useState(() => new URLSearchParams(search));
   const [sideTab, setSideTab] = useState<SideTab>("lesson");
   const [recordTab, setRecordTab] = useState<RecordTab>(() => {
     const record = query.get("record") as RecordTab | null;
@@ -44,7 +48,7 @@ export function App() {
   });
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [inputOpen, setInputOpen] = useState(false);
+  const [inputOpen, setInputOpen] = useState(Boolean(problem));
   const openInput = () => {
     playback.pause();
     setInputOpen(true);
@@ -94,6 +98,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (problem) return;
     replaceLessonQuery({
       algo: snap.algorithm === lesson.algorithms[0] ? null : snap.algorithm,
       step: snap.committed || null,
@@ -101,7 +106,7 @@ export function App() {
       play: null,
       dialog: null,
     });
-  }, [lesson, snap.algorithm, snap.committed, recordTab]);
+  }, [lesson, problem, snap.algorithm, snap.committed, recordTab]);
 
   // Keyboard: Space play/pause, ←/→ one request, R back to the start (not
   // while a sheet is open or a control has focus). Hidden tab: pause.
@@ -228,7 +233,15 @@ export function App() {
         progress={progress}
       />
       {lesson.custom && (
-        <InputSheet open={inputOpen} onOpenChange={setInputOpen} input={lesson.custom} />
+        <InputSheet
+          open={inputOpen}
+          onOpenChange={(open) => {
+            if (!open && problem) location.replace("?" + lesson.progressKey);
+            else setInputOpen(open);
+          }}
+          input={lesson.custom}
+          problem={problem}
+        />
       )}
       <DiskComparison
         lesson={lesson}

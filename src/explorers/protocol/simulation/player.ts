@@ -281,7 +281,7 @@ function createLessonPlayer(
   return {
     reset,
     get flight() {
-      return flight;
+      return flight && { ...flight, singleEvent };
     },
     dispose() {
       cancelPendingWork();
@@ -349,6 +349,7 @@ function createLessonPlayer(
       atStepStart = paused && !restored && nextEventIndex === first;
       restoreScene(!paused);
       if (paused) {
+        singleEvent = restored?.singleEvent ?? false;
         pause();
         if (restored) void runNextEvent(restored);
       } else play();
