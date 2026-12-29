@@ -18,6 +18,22 @@ const PLAYER_EVENT_DELAYS: Record<ViewMode, { event: number; step: number; quick
   sequence: { event: 260, step: 650, quick: 80 },
 };
 
+export interface Departure {
+  event: number;
+  k: number;
+  current: number[];
+}
+
+/** The lesson decides which packets can be lost. A link only names departures. */
+export function departedPackets(
+  event: LessonEvent,
+  { k, current }: Departure,
+): PacketFlight["packets"] {
+  return (event.packets ?? [event]).map((packet, i) => ({
+    status: i > k ? "future" : current.includes(i) ? "current" : packet.lost ? "lost" : "past",
+  }));
+}
+
 /**
  * `stopBefore(eventIndex)` (guided playback) holds continuous playback just
  * before that event; playing again runs it. A single step never holds.
@@ -299,7 +315,7 @@ function createLessonPlayer(
       }: {
         paused?: boolean;
         completedEvents?: number;
-        departure?: { event: number; k: number; current: number[] };
+        departure?: Departure;
         motion?: PacketFlight;
         finished?: number[];
       } = {},
@@ -322,14 +338,9 @@ function createLessonPlayer(
         if (motion?.event === nextEventIndex && motion.packets.length === packets.length) {
           restored = motion;
         } else if (departure.current.length || departure.k + 1 < packets.length) {
-          // A shared URL knows which packets left, but has no local animation clock.
+          // Earlier links only identify the packets that left.
           restored = startFlight(event);
-          for (let i = 0; i <= departure.k; i++)
-            restored.packets[i].status = departure.current.includes(i)
-              ? "current"
-              : packets[i].lost
-                ? "lost"
-                : "past";
+          restored.packets = departedPackets(event, departure);
         } else nextEventIndex++;
       }
       if (nextEventIndex === lastEventByStep[stepIndex] + 1) finishedSteps.add(stepIndex);

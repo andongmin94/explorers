@@ -6,7 +6,9 @@
 // same moments the vanilla page updated them.
 import { useSyncExternalStore } from "react";
 
+import { replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { PHONE } from "@/lib/use-media-query.ts";
+import { decodeFrame, encodeFrame, type FlightFrame } from "./flight-link.ts";
 import { protocolCatalog } from "./lessons/catalog.ts";
 import { isLessonId, loadedLesson, loadLesson } from "./lessons/load.ts";
 import { getLessonPackets } from "./packets/encode.ts";
@@ -31,15 +33,7 @@ import {
   type SequencePanel,
   type SequencePosition,
 } from "./simulation/sequence.ts";
-import type {
-  Lesson,
-  LessonEvent,
-  PacketFlight,
-  PlaybackState,
-  Quiz,
-  Renderer,
-  ViewMode,
-} from "./types.ts";
+import type { Lesson, LessonEvent, PlaybackState, Quiz, Renderer, ViewMode } from "./types.ts";
 
 type NetworkScene = ReturnType<typeof createNetworkAnimation>;
 type Player = ReturnType<typeof createLessonPlayer>;
@@ -50,7 +44,7 @@ const SPEED_STORAGE_KEY = "protocol-explorer:speed";
 const VIEW_STORAGE_KEY = "protocol-explorer:view";
 const FLIGHT_KEY = "protocol-explorer:flight";
 
-/** Only the reloaded tab can resume the drawing. A shared link carries packet numbers. */
+/** A reload can have a newer frame than the one in the address bar. */
 function takeFlight(lesson: string) {
   try {
     const raw = sessionStorage.getItem(FLIGHT_KEY);
@@ -58,15 +52,13 @@ function takeFlight(lesson: string) {
     sessionStorage.removeItem(FLIGHT_KEY);
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
     if (navigation?.type !== "reload") return;
-    const saved: {
+    const saved: FlightFrame & {
       lesson: string;
       inspected: number | null;
-      flight: PacketFlight;
-      sequence?: SequencePosition;
     } = JSON.parse(raw);
     if (saved.lesson === lesson) return saved;
   } catch {
-    // If session storage is unavailable, the URL still restores the packet list.
+    // The URL works without storage, too.
   }
 }
 
@@ -308,21 +300,45 @@ export class ProtocolController {
     this.emit();
   }
 
+  private frame(): FlightFrame | undefined {
+    const flight = this.player?.flight;
+    if (!flight) return;
+    return {
+      view: this.view,
+      flight: { ...flight, camera: this.network?.camera },
+      sequence: this.sequence ? sequencePosition(this.sequence) : undefined,
+    };
+  }
+
+  /** Refresh on playback changes and when copying, never on the animation loop. */
+  syncLink = () => {
+    const state = this.playback;
+    if (!state || matchMedia(PHONE).matches || initialLessonId() !== this.lesson.id) return;
+    // Completed scene dots belong to this history entry, not to a shared link.
+    const finished = state.finishedSteps;
+    if (finished.join() !== (history.state?.protocolSteps ?? []).join())
+      history.replaceState({ ...history.state, protocolSteps: finished }, "");
+    const frame = this.frame();
+    const current = state.packets.flatMap((s, i) => (s === "current" ? [i + 1] : []));
+    replaceLessonQuery({
+      step: state.started ? state.activeStep + 1 : null,
+      event: state.completedEvents || null,
+      sent: frame ? state.packets.findLastIndex((s) => s !== "future") + 1 : null,
+      flight: current.join() || null,
+      packet: this.inspected === null ? null : this.inspected + 1,
+      frame: frame ? encodeFrame(this.lesson.id, frame) : null,
+    });
+  };
+
   /** Save the last painted frame once, without storage writes on the animation loop. */
   saveFlight = () => {
     if (matchMedia(PHONE).matches) return;
-    const flight = this.player?.flight;
     try {
-      if (!flight) return sessionStorage.removeItem(FLIGHT_KEY);
-      const sequence = this.sequence ? sequencePosition(this.sequence) : undefined;
+      const frame = this.frame();
+      if (!frame) return sessionStorage.removeItem(FLIGHT_KEY);
       sessionStorage.setItem(
         FLIGHT_KEY,
-        JSON.stringify({
-          lesson: this.lesson.id,
-          inspected: this.inspected,
-          flight: { ...flight, camera: this.network?.camera },
-          sequence,
-        }),
+        JSON.stringify({ lesson: this.lesson.id, inspected: this.inspected, ...frame }),
       );
     } catch {
       // The lesson URL remains usable in private browsing.
@@ -355,8 +371,8 @@ export class ProtocolController {
     if (position && position.step <= step) this.inspected = packet;
     // Looking at an earlier packet does not rewind the stream. Older links only named the selection.
     const last = Math.max(positions[sent]?.step === step ? sent : -1, this.inspected ?? -1);
-    const departure = positions[last];
-    const resuming = departure?.step === step && departure.event >= completedEvents;
+    const lastPosition = positions[last];
+    const resuming = lastPosition?.step === step && lastPosition.event >= completedEvents;
     const current =
       query
         .get("flight")
@@ -364,20 +380,31 @@ export class ProtocolController {
         .flatMap((value) => {
           const index = Number(value) - 1;
           const p = positions[index];
-          return resuming && index <= last && p?.event === departure.event ? [p.k] : [];
+          return resuming && index <= last && p?.event === lastPosition.event ? [p.k] : [];
         }) ?? [];
-    if (resuming) {
+    const departure = resuming ? { ...lastPosition, current } : undefined;
+    const frame =
+      saved ??
+      (departure && last === sent && departure.event === completedEvents
+        ? decodeFrame(query.get("frame"), lesson, departure)
+        : undefined);
+    if (frame?.view) {
+      // A link chooses the initial view without changing the recipient's preferences.
+      this.view = frame.view;
+      player.setMode(frame.view);
+    }
+    if (departure) {
       this.heldInStream = last + 1;
       // The first restored packet can be drawn before the player's first notification.
       this.network?.setDevices(lesson.id, lesson.devices, null, false);
     }
     this.savedSequence =
-      resuming && saved?.flight.event === departure.event ? saved.sequence : undefined;
+      departure && frame?.flight.event === departure.event ? frame.sequence : undefined;
     player.jump(step, {
       paused: true,
       completedEvents,
-      departure: resuming ? { ...departure, current } : undefined,
-      motion: saved?.flight,
+      departure,
+      motion: frame?.flight,
       finished: history.state?.protocolSteps,
     });
     return true;

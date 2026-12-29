@@ -1,4 +1,5 @@
 // Reconstructed from the distributed Protocol Explorer JavaScript.
+import { PHONE } from "@/lib/use-media-query.ts";
 import type { CancelToken, PacketCursor } from "../types.ts";
 let playbackSpeed = 1;
 let playbackPaused = false;
@@ -7,7 +8,12 @@ const pausedFrames: FrameRequestCallback[] = [];
 
 function syncAnimationPlayback(animation: Animation) {
   animation.playbackRate = playbackSpeed;
-  if (playbackPaused && animation.playState === "running") animation.pause();
+  if (playbackPaused && animation.playState === "running") {
+    // pause() alone takes effect on the next frame, after the link was copied.
+    const time = animation.currentTime;
+    animation.pause();
+    if (time !== null && !matchMedia(PHONE).matches) animation.currentTime = time;
+  }
   if (!playbackPaused && animation.playState === "paused") animation.play();
 }
 

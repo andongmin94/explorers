@@ -455,7 +455,8 @@ test("protocol: layer names fit and fields, bytes and packets share one selectio
   await expect(inspector.locator("[data-lit]")).toHaveCount(0);
 });
 
-test("protocol: back and forward restore lessons and the packet buttons keep their shortcuts", async ({
+test("protocol: navigation, shared links and reloads preserve the inspected packet and its flight", async ({
+  browser,
   page,
 }) => {
   await page.goto("/protocol/");
@@ -509,6 +510,26 @@ test("protocol: back and forward restore lessons and the packet buttons keep the
   await expect(page).toHaveURL(new RegExp(`[?&]packet=${index}(&|$)`));
   const step = await seek(page).inputValue();
   const position = await packet.getAttribute("transform");
+  // Open the address with no storage or history from the sender.
+  const recipient = await browser.newPage({
+    viewport: page.viewportSize(),
+    reducedMotion: "reduce",
+  });
+  try {
+    await recipient.goto(page.url());
+    await expect(recipient.locator("section.pe-inspector")).toHaveAttribute(
+      "data-index",
+      String(index - 1),
+    );
+    await expect(seek(recipient)).toHaveValue(step);
+    await expect(recipient.locator(".packet-layer .packet")).toHaveAttribute(
+      "transform",
+      position!,
+    );
+    await expect(recipient.locator('[data-plate="deck"]')).toHaveAttribute("data-moving", "false");
+  } finally {
+    await recipient.close();
+  }
   await page.reload();
   await expect(inspector).toHaveAttribute("data-index", String(index - 1));
   await expect(seek(page)).toHaveValue(step);

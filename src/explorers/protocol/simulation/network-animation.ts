@@ -1051,7 +1051,12 @@ function createNetworkAnimation(networkSvg: WireData) {
       if (flight) {
         // A packet can leave while a step jump is still zooming the camera.
         const camera = flight.camera;
-        if (camera && camera.width === sceneSize.width && camera.height === sceneSize.height) {
+        // Browsers round the same CSS layout to different fractions of a pixel.
+        if (
+          camera &&
+          Math.abs(camera.width - sceneSize.width) < 1 &&
+          Math.abs(camera.height - sceneSize.height) < 1
+        ) {
           const { move } = camera;
           if (move) void animateViewBox(move.to, move.duration, cancellation, move);
           else setViewBox(camera.view);

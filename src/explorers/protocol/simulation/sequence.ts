@@ -335,10 +335,15 @@ const syncSequenceHeaderScroll = (panel: SequencePanel) => {
     headerTrack.style.transform = `translateX(${-q(panel, ".seq-scroll").scrollLeft}px)`;
   }
 };
-// The browser can start the line, tip and label on slightly different frames.
+// The line, tip and label may start on different frames. Selecting a packet
+// adds a stroke-width transition, which can come first in getAnimations().
+const ARROW_ANIMATION = "sequence-arrow";
 const arrowAnimations = (arrow: SVGGElement) =>
-  [".seq-line", ".seq-tip, .seq-cross", ".seq-label"].map(
-    (part) => arrow.querySelector(part)?.getAnimations()[0],
+  [".seq-line", ".seq-tip, .seq-cross", ".seq-label"].map((part) =>
+    arrow
+      .querySelector(part)
+      ?.getAnimations()
+      .find((a) => a.id === ARROW_ANIMATION),
   );
 type ArrowDrawing = { times: (number | null)[]; delay: number };
 
@@ -435,6 +440,7 @@ function revealSequenceElement(element: WireData, mode: string, delay: number) {
   ) =>
     playbackClock.track(
       target.animate(keyframes, {
+        id: ARROW_ANIMATION,
         delay,
         fill: "backwards",
         ...options,

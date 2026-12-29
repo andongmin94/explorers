@@ -4,13 +4,15 @@
 // protocol's own status). Built
 // from the shared parts because the shared <Toolbar> has no slot for the two
 // contexts that sit beside the lesson title (vanilla .hw-context).
-import { MenuIcon } from "lucide-react";
+import { CheckIcon, Link2Icon, MenuIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { useRail, useRailButton } from "@/components/shell/page.tsx";
-import { ExplorerSwitcher, ThemeToggle } from "@/components/shell/toolbar.tsx";
+import { ExplorerSwitcher, ThemeToggle, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
+import type { ProtocolController } from "./controller.ts";
 import { translate } from "./i18n.ts";
 import { protocolCatalog } from "./lessons/catalog.ts";
 import { getLessonCompletion, getLessonStatus } from "./progress.ts";
@@ -68,12 +70,59 @@ function Context({
   );
 }
 
+function CopyLink({ controller }: { controller: ProtocolController }) {
+  const [result, setResult] = useState<"copied" | "denied">();
+  useEffect(() => {
+    if (!result) return;
+    const timer = setTimeout(() => setResult(undefined), 2400);
+    return () => clearTimeout(timer);
+  }, [result]);
+
+  async function copy() {
+    if (controller.playback?.playing) controller.pause();
+    controller.syncLink();
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setResult("copied");
+    } catch {
+      setResult("denied");
+    }
+  }
+
+  return (
+    <div className="relative phone:hidden">
+      <ToolbarKey
+        data-action="copy-link"
+        aria-label="현재 위치 링크 복사"
+        title="재생을 멈추고 현재 위치 링크 복사"
+        onClick={copy}
+      >
+        {result === "copied" ? <CheckIcon aria-hidden="true" /> : <Link2Icon aria-hidden="true" />}
+        <span>{result === "copied" ? "복사 완료" : "링크 복사"}</span>
+      </ToolbarKey>
+      <output
+        className={
+          result === "denied"
+            ? "pointer-events-none absolute end-0 top-full mt-1 rounded-lg bg-label px-3 py-2 text-caption whitespace-nowrap text-window shadow-sm"
+            : "sr-only"
+        }
+      >
+        {result === "denied"
+          ? "주소창에서 링크를 복사하세요"
+          : result === "copied" && "현재 위치 링크를 복사했습니다"}
+      </output>
+    </div>
+  );
+}
+
 export function ProtocolToolbar({
   lesson,
   progressVersion,
+  controller,
 }: {
   lesson: Lesson;
   progressVersion: number;
+  controller: ProtocolController;
 }) {
   const layerName = translate(OSI_LAYER_NAMES[lesson.layer - 1]);
   const progress = protocolCatalog.map((protocol) => {
@@ -167,6 +216,7 @@ export function ProtocolToolbar({
         </span>
       </Context>
       <div className="ms-auto flex flex-none items-center gap-2 phone:gap-1.5">
+        <CopyLink controller={controller} />
         <ThemeToggle explorer="protocol" />
       </div>
     </header>

@@ -8,7 +8,6 @@ import { Console, Footer, Kbd, Stage } from "@/components/shell/console.tsx";
 import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Led, Readout } from "@/components/ui/content.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
-import { replaceLessonQuery } from "@/lib/lesson-rail.ts";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { PHONE } from "@/lib/use-media-query.ts";
 import { initialLessonId, ProtocolController, useController, type Snapshot } from "./controller.ts";
@@ -56,30 +55,35 @@ export function App({ lesson: first }: { lesson: Lesson }) {
     const restore = () => controller.selectLesson(initialLessonId(), true);
     window.addEventListener("popstate", restore);
     window.addEventListener("pagehide", controller.saveFlight);
+    // Focusing the address bar can happen between two packet departures.
+    window.addEventListener("blur", controller.syncLink);
     return () => {
       window.removeEventListener("popstate", restore);
       window.removeEventListener("pagehide", controller.saveFlight);
+      window.removeEventListener("blur", controller.syncLink);
       controller.dispose();
     };
   }, [controller]);
   useEffect(() => {
-    // Ignore the old player while the browser's back/forward destination loads.
-    if (!playback || matchMedia(PHONE).matches || initialLessonId() !== lesson.id) return;
-    // Completed scene dots belong to this history entry, not to the recipient of a link.
-    const finished = playback.finishedSteps;
-    if (finished.join() !== (history.state?.protocolSteps ?? []).join())
-      history.replaceState({ ...history.state, protocolSteps: finished }, "");
-    const sending =
-      playback.running && (playback.event?.type === "packet" || playback.event?.type === "stream");
-    const flight = playback.packets.flatMap((s, i) => (s === "current" ? [i + 1] : []));
-    replaceLessonQuery({
-      step: playback.started ? playback.activeStep + 1 : null,
-      event: playback.completedEvents || null,
-      sent: sending ? playback.packets.findLastIndex((s) => s !== "future") + 1 : null,
-      flight: flight.join() || null,
-      packet: snap.inspected === null ? null : snap.inspected + 1,
-    });
-  }, [lesson.id, playback, snap.inspected]);
+    controller.syncLink();
+    if (!playback?.running || playback.playing || matchMedia(PHONE).matches) return;
+    // Opening the inspector resizes the scene. The sequence can still be
+    // scrolling to the latest packet while the clocks are already paused.
+    const scroll = document.querySelector(".seq-scroll");
+    let timer: number;
+    const settle = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(controller.syncLink, 100);
+    };
+    settle();
+    window.addEventListener("resize", settle);
+    scroll?.addEventListener("scroll", settle);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", settle);
+      scroll?.removeEventListener("scroll", settle);
+    };
+  }, [controller, lesson.id, playback, snap.inspected, snap.view]);
   useEffect(() => {
     document.title = `${lesson.name} · 프로토콜 탐색기`;
   }, [lesson.name]);
@@ -133,7 +137,7 @@ export function App({ lesson: first }: { lesson: Lesson }) {
 
   return (
     <ExplorerPage>
-      <ProtocolToolbar lesson={lesson} progressVersion={version} />
+      <ProtocolToolbar lesson={lesson} progressVersion={version} controller={controller} />
       <Console
         recordsHeight={
           snap.inspected !== null ? "clamp(320px, 48vh, 540px)" : "clamp(200px, 27vh, 320px)"
