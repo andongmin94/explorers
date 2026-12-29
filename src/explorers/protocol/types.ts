@@ -83,6 +83,28 @@ export interface Lesson {
 export type StepStatus = "active" | "done" | "todo";
 export type PacketStatus = "future" | "current" | "past" | "lost";
 
+/** Playback milliseconds within one leg, hop, arrival or loss animation. */
+export interface PacketCursor {
+  segment: number;
+  elapsed: number;
+}
+
+export interface CameraMove {
+  from: number[];
+  to: number[];
+  duration: number;
+  elapsed: number;
+}
+
+/** The packet event in progress. A stream has a separate clock between departures. */
+export interface PacketFlight {
+  event: number;
+  mode: ViewMode;
+  gap: { elapsed: number };
+  packets: { status: PacketStatus; cursor?: PacketCursor }[];
+  camera?: { width: number; height: number; view: number[]; move?: CameraMove };
+}
+
 /** One playback snapshot (createLessonPlayer's getState). */
 export interface PlaybackState {
   held: boolean;
@@ -120,7 +142,7 @@ export interface Renderer {
     token: CancelToken,
     landed: () => void,
     setPacketState: (index: number, state: PacketStatus) => void,
-    mode: ViewMode,
+    flight?: PacketFlight,
   ): Promise<unknown> | void;
 }
 

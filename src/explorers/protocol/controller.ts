@@ -25,8 +25,21 @@ import {
 import { playbackClock } from "./simulation/clock.ts";
 import { createNetworkAnimation } from "./simulation/network-animation.ts";
 import { createLessonPlayer } from "./simulation/player.ts";
-import { updateSequenceDiagram, type SequencePanel } from "./simulation/sequence.ts";
-import type { Lesson, LessonEvent, PlaybackState, Quiz, Renderer, ViewMode } from "./types.ts";
+import {
+  sequencePosition,
+  updateSequenceDiagram,
+  type SequencePanel,
+  type SequencePosition,
+} from "./simulation/sequence.ts";
+import type {
+  Lesson,
+  LessonEvent,
+  PacketFlight,
+  PlaybackState,
+  Quiz,
+  Renderer,
+  ViewMode,
+} from "./types.ts";
 
 type NetworkScene = ReturnType<typeof createNetworkAnimation>;
 type Player = ReturnType<typeof createLessonPlayer>;
@@ -35,6 +48,27 @@ export const SPEEDS = [0.5, 1, 2];
 const GUIDED_STORAGE_KEY = "protocol-explorer:guided";
 const SPEED_STORAGE_KEY = "protocol-explorer:speed";
 const VIEW_STORAGE_KEY = "protocol-explorer:view";
+const FLIGHT_KEY = "protocol-explorer:flight";
+
+/** Only the reloaded tab can resume the drawing. A shared link carries packet numbers. */
+function takeFlight(lesson: string) {
+  try {
+    const raw = sessionStorage.getItem(FLIGHT_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(FLIGHT_KEY);
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+    if (navigation?.type !== "reload") return;
+    const saved: {
+      lesson: string;
+      inspected: number | null;
+      flight: PacketFlight;
+      sequence?: SequencePosition;
+    } = JSON.parse(raw);
+    if (saved.lesson === lesson) return saved;
+  } catch {
+    // If session storage is unavailable, the URL still restores the packet list.
+  }
+}
 
 const read = (key: string) => {
   try {
@@ -102,6 +136,7 @@ export class ProtocolController {
   private player: Player | null = null;
   private network: NetworkScene | null = null;
   private sequence: SequencePanel | null = null;
+  private savedSequence?: SequencePosition;
   private stops = { events: new Set<number>(), midStream: new Set<number>() };
   /** A packet inside a stream the guided mode already held before. */
   private heldInStream = -1;
@@ -123,8 +158,8 @@ export class ProtocolController {
       if (previous) this.network?.morph(previous, token);
     },
     apply: (event) => this.network?.apply(event),
-    run: (event, token, landed, setPacketState, mode) =>
-      this.network ? this.network.run(event, token, landed, setPacketState, mode) : undefined,
+    run: (event, token, landed, setPacketState, flight) =>
+      this.network?.run(event, token, landed, setPacketState, flight),
   };
 
   /** The lesson asked for last; an older one that arrives later is dropped. */
@@ -273,19 +308,52 @@ export class ProtocolController {
     this.emit();
   }
 
+  /** Save the last painted frame once, without storage writes on the animation loop. */
+  saveFlight = () => {
+    if (matchMedia(PHONE).matches) return;
+    const flight = this.player?.flight;
+    try {
+      if (!flight) return sessionStorage.removeItem(FLIGHT_KEY);
+      const sequence = this.sequence ? sequencePosition(this.sequence) : undefined;
+      sessionStorage.setItem(
+        FLIGHT_KEY,
+        JSON.stringify({
+          lesson: this.lesson.id,
+          inspected: this.inspected,
+          flight: { ...flight, camera: this.network?.camera },
+          sequence,
+        }),
+      );
+    } catch {
+      // The lesson URL remains usable in private browsing.
+    }
+  };
+
   /** Step and packet numbers in a shared link match their one-based labels. */
   private restorePosition(player: Player, lesson: Lesson) {
     if (matchMedia(PHONE).matches || initialLessonId() !== lesson.id) return false;
+    const saved = takeFlight(lesson.id);
     const query = new URLSearchParams(location.search);
-    const packet = Number(query.get("packet")) - 1;
+    const packet = saved ? (saved.inspected ?? -1) : Number(query.get("packet")) - 1;
     const positions = getPacketPositions(lesson);
     const position = positions[packet];
-    const step = query.has("step") ? Number(query.get("step")) - 1 : (position?.step ?? -1);
+    // The browser chooses the reload URL before pagehide. A stream may have
+    // sent another packet by the time the final frame is painted.
+    const sent = saved
+      ? positions.findLastIndex(
+          ({ event, k }) =>
+            event === saved.flight.event && saved.flight.packets[k]?.status !== "future",
+        )
+      : Number(query.get("sent")) - 1;
+    const step = saved
+      ? positions[sent]?.step
+      : query.has("step")
+        ? Number(query.get("step")) - 1
+        : (position?.step ?? -1);
     if (!lesson.steps[step]) return false;
-    const completedEvents = Number(query.get("event"));
+    const completedEvents = saved?.flight.event ?? Number(query.get("event"));
     if (position && position.step <= step) this.inspected = packet;
     // Looking at an earlier packet does not rewind the stream. Older links only named the selection.
-    const sent = Number(query.get("sent")) - 1;
     const last = Math.max(positions[sent]?.step === step ? sent : -1, this.inspected ?? -1);
     const departure = positions[last];
     const resuming = departure?.step === step && departure.event >= completedEvents;
@@ -298,11 +366,18 @@ export class ProtocolController {
           const p = positions[index];
           return resuming && index <= last && p?.event === departure.event ? [p.k] : [];
         }) ?? [];
-    if (resuming) this.heldInStream = last + 1;
+    if (resuming) {
+      this.heldInStream = last + 1;
+      // The first restored packet can be drawn before the player's first notification.
+      this.network?.setDevices(lesson.id, lesson.devices, null, false);
+    }
+    this.savedSequence =
+      resuming && saved?.flight.event === departure.event ? saved.sequence : undefined;
     player.jump(step, {
       paused: true,
       completedEvents,
       departure: resuming ? { ...departure, current } : undefined,
+      motion: saved?.flight,
       finished: history.state?.protocolSteps,
     });
     return true;
@@ -377,7 +452,8 @@ export class ProtocolController {
     const panel = this.sequence;
     if (!panel) return;
     const lesson = this.lesson;
-    updateSequenceDiagram(panel, state, lesson);
+    updateSequenceDiagram(panel, state, lesson, this.savedSequence);
+    this.savedSequence = undefined;
     // The sequence's step label would name the pending answer (e.g. "Server Hello").
     const pending = getHoldingQuiz(lesson, state, this.answeredIn(lesson));
     panel

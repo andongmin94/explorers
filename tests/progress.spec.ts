@@ -465,10 +465,12 @@ test("protocol: back and forward restore lessons and the packet buttons keep the
   await expect(page).toHaveTitle(/^HTTP ·/);
   await page.goForward();
   await expect(page).toHaveTitle(/^HTTPS ·/);
-  await page.locator('[data-speed="2"]').click();
+  await page.locator('[data-speed="0.5"]').click();
   await page.locator('[data-action="guided"]').click();
   await seek(page).press("End");
-  await expect(page.locator('tr[data-packet="7"]')).toBeAttached({ timeout: 15000 });
+  await seek(page).press("ArrowLeft");
+  const packet = page.locator(".packet-layer .packet");
+  await expect(packet).toHaveAttribute("transform", /scale\(1\.000\)/);
   const previous = page.getByRole("button", { name: "이전 패킷 기록 쪽" });
   await expect(previous).toBeEnabled();
   while (await previous.isEnabled()) await previous.click();
@@ -506,9 +508,14 @@ test("protocol: back and forward restore lessons and the packet buttons keep the
   await earlier.press("Enter");
   await expect(page).toHaveURL(new RegExp(`[?&]packet=${index}(&|$)`));
   const step = await seek(page).inputValue();
+  const position = await packet.getAttribute("transform");
   await page.reload();
   await expect(inspector).toHaveAttribute("data-index", String(index - 1));
   await expect(seek(page)).toHaveValue(step);
+  await expect(packet).toHaveAttribute("transform", position!);
+  await page.keyboard.press("Escape");
+  await page.locator('[data-action="toggle"]').click();
+  await expect(packet).not.toHaveAttribute("transform", position!);
 });
 
 for (const [mode, prediction, next] of [

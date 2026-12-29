@@ -335,29 +335,43 @@ const syncSequenceHeaderScroll = (panel: SequencePanel) => {
     headerTrack.style.transform = `translateX(${-q(panel, ".seq-scroll").scrollLeft}px)`;
   }
 };
-function refreshSequenceDiagram(panel: SequencePanel) {
-  if (!panel._lesson || panel.dataset.lesson !== panel._want) {
-    return;
+// The browser can start the line, tip and label on slightly different frames.
+const arrowAnimations = (arrow: SVGGElement) =>
+  [".seq-line", ".seq-tip, .seq-cross", ".seq-label"].map(
+    (part) => arrow.querySelector(part)?.getAnimations()[0],
+  );
+type ArrowDrawing = { times: (number | null)[]; delay: number };
+
+/** Preserve partially drawn arrows and their place in the viewport on resize or reload. */
+export function sequencePosition(panel: SequencePanel) {
+  const scrollArea = panel.querySelector<HTMLElement>(".seq-scroll")!;
+  const drawing: [string, ArrowDrawing][] = [];
+  for (const arrow of qa(panel, ".seq-arrow.is-shown")) {
+    const animations = arrowAnimations(arrow);
+    if (!animations.some(Boolean)) continue;
+    const times = animations.map((a) => (a ? Number(a.currentTime) : null));
+    const delay = animations[0]?.effect?.getTiming().delay ?? 0;
+    drawing.push([arrow.dataset.packet, { times, delay }]);
   }
+  return { drawing, top: scrollArea.scrollTop, left: scrollArea.scrollLeft };
+}
+export type SequencePosition = ReturnType<typeof sequencePosition>;
+
+function redrawSequence(panel: SequencePanel, lesson: Lesson, position: SequencePosition) {
   const scrollArea = q(panel, ".seq-scroll");
-  const scrollTop = scrollArea.scrollTop;
-  const svg = q(panel, ".seq-svg");
-  const drawing = new Map();
-  for (const arrow of svg.querySelectorAll(".seq-arrow.is-current")) {
-    const animation = arrow.querySelector(".seq-line").getAnimations()[0];
-    if (animation) {
-      drawing.set(arrow.dataset.packet, {
-        time: animation.currentTime ?? 0,
-        delay: animation.effect.getTiming().delay,
-      });
-    }
-  }
-  svg.getAnimations({ subtree: true }).forEach((animation: Animation) => animation.cancel());
-  drawSequenceDiagram(panel, panel._lesson);
+  q(panel, ".seq-svg")
+    .getAnimations({ subtree: true })
+    .forEach((animation: Animation) => animation.cancel());
+  drawSequenceDiagram(panel, lesson);
   if (panel._state) {
-    applySequenceState(panel, panel._state, drawing);
+    applySequenceState(panel, panel._state, new Map(position.drawing));
   }
-  scrollArea.scrollTop = scrollTop;
+  scrollArea.scrollTop = position.top;
+  scrollArea.scrollLeft = position.left;
+}
+function refreshSequenceDiagram(panel: SequencePanel) {
+  if (panel._lesson && panel.dataset.lesson === panel._want)
+    redrawSequence(panel, panel._lesson, sequencePosition(panel));
 }
 /** Keep the header in step with the scroll and redraw on resize; returns the cleanup. */
 function bindSequenceScrolling(panel: SequencePanel) {
@@ -539,7 +553,7 @@ function hideSequenceElement(element: WireData) {
 function applySequenceState(
   panel: SequencePanel,
   state: PlaybackState,
-  drawingBeforeResize?: Map<string, { time: number; delay: number }>,
+  drawing?: Map<string, ArrowDrawing>,
 ) {
   const svg = q(panel, ".seq-svg");
   const layout = panel._layout!;
@@ -573,8 +587,8 @@ function applySequenceState(
   const onlyCurrentPackets = newlyVisible.length && newlyVisible.every((entry) => entry.current);
   // Current packets draw in send order. Seeking or replaying past packets uses a fade.
   newlyVisible.forEach((entry, index) => {
-    const previous = drawingBeforeResize?.get(entry.element.dataset.packet);
-    if (drawingBeforeResize && !previous) {
+    const previous = drawing?.get(entry.element.dataset.packet);
+    if (drawing && !previous) {
       entry.element.classList.add("is-shown");
       return;
     }
@@ -588,9 +602,11 @@ function applySequenceState(
         previous?.delay ?? index * SEQUENCE_ANIMATION_TIMINGS.stagger,
       );
       if (previous) {
-        // Recreate the draw at its original playback time using the new line length.
-        entry.element.getAnimations({ subtree: true }).forEach((animation: Animation) => {
-          animation.currentTime = previous.time;
+        arrowAnimations(entry.element).forEach((animation, i) => {
+          if (!animation) return;
+          const time = previous.times[i];
+          if (time === null) animation.cancel();
+          else animation.currentTime = time;
         });
       }
     } else {
@@ -600,7 +616,7 @@ function applySequenceState(
   svg.querySelectorAll(".seq-note").forEach((note: WireData) => {
     const visible = state.started && state.notes[Number(note.dataset.note)] !== "future";
     if (visible && !note.classList.contains("is-shown")) {
-      if (drawingBeforeResize) note.classList.add("is-shown");
+      if (drawing) note.classList.add("is-shown");
       else revealSequenceElement(note, "fade", 0);
       newlyVisible.push({
         element: note,
@@ -619,6 +635,7 @@ function applySequenceState(
         state.started && !state.done && Number(step.dataset.step) === state.activeStep,
       ),
     );
+  if (drawing) return;
   const scrollArea = q(panel, ".seq-scroll");
   if (!state.started) {
     resetScrollPosition(scrollArea);
@@ -695,8 +712,17 @@ function transitionSequenceLesson(panel: SequencePanel, lesson: Lesson, state: P
   });
   setTimeout(showLesson, 170);
 }
-function updateSequenceDiagram(panel: SequencePanel, state: PlaybackState, lesson: Lesson) {
+function updateSequenceDiagram(
+  panel: SequencePanel,
+  state: PlaybackState,
+  lesson: Lesson,
+  saved?: SequencePosition,
+) {
   panel._state = state;
+  if (saved) {
+    panel._want = lesson.id;
+    return redrawSequence(panel, lesson, saved);
+  }
   if (panel._want !== lesson.id) {
     return transitionSequenceLesson(panel, lesson, state);
   }

@@ -55,8 +55,10 @@ export function App({ lesson: first }: { lesson: Lesson }) {
   useEffect(() => {
     const restore = () => controller.selectLesson(initialLessonId(), true);
     window.addEventListener("popstate", restore);
+    window.addEventListener("pagehide", controller.saveFlight);
     return () => {
       window.removeEventListener("popstate", restore);
+      window.removeEventListener("pagehide", controller.saveFlight);
       controller.dispose();
     };
   }, [controller]);

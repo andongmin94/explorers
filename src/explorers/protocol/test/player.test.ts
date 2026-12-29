@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { CancelToken, Lesson, LessonEvent, Renderer, WireData } from "../types.ts";
 import test from "node:test";
 import { createLessonPlayer } from "../simulation/player.ts";
-import { animateWithClock, playbackClock } from "../simulation/clock.ts";
+import { animateWithClock, packetClock, playbackClock } from "../simulation/clock.ts";
 import { lessonsById, protocolCatalog } from "../lessons/index.ts";
 import { learning } from "../lessons/learning.ts";
 import { getKeySteps } from "../quiz.ts";
@@ -261,6 +261,22 @@ test("the playback clock respects pause, speed and cancellation", async () => {
     frames.shift()!(5200);
     await stopped;
     assert.deepEqual(cancelledProgress, [0]);
+
+    // Reload partway along the second leg. Rebuild the first, then advance
+    // only the remaining 60 ms at 2× regardless of time spent paused.
+    playbackClock.pause();
+    const leg = packetClock(token, { segment: 1, elapsed: 40 });
+    const positions: number[] = [];
+    assert.equal(await leg(200, (x) => positions.push(x)), false);
+    const moving = leg(100, (x) => positions.push(x));
+    assert.deepEqual(positions, [1, 0.4]);
+    assert.equal(frames.length, 0);
+    playbackClock.resume();
+    frames.shift()!(10000);
+    frames.shift()!(10015);
+    frames.shift()!(10030);
+    assert.equal(await moving, true);
+    assert.deepEqual(positions.slice(-2), [0.7, 1]);
   } finally {
     playbackClock.setSpeed(1);
     playbackClock.resume();
@@ -284,10 +300,10 @@ test("a UDP burst records each departure and loss, and a paused rewind removes t
     overview() {},
     morph() {},
     apply() {},
-    run: (_event, token, _landed, packetState, currentMode) =>
+    run: (_event, token, _landed, packetState, motion) =>
       new Promise((resolve) => {
         flight = token;
-        mode = currentMode;
+        mode = motion?.mode;
         report = packetState;
         finish = resolve;
       }),

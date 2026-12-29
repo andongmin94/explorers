@@ -1,5 +1,5 @@
 // Reconstructed from the distributed Protocol Explorer JavaScript.
-import type { CancelToken } from "../types.ts";
+import type { CancelToken, PacketCursor } from "../types.ts";
 let playbackSpeed = 1;
 let playbackPaused = false;
 const trackedAnimations = new Set<Animation>();
@@ -46,30 +46,28 @@ const playbackClock = {
  * Advance in playback time: pauses consume no time, and speed changes apply
  * from the next frame. A duration callback allows the view to change mid-wait.
  * Cancellation resolves normally; callers discard stale work using the token.
- * @param {number|(() => number)} duration Milliseconds at normal playback speed.
- * @param {{cancelled: boolean}} token Shared cancellation state.
- * @param {(progress: number) => void} onFrame Progress from 0 to 1.
+ * When supplied, the cursor records exactly the time of the last drawn frame.
  */
 function animateWithClock(
   duration: number | (() => number),
   token: CancelToken,
   onFrame: (progress: number) => void = () => {},
+  cursor = { elapsed: 0 },
 ) {
   return new Promise<void>((resolve) => {
     let previousTimestamp: number | null = null;
-    let elapsed = 0;
     function tick(timestamp: number) {
       if (token.cancelled) {
         resolve();
         return;
       }
       if (previousTimestamp !== null && !playbackPaused) {
-        elapsed += (timestamp - previousTimestamp) * playbackSpeed;
+        cursor.elapsed += (timestamp - previousTimestamp) * playbackSpeed;
       }
       previousTimestamp = timestamp;
       const currentDuration = typeof duration === "function" ? duration() : duration;
       const progress =
-        currentDuration > 0 ? Math.max(0, Math.min(1, elapsed / currentDuration)) : 1;
+        currentDuration > 0 ? Math.max(0, Math.min(1, cursor.elapsed / currentDuration)) : 1;
       onFrame(progress);
       if (progress >= 1) resolve();
       else if (playbackPaused) {
@@ -78,8 +76,29 @@ function animateWithClock(
         pausedFrames.push(tick);
       } else requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
+    if (playbackPaused) tick(0);
+    else requestAnimationFrame(tick);
   });
+}
+
+/** Rebuild completed legs at their endpoints without replaying their delays or effects. */
+export function packetClock(token: CancelToken, cursor: PacketCursor) {
+  let next = 0;
+  return async (duration: number, draw?: (progress: number) => void) => {
+    const segment = next++;
+    if (segment < cursor.segment) {
+      draw?.(1);
+      return false;
+    }
+    if (segment > cursor.segment) {
+      cursor.segment = segment;
+      cursor.elapsed = 0;
+    }
+    // A reload can start between departure and the next animation frame.
+    if (!playbackPaused && cursor.elapsed === 0) draw?.(0);
+    await animateWithClock(duration, token, draw, cursor);
+    return !token.cancelled;
+  };
 }
 const waitWithClock = (duration: number | (() => number), token: CancelToken) =>
   animateWithClock(duration, token);

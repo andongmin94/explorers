@@ -21,8 +21,18 @@ import {
   token,
   type Point,
 } from "@/lib/iso/kit.ts";
-import type { CancelToken, Devices, Labels, PacketStatus, ViewMode, WireData } from "../types.ts";
-import { animateWithClock, waitWithClock } from "./clock.ts";
+import type {
+  CameraMove,
+  CancelToken,
+  Devices,
+  Labels,
+  PacketCursor,
+  PacketFlight,
+  PacketStatus,
+  ViewMode,
+  WireData,
+} from "../types.ts";
+import { animateWithClock, packetClock, waitWithClock } from "./clock.ts";
 import { SEQUENCE_ANIMATION_TIMINGS } from "./timeline.ts";
 const REDUCED_MOTION_QUERY =
   typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -283,48 +293,48 @@ function createNetworkAnimation(networkSvg: WireData) {
       );
     }
   }
-  let cameraCancellation = {
-    cancelled: false,
-  };
-  // Camera moves have their own token so a resize/new move can interrupt only
-  // camera interpolation while still respecting cancellation of the lesson.
+  // A resize or another camera move can interrupt the pan without stopping packets.
+  let cameraMove: CameraMove | undefined;
   async function animateViewBox(
     targetViewBox: number[],
     duration: number,
     cancellation: CancelToken,
+    move: CameraMove = { from: currentViewBox, to: targetViewBox, duration, elapsed: 0 },
   ) {
-    cameraCancellation.cancelled = true;
-    const ownCancellation = (cameraCancellation = {
-      cancelled: false,
-    });
-    const startingViewBox = currentViewBox;
+    cameraMove = move;
     await animateWithClock(
       duration,
       {
         get cancelled() {
-          return cancellation.cancelled || ownCancellation.cancelled;
+          return cancellation.cancelled || cameraMove !== move;
         },
       },
       (progress) => {
         const easedProgress = easeInOutCubic(progress);
         setViewBox(
-          startingViewBox.map(
+          move.from.map(
             (coordinate: number, index: number) =>
               coordinate + (targetViewBox[index] - coordinate) * easedProgress,
           ),
         );
       },
+      move,
     );
+    if (cameraMove === move) cameraMove = undefined;
   }
   function animateCamera(frameName: string, cancellation: CancelToken) {
     setCameraFrame(frameName);
     return animateViewBox(calculateViewBox(frameName), CAMERA_MOVE_DURATION_MS, cancellation);
   }
   function updateCameraForResize() {
-    cameraCancellation.cancelled = true;
+    cameraMove = undefined;
     setViewBox(calculateViewBox(cameraFrame));
   }
-  const resizeObserver = new ResizeObserver(updateCameraForResize);
+  const resizeObserver = new ResizeObserver(() => {
+    const before = sceneSize;
+    const size = measureScene();
+    if (size.width !== before.width || size.height !== before.height) updateCameraForResize();
+  });
   resizeObserver.observe(networkSvg);
   function setNodeVisible(nodeId: string, visible: boolean) {
     const nodeElement = nodeElements[nodeId];
@@ -780,7 +790,9 @@ function createNetworkAnimation(networkSvg: WireData) {
     onArrival: () => void,
     onLoss: () => void,
     mode: ViewMode,
+    cursor: PacketCursor,
   ) {
+    const advance = packetClock(cancellation, cursor);
     const route = NETWORK_ROUTES[`${fromNode}>${toNode}`];
     const pixelsPerMillisecond = quick
       ? PACKET_PIXELS_PER_MILLISECOND * 2.4
@@ -821,7 +833,7 @@ function createNetworkAnimation(networkSvg: WireData) {
       trailElement.setAttribute("cx", startPosition.x);
       trailElement.setAttribute("cy", startPosition.y);
     });
-    await animateWithClock(appearTime * flightScale, cancellation, (progress) =>
+    await advance(appearTime * flightScale, (progress) =>
       positionPacket(visual.g, startPosition, easeOutBack(progress)),
     );
     let currentPosition = startPosition;
@@ -831,7 +843,7 @@ function createNetworkAnimation(networkSvg: WireData) {
       }
       const laneCoordinates = NETWORK_LANES[laneId];
       const destinationFraction = laneIndex === lossLaneIndex ? 0.55 : 1;
-      await animateWithClock(travelTimes[laneIndex] * flightScale, cancellation, (progress) => {
+      const arrived = await advance(travelTimes[laneIndex] * flightScale, (progress) => {
         currentPosition = interpolateLinePoint(laneCoordinates, progress * destinationFraction);
         positionPacket(visual.g, currentPosition);
         visual.trail.forEach((trailElement, index) => {
@@ -851,17 +863,18 @@ function createNetworkAnimation(networkSvg: WireData) {
         return;
       }
       if (laneIndex === lossLaneIndex) {
-        onLoss?.();
-        return dropPacket(visual, currentPosition, activeRoute, cancellation, endScale);
+        if (arrived) onLoss();
+        return dropPacket(visual, currentPosition, activeRoute, cancellation, endScale, advance);
       }
-      bounceNode(laneId.split(">")[1], cancellation);
+      if (arrived) bounceNode(laneId.split(">")[1], cancellation);
       if (laneIndex < route.length - 1) {
-        await waitWithClock(hopPause * flightScale, cancellation);
+        await advance(hopPause * flightScale);
+      } else if (arrived) {
+        onArrival();
+        pulseNode(toNode, color, cancellation);
       }
     }
-    onArrival?.();
-    pulseNode(toNode, color, cancellation);
-    await animateWithClock(PACKET_ARRIVAL.fade * endScale, cancellation, (progress) => {
+    await advance(PACKET_ARRIVAL.fade * endScale, (progress) => {
       positionPacket(visual.g, currentPosition, 1 - easeInCubic(progress));
       visual.trail.forEach((trailElement) =>
         trailElement.setAttribute("opacity", 0.3 * (1 - progress)),
@@ -871,35 +884,46 @@ function createNetworkAnimation(networkSvg: WireData) {
     visual.g.remove();
     visual.trail.forEach((trailElement) => trailElement.remove());
     route.forEach(releaseLane);
-    await waitWithClock(PACKET_ARRIVAL.hold * endScale, cancellation);
+    await advance(PACKET_ARRIVAL.hold * endScale);
   }
-  async function animatePacketStream(
-    { packets, spacing = 480 }: WireData,
+  async function animatePackets(
+    event: WireData,
     cancellation: CancelToken,
+    onArrival: () => void,
     onPacketState: (index: number, state: PacketStatus) => void,
-    mode: ViewMode,
+    flight: PacketFlight,
   ) {
+    const { mode, gap } = flight;
+    const spacing =
+      mode === "sequence" ? SEQUENCE_ANIMATION_TIMINGS.stagger : (event.spacing ?? 480);
     const packetAnimations = [];
-    for (const [index, packet] of packets.entries()) {
-      if (cancellation.cancelled) {
-        return;
+    for (const [index, track] of flight.packets.entries()) {
+      // All departed packets must be on screen together, even while paused.
+      // Only the next unsent packet waits for the rest of its departure interval.
+      if (track.status === "future") {
+        if (index > 0) await animateWithClock(spacing, cancellation, undefined, gap);
+        if (cancellation.cancelled) return;
+        gap.elapsed = 0;
+        onPacketState(index, "current");
+      } else if (!track.cursor && track.status !== "current") {
+        continue;
       }
-      onPacketState(index, "current");
+      track.cursor ??= { segment: 0, elapsed: 0 };
       packetAnimations.push(
         animatePacket(
-          packet,
+          event.packets?.[index] ?? event,
           cancellation,
-          () => onPacketState(index, "past"),
+          () => {
+            onPacketState(index, "past");
+            if (event.type === "packet") onArrival();
+          },
           () => onPacketState(index, "lost"),
           mode,
-        ),
+          track.cursor,
+        ).then(() => {
+          delete track.cursor;
+        }),
       );
-      if (index < packets.length - 1) {
-        await waitWithClock(
-          mode === "sequence" ? SEQUENCE_ANIMATION_TIMINGS.stagger : spacing,
-          cancellation,
-        );
-      }
     }
     await Promise.all(packetAnimations);
   }
@@ -909,6 +933,7 @@ function createNetworkAnimation(networkSvg: WireData) {
     activeRoute: WireData,
     cancellation: CancelToken,
     endScale: number,
+    advance: ReturnType<typeof packetClock>,
   ) {
     const crossElement = createNetworkSvgElement(
       "path",
@@ -919,7 +944,7 @@ function createNetworkAnimation(networkSvg: WireData) {
       },
       packetLayer,
     );
-    await animateWithClock(PACKET_LOSS.drop * endScale, cancellation, (progress) => {
+    await advance(PACKET_LOSS.drop * endScale, (progress) => {
       positionPacket(
         visual.g,
         {
@@ -941,10 +966,9 @@ function createNetworkAnimation(networkSvg: WireData) {
     visual.g.remove();
     visual.trail.forEach((trailElement: WireData) => trailElement.remove());
     activeRoute.forEach(releaseLane);
-    await waitWithClock(PACKET_LOSS.hold * endScale, cancellation);
-    await animateWithClock(
+    await advance(PACKET_LOSS.hold * endScale);
+    await advance(
       PACKET_LOSS.fade * endScale,
-      cancellation,
       (progress) => (crossElement.style.opacity = 1 - progress),
     );
     crossElement.remove();
@@ -1014,27 +1038,27 @@ function createNetworkAnimation(networkSvg: WireData) {
   }
   Object.keys(linkElements).forEach((linkId) => setLinkProgress(linkId, 0));
   return {
+    get camera() {
+      return { ...knownSize(), view: currentViewBox, move: cameraMove };
+    },
     run(
       event: WireData,
       cancellation: CancelToken,
       onArrival: () => void,
       onPacketState: (index: number, state: PacketStatus) => void,
-      mode: ViewMode,
+      flight?: PacketFlight,
     ) {
+      if (flight) {
+        // A packet can leave while a step jump is still zooming the camera.
+        const camera = flight.camera;
+        if (camera && camera.width === sceneSize.width && camera.height === sceneSize.height) {
+          const { move } = camera;
+          if (move) void animateViewBox(move.to, move.duration, cancellation, move);
+          else setViewBox(camera.view);
+        }
+        return animatePackets(event, cancellation, onArrival, onPacketState, flight);
+      }
       switch (event.type) {
-        case "packet":
-          return animatePacket(
-            event,
-            cancellation,
-            () => {
-              onPacketState(0, "past");
-              onArrival();
-            },
-            () => onPacketState(0, "lost"),
-            mode,
-          );
-        case "stream":
-          return animatePacketStream(event, cancellation, onPacketState, mode);
         case "type-url":
           return typeUrl(event.text, event.secure, cancellation);
         case "focus":
@@ -1168,7 +1192,7 @@ function createNetworkAnimation(networkSvg: WireData) {
     },
     /** Stop observing and cancel every animation (the React host unmounts). */
     destroy() {
-      cameraCancellation.cancelled = true;
+      cameraMove = undefined;
       resizeObserver.disconnect();
       stopLabelScale();
       for (const animation of networkSvg.getAnimations({ subtree: true })) animation.cancel();
