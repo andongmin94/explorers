@@ -257,6 +257,8 @@ export function useFollowRows(
       if (pager) {
         // Hiding rows changes column widths and wrapping. Fit the actual
         // visible rows, packing from the newest event back.
+        const active = current?.(tbody);
+        const focused = active === document.activeElement;
         rows.forEach((row) => (row.hidden = true));
         pages = [[]];
         for (const row of rows.reverse()) {
@@ -267,10 +269,11 @@ export function useFollowRows(
           }
           pages[0].push(row);
         }
-        const active = current?.(tbody);
         const page = active ? pages.findIndex((group) => group.includes(active)) : -1;
         pager.set(page < 0 ? pages.length - 1 : page, pages.length);
         showLog();
+        // Measuring hidden rows can move focus to the document body.
+        if (focused) active?.focus({ preventScroll: true });
         return;
       }
       const heights = rows.map((r) => r.getBoundingClientRect().height);

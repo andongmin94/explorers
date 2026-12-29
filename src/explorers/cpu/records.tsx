@@ -421,7 +421,7 @@ function Metrics({
         <thead>
           <tr>
             <Th>작업 · 눌러서 자세히</Th>
-            <Th>남은 CPU</Th>
+            <Th title="입출력 뒤 실행할 구간을 포함한 남은 CPU 시간">남은 CPU 합계</Th>
             <Th title="도착부터 처음 CPU를 받기까지">최초 응답</Th>
             <Th title="준비 큐에서 기다린 누적 시간">대기 시간(준비 큐)</Th>
             <Th title="도착부터 완료까지 · 작업이 끝나면 표시">반환 시간</Th>

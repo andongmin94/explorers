@@ -63,9 +63,18 @@ export function App({ lesson: first }: { lesson: Lesson }) {
   useEffect(() => {
     // Ignore the old player while the browser's back/forward destination loads.
     if (!playback || matchMedia(PHONE).matches || initialLessonId() !== lesson.id) return;
+    // Completed scene dots belong to this history entry, not to the recipient of a link.
+    const finished = playback.finishedSteps;
+    if (finished.join() !== (history.state?.protocolSteps ?? []).join())
+      history.replaceState({ ...history.state, protocolSteps: finished }, "");
+    const sending =
+      playback.running && (playback.event?.type === "packet" || playback.event?.type === "stream");
+    const flight = playback.packets.flatMap((s, i) => (s === "current" ? [i + 1] : []));
     replaceLessonQuery({
       step: playback.started ? playback.activeStep + 1 : null,
       event: playback.completedEvents || null,
+      sent: sending ? playback.packets.findLastIndex((s) => s !== "future") + 1 : null,
+      flight: flight.join() || null,
       packet: snap.inspected === null ? null : snap.inspected + 1,
     });
   }, [lesson.id, playback, snap.inspected]);

@@ -1,16 +1,18 @@
 // The records plate: the packet table, synced to playback, with the packet
 // inspector opening as a second column beside it. Before playback no packet
 // is shown (no result before it happens). On the console the table never
-// scrolls: it shows the rows that fit, ending at the newest packet (or around
-// the one being inspected).
+// scrolls: it opens on the newest page (or the packet being inspected).
 import { useLayoutEffect, useRef } from "react";
 
+import { Pager, usePager } from "@/components/learning/pager.tsx";
 import { Records } from "@/components/shell/console.tsx";
 import { PlateHead } from "@/components/shell/plate.tsx";
 import { Tag } from "@/components/ui/content.tsx";
 import { rowClass, Table, Td, Th } from "@/components/ui/table.tsx";
 import { Index, Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
+import { useFollowRows } from "@/lib/fit.ts";
+import { CONSOLE_QUERY } from "@/lib/use-media-query.ts";
 import type { ProtocolController, Snapshot } from "./controller.ts";
 import { translate } from "./i18n.ts";
 import { PacketInspector } from "./inspector.tsx";
@@ -18,40 +20,6 @@ import { getLessonPackets } from "./packets/encode.ts";
 import { PACKET_COLORS } from "./simulation/network-drawing.ts";
 
 const HEADINGS = ["NO.", "TIME", "SOURCE", "DESTINATION", "PROTOCOL", "INFO", "SIZE"];
-const CONSOLE = "(min-width: 1100px) and (min-height: 700px)";
-
-/** Show the window of rows that fits (port of fitPacketRows). */
-function useFitRows(box: React.RefObject<HTMLDivElement | null>, deps: unknown[]) {
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const fit = () => {
-      const rows = [...el.querySelectorAll<HTMLTableRowElement>("tbody tr")];
-      rows.forEach((row) => (row.hidden = false));
-      if (!matchMedia(CONSOLE).matches || !rows.length) return;
-      const head = el.querySelector("thead")!.getBoundingClientRect().height;
-      const style = getComputedStyle(el);
-      const room =
-        el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - head - 2;
-      const rowHeight = Math.max(
-        ...rows.slice(0, 3).map((row) => row.getBoundingClientRect().height),
-        1,
-      );
-      const count = Math.max(1, Math.floor(room / rowHeight));
-      if (rows.length <= count) return;
-      const inspected = el.querySelector("tr[data-inspected]") ?? document.activeElement;
-      const anchor = rows.findIndex((row) => row === inspected);
-      let start = rows.length - count;
-      if (anchor >= 0 && anchor < start) start = Math.max(0, anchor - Math.floor(count * 0.4));
-      rows.forEach((row, i) => (row.hidden = i < start || i >= start + count));
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(el);
-    return () => observer.disconnect();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the caller passes what the rows depend on
-  }, deps);
-}
 
 export function ProtocolRecords({
   controller,
@@ -75,12 +43,16 @@ export function ProtocolRecords({
         ?.querySelector<HTMLElement>(`tr[data-packet="${previous}"]`)
         ?.focus({ preventScroll: true });
   }, [inspected]);
-  useFitRows(box, [lesson.id, shown.length, inspected]);
+  const pager = usePager();
+  useFollowRows(box, [lesson.id, shown.length, inspected, pager], {
+    pager,
+    current: (body) => body.querySelector("tr[data-inspected]") ?? body.querySelector("tr:focus"),
+  });
 
   // A new packet scrolls the (stacked) table to its end.
   useLayoutEffect(() => {
     const el = box.current;
-    if (el && !matchMedia(CONSOLE).matches)
+    if (el && !matchMedia(CONSOLE_QUERY).matches)
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [shown.length]);
 
@@ -92,13 +64,13 @@ export function ProtocolRecords({
       data-inspecting={inspected !== null || undefined}
       className="pe-records packets flex flex-col"
     >
-      <PlateHead className="flex-wrap">
+      <PlateHead className="@container flex-wrap">
         <Label id="records-label">
           <Index>C</Index> {translate("PACKET FLOW")}
         </Label>
         <div
           aria-label={translate("Colour key")}
-          className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-caption text-label-2"
+          className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-caption text-label-2 console:@max-[670px]:gap-x-2"
         >
           {(lesson.legend ?? []).map(([color, label]) =>
             color ? (
@@ -115,13 +87,21 @@ export function ProtocolRecords({
           )}
           <Label
             className={cn(
-              "flex-none border-s border-separator ps-3.5 font-medium phone:hidden",
+              "flex-none border-s border-separator ps-3.5 font-medium phone:hidden console:@max-[750px]:hidden",
               inspected !== null && "console:hidden",
             )}
           >
             행을 누르면 바이트를 봅니다
           </Label>
         </div>
+        {inspected === null && (
+          <Pager
+            pager={pager}
+            label="패킷 기록 쪽"
+            className="pt-0"
+            onNavigate={controller.pause}
+          />
+        )}
       </PlateHead>
       <div
         className={cn(
@@ -192,7 +172,7 @@ export function ProtocolRecords({
                     <Td className="font-medium">{row.proto}</Td>
                     <Td title={info}>
                       <span>{info}</span>
-                      {packet.lost && (
+                      {status === "lost" && (
                         <Tag className="ms-2 h-5 bg-[color-mix(in_srgb,var(--pk-lost)_14%,transparent)] text-[var(--pk-lost)]">
                           {translate("LOST")}
                         </Tag>

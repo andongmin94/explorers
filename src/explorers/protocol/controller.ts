@@ -278,17 +278,33 @@ export class ProtocolController {
     if (matchMedia(PHONE).matches || initialLessonId() !== lesson.id) return false;
     const query = new URLSearchParams(location.search);
     const packet = Number(query.get("packet")) - 1;
-    const position = getPacketPositions(lesson)[packet];
+    const positions = getPacketPositions(lesson);
+    const position = positions[packet];
     const step = query.has("step") ? Number(query.get("step")) - 1 : (position?.step ?? -1);
     if (!lesson.steps[step]) return false;
-    let completedEvents = Number(query.get("event"));
-    if (!Number.isInteger(completedEvents)) completedEvents = 0;
-    if (position && position.step <= step) {
-      this.inspected = packet;
-      // An inspected packet can still have been in flight at the time of sharing.
-      if (position.step === step) completedEvents = Math.max(completedEvents, position.event + 1);
-    }
-    player.jump(step, { paused: true, completedEvents });
+    const completedEvents = Number(query.get("event"));
+    if (position && position.step <= step) this.inspected = packet;
+    // Looking at an earlier packet does not rewind the stream. Older links only named the selection.
+    const sent = Number(query.get("sent")) - 1;
+    const last = Math.max(positions[sent]?.step === step ? sent : -1, this.inspected ?? -1);
+    const departure = positions[last];
+    const resuming = departure?.step === step && departure.event >= completedEvents;
+    const current =
+      query
+        .get("flight")
+        ?.split(",")
+        .flatMap((value) => {
+          const index = Number(value) - 1;
+          const p = positions[index];
+          return resuming && index <= last && p?.event === departure.event ? [p.k] : [];
+        }) ?? [];
+    if (resuming) this.heldInStream = last + 1;
+    player.jump(step, {
+      paused: true,
+      completedEvents,
+      departure: resuming ? { ...departure, current } : undefined,
+      finished: history.state?.protocolSteps,
+    });
     return true;
   }
 

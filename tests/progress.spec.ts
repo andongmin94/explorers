@@ -203,13 +203,18 @@ for (const [slug, path, tab, label, last] of [
 test("transaction: reloading keeps the lock order, completed event, log and progress @core", async ({
   page,
 }) => {
-  await page.goto("/transaction/deadlock.html");
+  await page.goto("/transaction/?lesson=deadlock&record=log");
   const same = page.locator('[data-order="same"]');
   const log = page.locator('[data-record="log"]');
+  await expect(log).toHaveAttribute("aria-selected", "true");
   await same.click();
   await seek(page).press("End");
-  await log.click();
-  await expect(page).toHaveURL(/mode=same&step=9&record=log/);
+  await expect(page).toHaveURL(
+    ({ searchParams }) =>
+      searchParams.get("mode") === "same" &&
+      searchParams.get("step") === "9" &&
+      searchParams.get("record") === "log",
+  );
   await page.reload();
   await expect(same).toBeChecked();
   await expect(seek(page)).toHaveValue("9");
@@ -464,6 +469,11 @@ test("protocol: back and forward restore lessons and the packet buttons keep the
   await page.locator('[data-action="guided"]').click();
   await seek(page).press("End");
   await expect(page.locator('tr[data-packet="7"]')).toBeAttached({ timeout: 15000 });
+  const previous = page.getByRole("button", { name: "이전 패킷 기록 쪽" });
+  await expect(previous).toBeEnabled();
+  while (await previous.isEnabled()) await previous.click();
+  await expect(page.locator('tr[data-packet="0"]')).toBeVisible();
+  await page.getByRole("button", { name: "다음 패킷 기록 쪽" }).click();
   const row = page.locator("tr[data-packet]:visible").first();
   const index = Number(await row.getAttribute("data-packet"));
   await row.click();

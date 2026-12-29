@@ -71,8 +71,10 @@ export function switchCost(
     id: "free-preempt",
     wrong: "선점은 공짜다. 작업을 자주 바꿀수록 응답만 좋아질 뿐 손해는 없다.",
     right:
-      "작업을 바꿀 때마다 문맥 교환이 일어나 레지스터를 저장·복원하고 캐시와 TLB의 내용도 잃습니다. 이 모델은 그 비용을 0 ms로 두었지만, 실제로는 자주 바꿀수록 이 비용이 쌓입니다.",
-    check: `문맥 교환은 ${methodName(a.algorithm)} ${a.stats.contextSwitches}회, ${methodName(b.algorithm)} ${b.stats.contextSwitches}회입니다. 한 번에 ${per} ms만 들어도 ${josa(methodName(most.algorithm), "는")} ${fmt(most.stats.contextSwitches * per)} ms를 계산 없이 씁니다.`,
+      "작업을 바꿀 때 레지스터를 저장하고 복원하는 데 시간이 듭니다. 새 작업에 필요한 데이터나 주소 변환 정보가 캐시나 TLB에 없으면 추가 시간도 듭니다. 이 모델에서는 문맥 교환 비용을 0 ms로 둡니다.",
+    check: most.stats.contextSwitches
+      ? `문맥 교환은 ${methodName(a.algorithm)} ${a.stats.contextSwitches}회, ${methodName(b.algorithm)} ${b.stats.contextSwitches}회입니다. 한 번에 ${per} ms만 들어도 ${josa(methodName(most.algorithm), "는")} ${fmt(most.stats.contextSwitches * per)} ms를 계산 없이 씁니다.`
+      : "이 입력에서는 두 방식 모두 다른 작업으로 CPU를 넘긴 적이 없어 문맥 교환 비용이 발생하지 않습니다.",
     scene: sceneOf(milestones, "preempt", "slice"),
   };
 }
@@ -119,10 +121,18 @@ function sjfReal(result: SimResult, milestones: Milestone[], sjf: SimResult): Mi
     wrong: "SJF는 실제 운영체제에서도 그대로 쓸 수 있다.",
     right:
       "SJF와 SRTF는 각 작업의 다음 CPU 구간 길이를 미리 알아야 합니다. 실제 운영체제는 이를 알 수 없어 과거 CPU 구간의 지수 평균 등으로 다음 길이를 추정할 뿐입니다.",
-    check: `${first.time} ms에 SJF가 ${first.candidates.map((id) => `${id} ${left(id)} ms`).join(" · ")} 중 ${josa(first.chosen, "을")} 고를 수 있었던 것은 이 실험이 CPU 시간을 미리 알려 주었기 때문입니다.`,
+    check:
+      first.candidates.length === 1
+        ? "이 입력에서는 CPU를 배정할 때마다 준비된 작업이 하나뿐이어서 SJF가 구간 길이를 비교할 필요가 없었습니다."
+        : first.candidates.every((id) => left(id) === left(first.chosen))
+          ? `${first.time} ms에는 준비된 작업의 CPU 구간이 모두 ${left(first.chosen)} ms로 같아 준비 큐 맨 앞의 ${josa(first.chosen, "을")} 골랐습니다.`
+          : `${first.time} ms에 SJF가 ${first.candidates.map((id) => `${id} ${left(id)} ms`).join(" · ")} 중 ${josa(first.chosen, "을")} 고를 수 있었던 것은 이 실험이 CPU 시간을 미리 알려 주었기 때문입니다.`,
     // Shown under SJF at its first pick; under the other method only in 정리,
     // so it never answers SJF's first prediction in advance.
-    scene: result.algorithm === "sjf" ? sceneAt(milestones, first.time) : milestones.length,
+    scene:
+      result.algorithm === "sjf" && first.candidates.length > 1
+        ? sceneAt(milestones, first.time)
+        : milestones.length,
   };
 }
 

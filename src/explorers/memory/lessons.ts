@@ -226,7 +226,7 @@ function victimQuiz(step: Step, run: Run, mode: Mode, lesson: Lesson): Quiz {
       label: pageName(frame.page!),
       slot: frame.slot,
       correct: frame.page === step.victim || unused.includes(frame),
-      // Revealed after answering; showing it up front gives the answer away.
+      // CLOCK needs the current bits and hand. Other policies derive their evidence from the trace.
       detail: detailOf(frame, algorithm, step),
       why: tied && unused.includes(frame) ? tieWhy : victimWhy(frame, step, algorithm, others),
     })),

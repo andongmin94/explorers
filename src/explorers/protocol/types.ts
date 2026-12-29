@@ -96,6 +96,8 @@ export interface PlaybackState {
   labels: Labels | undefined;
   event: LessonEvent | null;
   steps: StepStatus[];
+  /** Includes a completed step even while its active marker is shown on a revisit. */
+  finishedSteps: number[];
   packets: PacketStatus[];
   notes: ("past" | "future")[];
 }

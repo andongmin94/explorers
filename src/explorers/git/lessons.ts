@@ -563,7 +563,7 @@ const rebase = makeLesson({
   title: "갈라진 이력을 한 줄로",
   scenario: {
     question: "병합 커밋 없이 갈라진 이력을 합칠 수 있을까?",
-    body: "레슨 02와 같은 두 커밋, feature의 제목 C1과 main의 버튼 C2에서 시작합니다. 이번에는 feature/title에서 git rebase main을 실행한 뒤 main으로 병합합니다.",
+    body: "레슨 02처럼 feature/title에서 제목을 바꾸고(C1) main에서 버튼을 바꿉니다(C2). main에서 바로 병합할 때와 feature/title에서 git rebase main을 먼저 실행할 때의 이력을 비교해 보세요.",
     goal: `${LABELS.goal}: rebase가 커밋을 새 부모 위에 다시 만들어(C1 → C1') 이력을 한 줄로 만드는 과정을 설명하고, 병합 커밋을 남기는 merge와 비교합니다.`,
   },
   simulate: simulateRebase,
@@ -701,7 +701,7 @@ const rebase = makeLesson({
     points: [
       "rebase는 feature의 커밋을 main 끝 위에 다시 적용해 새 커밋(C1 → C1')을 만듭니다. 이어지는 main 병합은 fast-forward라 이력이 한 줄입니다.",
       "merge는 기존 커밋을 그대로 두고 두 부모의 병합 커밋을 남깁니다. 최종 파일은 같습니다.",
-      "rebase는 커밋을 버리고 새로 만듭니다. 이미 push해 남이 받은 커밋은 rebase하지 않습니다(Pro Git 3.6).",
+      "rebase로 새 커밋을 만들면 기존 커밋은 브랜치 이력에서 빠집니다. 이미 push해 다른 사람이 작업의 기반으로 삼은 커밋은 rebase하지 않습니다(Pro Git 3.6).",
     ],
     recall: [
       {

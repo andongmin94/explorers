@@ -296,6 +296,8 @@ test("custom scheduling distinguishes ready jobs, CPU bursts and returns from I/
   assert.match(next.body, /준비된 작업은 P3뿐/);
   const fcfs = custom("fcfs", "0:5-2-1,1:1");
   assert.match(content.chapter(fcfs.frames[1], fcfs).body, /P1의 현재 CPU 구간/);
+  const rr = custom("rr", "0:6-2-9,1:3-2-1");
+  assert.match(content.prediction(rr, 1)!.runningNote, /할당량 1 ms · 현재 CPU 구간 5 ms 남음/);
 
   for (const burst of [1, 5]) {
     const srtf = custom("srtf", `0:1-2-${burst},0:7`);

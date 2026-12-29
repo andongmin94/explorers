@@ -298,22 +298,6 @@ export function GitSide({
         key: `misconception-${m.id}`,
         node: <MisconceptionNote item={flagged(m)} />,
       });
-  if (!busy && prediction)
-    items.push({
-      key: "predict",
-      node: (
-        <div id="predict-section">
-          <Button
-            variant="filled"
-            data-action="predict"
-            className="w-full whitespace-normal"
-            onClick={onPredict}
-          >
-            <span id="predict-label">{LABELS.predict(prediction.target)}</span>
-          </Button>
-        </div>
-      ),
-    });
   if (ended)
     items.push(
       ...recapItems({
@@ -434,6 +418,18 @@ export function GitSide({
           items={items}
           className="paged-blocks"
         />
+        {!busy && prediction && (
+          <div id="predict-section" className="pt-3">
+            <Button
+              variant="filled"
+              data-action="predict"
+              className="w-full whitespace-normal"
+              onClick={onPredict}
+            >
+              <span id="predict-label">{LABELS.predict(prediction.target)}</span>
+            </Button>
+          </div>
+        )}
         {ended && alternatePath && (
           <div className="flex items-center justify-between gap-2 pt-2 text-caption text-label-2">
             <span>공통 장면도 포함합니다.</span>

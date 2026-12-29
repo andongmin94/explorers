@@ -14,8 +14,13 @@ import { LESSONS } from "./lessons.ts";
 import { lostUpdatePage } from "./lost-update.tsx";
 
 const lesson = currentLesson(LESSONS);
-if (lesson.href) location.replace(lessonHref(LESSONS, lesson));
-else {
+if (lesson.href) {
+  const url = new URL(lessonHref(LESSONS, lesson), location.href);
+  url.search = location.search;
+  url.searchParams.delete("lesson");
+  url.hash = location.hash;
+  location.replace(url);
+} else {
   const page =
     lesson.id === "lost-update"
       ? lostUpdatePage

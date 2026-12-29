@@ -343,8 +343,8 @@ function StatusLine({ lesson, snap }: { lesson: Lesson; snap: PlaybackSnapshot }
     const until = {
       rr: `할당량 ${frame.quantumLeft} ms 남음`,
       fcfs: hasIo ? "입출력 요청 또는 완료까지" : `완료까지 ${left} ms`,
-      sjf: `완료까지 ${left} ms`,
-      srtf: `남은 ${left} ms · 더 짧은 작업이 오면 선점`,
+      sjf: hasIo ? `현재 CPU 구간 ${left} ms 남음` : `완료까지 ${left} ms`,
+      srtf: `현재 CPU 구간 ${left} ms 남음 · 더 짧은 작업이 오면 선점`,
     }[snap.algorithm];
     text = `${frame.running} 실행 중 · ${until}`;
   } else {

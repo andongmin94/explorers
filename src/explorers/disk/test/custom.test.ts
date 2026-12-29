@@ -81,6 +81,7 @@ test("SSTF explains equal distances in arrival order, including after a reversal
     [40, 60],
   ]) {
     const lesson = buildLesson("custom", `?head=50&q=${requests.join(",")}&algs=sstf,fcfs`);
+    assert.ok(lesson.predictionFor("fcfs", 1).prompt.includes(requests.join(" → ")));
     const q = lesson.predictionFor("sstf", 1);
     assert.ok(q.prompt.includes(requests.join(" → ")));
     assert.match(q.prompt, /거리가 같으면 먼저 도착/);

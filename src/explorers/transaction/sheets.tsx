@@ -119,7 +119,9 @@ export function TxPrediction({
 /** The last event both runs share: at the next one they part. */
 function forkIndex(page: TxPage) {
   const [a, b] = page.modes.map((m) => page.runs[m].steps);
-  const event = (s?: TxStep) => s && `${s.client} ${s.action}`;
+  // BEGIN sets the isolation level. Compare the actual operations that follow,
+  // including the difference between a plain read and SELECT FOR UPDATE.
+  const event = (s?: TxStep) => s && `${s.client} ${s.action} ${s.action === "begin" ? "" : s.sql}`;
   return Math.max(0, a.findIndex((s, i) => event(s) !== event(b[i])) - 1);
 }
 

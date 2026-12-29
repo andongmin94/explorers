@@ -490,6 +490,14 @@ export function describeChapter(frame: Frame, result: SimResult): Chapter {
 
 /* ---------- Prediction ---------- */
 
+/** Predictions compare the current CPU burst, not the sum across future I/O. */
+export function runningNote(frame: Frame) {
+  if (!frame.running) return "실행 중인 작업 없음";
+  const burst = frame.states[frame.running].burstRemaining;
+  const quantum = frame.quantumLeft === null ? "" : `할당량 ${frame.quantumLeft} ms · `;
+  return `${quantum}현재 CPU 구간 ${burst} ms 남음`;
+}
+
 /**
  * Up to four consecutive candidates around the answer. Where the answer sits
  * comes from `seed` (one per decision), so it is not given away by position;
@@ -628,11 +636,7 @@ export function buildPrediction(
     decision,
     beforeTime: t - 1,
     running,
-    runningNote: running
-      ? rr
-        ? `할당량 ${before.quantumLeft} ms · 현재 CPU 구간 ${before.states[running].burstRemaining} ms 남음`
-        : `현재 CPU 구간 ${before.states[running].burstRemaining} ms 남음`
-      : "실행 중인 작업 없음",
+    runningNote: runningNote(before),
     ready: before.ready,
     joined: joined
       .map((event) => event.id!)

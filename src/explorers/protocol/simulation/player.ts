@@ -55,13 +55,15 @@ function createLessonPlayer(
     deviceStates.push(event.devicesAfter ? { ...previous, ...event.devicesAfter } : previous);
   }
   let packetArrived = false;
-  const finishedSteps = new Set();
+  const finishedSteps = new Set<number>();
   let nextEventIndex = 0;
   let runningEventIndex = -1;
   let playing = false;
   let singleEvent = false;
   let atStepStart = false;
   let packetStates: PacketStatus[] = [];
+  // After a reload, show the paused flight without running the renderer until play.
+  let restoredPackets: PacketStatus[] | null = null;
   let eventToken: CancelToken = { cancelled: false };
   let delayToken: CancelToken | null = null;
   let currentMode: ViewMode = mode;
@@ -71,13 +73,10 @@ function createLessonPlayer(
   let heldBefore = -1;
 
   function getState(): PlaybackState {
-    const done = nextEventIndex >= events.length && runningEventIndex === -1;
-    const started = atStepStart || nextEventIndex > 0 || runningEventIndex !== -1;
-    const activeEventIndex = atStepStart
-      ? -1
-      : runningEventIndex !== -1
-        ? runningEventIndex
-        : nextEventIndex - 1;
+    const running = runningEventIndex !== -1 || restoredPackets !== null;
+    const done = nextEventIndex >= events.length && !running;
+    const started = atStepStart || nextEventIndex > 0 || running;
+    const activeEventIndex = atStepStart ? -1 : running ? nextEventIndex : nextEventIndex - 1;
     const activeStep = atStepStart
       ? events[nextEventIndex].step!
       : activeEventIndex >= 0
@@ -91,32 +90,29 @@ function createLessonPlayer(
         ? nextEventIndex + 1
         : nextEventIndex;
     return {
-      held:
-        !playing &&
-        runningEventIndex === -1 &&
-        heldBefore === nextEventIndex &&
-        nextEventIndex < events.length,
+      held: !playing && !running && heldBefore === nextEventIndex && nextEventIndex < events.length,
       devices: deviceStates[devicePosition],
       playing,
-      running: runningEventIndex !== -1,
+      running,
       started,
       done,
       activeStep,
       completedEvents: nextEventIndex,
       labels: labelsAtPosition[nextEventIndex],
       event: activeEventIndex >= 0 ? events[activeEventIndex] : null,
+      finishedSteps: [...finishedSteps],
       steps: lesson.steps.map((_step, stepIndex: number): StepStatus => {
         if (
           stepIndex === activeStep &&
           started &&
-          (atStepStart || runningEventIndex !== -1 || activeEventIndex < lastEventByStep[stepIndex])
+          (atStepStart || running || activeEventIndex < lastEventByStep[stepIndex])
         )
           return "active";
         return finishedSteps.has(stepIndex) ? "done" : "todo";
       }),
       packets: events.flatMap((event, eventIndex): PacketStatus[] => {
         if (!isPacketEvent(event)) return [];
-        if (eventIndex === runningEventIndex) return packetStates;
+        if (running && eventIndex === nextEventIndex) return restoredPackets ?? packetStates;
         const packets = event.type === "stream" ? event.packets! : [event];
         if (eventIndex >= nextEventIndex) return packets.map(() => "future");
         return packets.map((packet) => (packet.lost ? "lost" : "past"));
@@ -171,9 +167,10 @@ function createLessonPlayer(
     const event = events[eventIndex];
     const packets =
       event.type === "stream" ? event.packets! : event.type === "packet" ? [event] : [];
-    packetStates = packets.map((): PacketStatus =>
-      event.type === "stream" ? "future" : "current",
-    );
+    packetStates =
+      restoredPackets ??
+      packets.map((): PacketStatus => (event.type === "stream" ? "future" : "current"));
+    restoredPackets = null;
     function setPacketState(index: number, state: PacketStatus) {
       if (token !== eventToken || token.cancelled || packetStates[index] === state) return;
       packetStates[index] = state;
@@ -187,8 +184,14 @@ function createLessonPlayer(
       renderer.apply(event);
       await waitWithClock(event.type === "note" ? SEQUENCE_ANIMATION_TIMINGS.note : 0, token);
     } else {
+      // A dropped packet can finish before an earlier packet reaches its destination.
+      const pending = packetStates.flatMap((s, i) =>
+        s === "current" || s === "future" ? [i] : [],
+      );
       await renderer.run(
-        event,
+        pending.length < packets.length
+          ? { ...event, packets: pending.map((i) => packets[i]) }
+          : event,
         token,
         () => {
           if (token === eventToken && event.devicesAfter) {
@@ -196,7 +199,7 @@ function createLessonPlayer(
             notifyStateChange();
           }
         },
-        setPacketState,
+        (index, state) => setPacketState(pending[index], state),
         currentMode,
       );
     }
@@ -224,6 +227,7 @@ function createLessonPlayer(
     if (delayToken) delayToken.cancelled = true;
     delayToken = null;
     runningEventIndex = -1;
+    restoredPackets = null;
     atStepStart = false;
     renderer.clear(immediate);
     playbackClock.resume();
@@ -279,15 +283,46 @@ function createLessonPlayer(
       // The current flight keeps its clock when the other view is opened.
       currentMode = nextMode;
     },
-    jump(stepIndex: number, { paused = false, completedEvents = 0 } = {}) {
+    jump(
+      stepIndex: number,
+      {
+        paused = false,
+        completedEvents = 0,
+        departure,
+        finished = [],
+      }: {
+        paused?: boolean;
+        completedEvents?: number;
+        departure?: { event: number; k: number; current: number[] };
+        finished?: number[];
+      } = {},
+    ) {
       cancelPendingWork(paused);
       const first = events.findIndex((event) => event.step === stepIndex);
       // A link can restore a completed event inside this step, never a later step.
       nextEventIndex = events[completedEvents - 1]?.step === stepIndex ? completedEvents : first;
+      for (const step of finished) finishedSteps.add(step);
+      if (
+        paused &&
+        departure &&
+        departure.event >= nextEventIndex &&
+        events[departure.event]?.step === stepIndex
+      ) {
+        nextEventIndex = departure.event;
+        const event = events[nextEventIndex];
+        const packets = event.packets ?? [event];
+        if (departure.current.length || departure.k + 1 < packets.length) {
+          restoredPackets = packets.map((packet, i) => {
+            if (i > departure.k) return "future";
+            if (departure.current.includes(i)) return "current";
+            return packet.lost ? "lost" : "past";
+          });
+        } else nextEventIndex++;
+      }
       if (nextEventIndex === lastEventByStep[stepIndex] + 1) finishedSteps.add(stepIndex);
       // Jumping to a step start is already the stop before its first event.
       heldBefore = nextEventIndex;
-      atStepStart = paused && nextEventIndex === first;
+      atStepStart = paused && !restoredPackets && nextEventIndex === first;
       restoreScene(!paused);
       if (paused) pause();
       else play();

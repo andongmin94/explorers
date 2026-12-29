@@ -1,4 +1,4 @@
-// Lesson content for the CPU-only lessons (no I/O): FCFS, SJF and SRTF
+// Lesson content for the CPU scheduling lessons and custom jobs with I/O
 // (OSTEP ch. 7.3–7.5). Everything a lesson says is computed from the runs, so
 // the numbers on screen always match the engine.
 //
@@ -8,7 +8,7 @@
 //   recapPoints(result, runs), recall(runs), compare(runs), rules
 import { preFrame } from "./engine.ts";
 import { josa } from "./josa.ts";
-import { numberChoices } from "./lesson.ts";
+import { numberChoices, runningNote } from "./lesson.ts";
 import type {
   Algorithm,
   Chapter,
@@ -131,7 +131,7 @@ export function milestones(result: SimResult): Milestone[] {
           frame.t,
           "next",
           result.algorithm === "fcfs" || rr
-            ? `${josa(done, "가")} 끝나야 다음 차례`
+            ? `${done} 완료 후 ${next} 실행`
             : (decision?.candidates?.length ?? 2) > 1
               ? `${josa(next, "가")} 준비된 작업 중 가장 짧음`
               : `${next}만 실행 가능`,
@@ -166,7 +166,7 @@ export function compactMilestones(points: Milestone[], max = 6): Milestone[] {
 const RULE: Record<Algorithm, string> = {
   fcfs: "FCFS는 준비 큐에 먼저 줄을 선 작업을 고르고, 해당 CPU 구간이 끝날 때까지 실행합니다(비선점).",
   sjf: "SJF는 준비 큐에서 다음 CPU 구간이 가장 짧은 작업을 골라 그 구간이 끝날 때까지 실행합니다(비선점).",
-  srtf: "SRTF는 남은 CPU 시간이 가장 짧은 작업을 실행하고, 더 짧은 작업이 준비되면 CPU를 넘깁니다(선점).",
+  srtf: "SRTF는 현재 CPU 구간의 남은 시간이 가장 짧은 작업을 실행하고, 더 짧은 작업이 준비되면 CPU를 넘깁니다(선점).",
   rr: "라운드 로빈은 준비 큐의 작업에 할당량만큼씩 돌아가며 CPU를 줍니다.",
 };
 const START_KEY: Record<Algorithm, string> = {
@@ -178,7 +178,7 @@ const START_KEY: Record<Algorithm, string> = {
 const NEXT_KEY: Record<Algorithm, string> = {
   fcfs: "긴 작업이 앞에 서면 뒤의 짧은 작업들이 그 시간만큼 줄줄이 기다립니다(호위 효과, convoy effect).",
   sjf: "짧은 작업을 먼저 끝내면 뒤에서 기다리는 작업들의 대기 시간 합이 줄어듭니다.",
-  srtf: "남은 시간이 가장 짧은 작업부터 끝내 평균 반환 시간을 줄입니다.",
+  srtf: "새로 준비된 작업의 CPU 구간이 실행 중인 구간의 남은 시간보다 짧을 때만 CPU를 넘깁니다.",
   rr: "할당량을 다 쓰고도 CPU 구간이 남으면 준비 큐 뒤로 돌아갑니다. 다른 작업이 기다리고 있으면 그 작업에 차례를 넘깁니다.",
 };
 
@@ -265,7 +265,7 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
       copy = {
         title: "더 짧은 작업이 CPU를 가져감",
         body: `${t} ms에 ${josa(newcomer, "가")} ${returned(at, newcomer) ? "입출력을 마치고 준비 큐로 돌아왔습니다" : "도착했습니다"}. ${newcomer}에게 필요한 CPU 시간은 ${left(result, t, newcomer)} ms이고, 실행 중이던 ${old}에게는 ${left(result, t, old)} ms가 남았습니다. 더 짧은 ${josa(newcomer, "이")} ${josa(old, "을")} 선점합니다.`,
-        key: `선점은 작업을 버리는 것이 아니라 잠시 멈추는 것입니다. ${josa(old, "은")} 이미 실행한 ${done} ms를 보존하고, 남은 ${left(result, t, old)} ms는 나중에 이어서 실행합니다.`,
+        key: `${josa(old, "은")} 지금까지 CPU를 ${done} ms 썼습니다. 선점된 작업은 다음 차례에 현재 CPU 구간의 남은 ${left(result, t, old)} ms부터 이어서 실행합니다.`,
       };
       break;
     }
@@ -385,7 +385,7 @@ export function momentNotes(frame: Frame, result: SimResult): string[] {
       result.algorithm === "srtf"
         ? `${josa(frame.running, "은")} 남은 시간이 ${left(result, frame.t, frame.running)} ms로 더 짧거나 같아 선점되지 않습니다.`
         : result.algorithm === "rr"
-          ? `도착은 실행 중인 ${frame.running} 작업을 선점하지 않습니다. 할당량이 끝날 때 차례가 바뀝니다.`
+          ? `도착은 실행 중인 ${frame.running} 작업을 선점하지 않습니다. 할당량이나 CPU 구간이 끝나면 다음 차례를 정합니다.`
           : `도착은 실행 중인 ${frame.running} 작업을 선점하지 않습니다(비선점).`,
     );
   }
@@ -514,7 +514,7 @@ export function prediction(result: SimResult, time: number): Prediction | null {
     const cut = segment.reason === "preempt";
     followUp = {
       question: `${josa(chosen, "는")} ${t} ms부터 CPU를 몇 ms 연속으로 쓸까요?`,
-      context: `${chosen} 남은 CPU ${len(chosen)} ms · ${algorithm === "srtf" ? srtfContext(result, at, len(chosen)) : algorithm === "rr" ? `할당량 ${result.quantum} ms` : "비선점"}`,
+      context: `${chosen}의 이번 CPU 구간 ${len(chosen)} ms 남음 · ${algorithm === "srtf" ? srtfContext(result, at, len(chosen)) : algorithm === "rr" ? `할당량 ${result.quantum} ms` : "비선점"}`,
       answer,
       choices: numberChoices(answer, { min: 1, seed }),
       explanation: cut
@@ -533,10 +533,8 @@ export function prediction(result: SimResult, time: number): Prediction | null {
     decision,
     beforeTime: t - 1,
     running: prevRunning,
-    runningNote: prevRunning
-      ? `남은 CPU ${prev.states[prevRunning].burstRemaining} ms`
-      : "실행 중인 작업 없음",
-    readyLabel: "준비 큐 · 남은 CPU",
+    runningNote: runningNote(prev),
+    readyLabel: "준비 큐 · 남은 CPU 구간",
     ready: prev.ready.map((id) => `${id} ${prev.states[id].burstRemaining} ms`),
     joined: joined.map(
       (id) => `${id} ${returned(at, id) ? "입출력 완료" : "도착"} · ${len(id)} ms`,

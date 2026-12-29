@@ -1,6 +1,6 @@
 // 예측 for the memory explorer: which page goes (victim) or what the next
-// access gives and why (outcome). The sheet shows only the accesses so far;
-// a victim choice's evidence (적재 · 마지막 접근 …) is revealed with the answer.
+// access gives and why (outcome). CLOCK shows its bits and hand, OPT the
+// remaining trace. Answering reveals the comparison for each frame.
 import { useState } from "react";
 
 import { Feedback, PredictionSheet, SheetSection } from "@/components/learning/prediction.tsx";
@@ -38,6 +38,10 @@ export function MemoryPrediction({
   if (!quiz) return null;
 
   const outcome = quiz.kind === "outcome";
+  const manyFrames = !outcome && quiz.choices.length > 4;
+  // After a choice the frame details replace the trace on a short console.
+  const compact =
+    picked !== null && !outcome && (manyFrames ? "console:hidden" : "console-short:hidden");
   const right = quiz.choices.find((c) => c.id === quiz.correctId)!;
   const chosen = quiz.choices.find((c) => c.id === picked);
   const answer = (id: string) => {
@@ -45,7 +49,7 @@ export function MemoryPrediction({
     setPicked(id);
     onAnswer(quiz, quiz.choices.find((c) => c.id === id)!.correct);
   };
-  const line = "flex flex-wrap items-center gap-1 [&>b]:ms-1 [&>b]:font-medium";
+  const line = cn("mt-1.5 flex flex-wrap items-center gap-1", compact);
 
   return (
     <PredictionSheet
@@ -61,8 +65,8 @@ export function MemoryPrediction({
         <SheetTitle render={<Title id="prediction-title" className="mt-1.5" />}>
           {quiz.question}
         </SheetTitle>
-        <Text className="mt-1.5 text-label-2">{quiz.rule}</Text>
-        <Label as="p" className={cn("mt-1.5", line)}>
+        <Text className={cn("mt-1.5 text-label-2", compact)}>{quiz.rule}</Text>
+        <Label as="p" className={line}>
           지금까지의 접근 ·{" "}
           {quiz.history.map((page, i) => (
             <span key={i} className="inline-flex items-center gap-1 tabular-nums">
@@ -72,8 +76,8 @@ export function MemoryPrediction({
           ))}
         </Label>
         {mode.algorithm === "opt" && (
-          <Label as="p" className={cn("mt-1.5", line)}>
-            OPT가 아는 앞으로의 접근 ·{" "}
+          <Label as="p" className={line}>
+            OPT가 아는 앞으로의 접근 · {quiz.atIndex === references.length && "남은 접근 없음"}
             {references.slice(quiz.atIndex).map((page, i) => (
               <span key={i} className="inline-flex items-center gap-1 tabular-nums">
                 {quiz.atIndex + i + 1}
@@ -95,6 +99,7 @@ export function MemoryPrediction({
                 onClick={() => answer(c.id)}
                 className={cn(
                   "w-full cursor-pointer gap-3! rounded-none border-x-0 border-t-0 bg-transparent px-2! py-[9px]! text-left text-label",
+                  manyFrames && "console:py-1!",
                   "not-disabled:hover:rounded-small not-disabled:hover:bg-fill-4 disabled:cursor-default",
                   "focus-visible:rounded-small focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-[color-mix(in_srgb,var(--control-accent)_55%,transparent)]",
                   (correct || wrong) && "rounded-small border-b-transparent",
@@ -110,9 +115,13 @@ export function MemoryPrediction({
                   <PageChip page={c.id} />
                 )}
                 <span className="grid gap-0.5 text-control font-semibold">
-                  <span>{c.label}</span>
+                  <span className={cn(manyFrames && picked !== null && "console:sr-only")}>
+                    {c.label}
+                  </span>
                   <Label className="font-medium">
-                    {outcome || picked !== null ? c.detail : `F${c.slot}`}
+                    {outcome || mode.algorithm === "clock" || picked !== null
+                      ? c.detail
+                      : `F${c.slot}`}
                   </Label>
                 </span>
                 <span

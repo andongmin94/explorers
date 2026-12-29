@@ -300,6 +300,7 @@ test("a UDP burst records each departure and loss, and a paused rewind removes t
     assert.equal(mode, "sequence");
     report(0, "current");
     await Promise.resolve();
+    const stream = state.completedEvents;
     assert.deepEqual(state.packets.slice(5, 8), ["current", "future", "future"]);
     player.pause();
     player.setMode("network");
@@ -328,6 +329,19 @@ test("a UDP burst records each departure and loss, and a paused rewind removes t
     assert.equal(state.playing, false);
     assert.equal(state.running, false);
     assert.deepEqual(state.packets.slice(5, 8), ["future", "future", "future"]);
+
+    player.jump(2, {
+      paused: true,
+      departure: { event: stream, k: 1, current: [0, 1] },
+      finished: [1],
+    });
+    await Promise.resolve();
+    assert.deepEqual(state.packets.slice(5, 8), ["current", "current", "future"]);
+    assert.equal(state.completedEvents, stream);
+    assert.deepEqual(state.steps.slice(0, 3), ["todo", "done", "active"]);
+    player.jump(1, { paused: true });
+    await Promise.resolve();
+    assert.deepEqual(state.finishedSteps, [1]);
   } finally {
     player.dispose();
   }

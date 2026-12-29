@@ -301,7 +301,7 @@ export function customLesson(
     const turning = isSweep(alg) && index === turnOf(runs[alg]);
     const why = (r: Candidate) => {
       if (r.id === right.id) {
-        if (alg === "fcfs") return `남은 요청 중 가장 먼저 도착한 요청 ${r.id}번입니다.`;
+        if (alg === "fcfs") return `${cyl(r.cylinder)} 실린더 요청이 대기 큐의 맨 앞에 있습니다.`;
         if (alg === "sstf") return tie || `헤드 ${at}에서 ${r.distance}칸으로 가장 가깝습니다.`;
         if (!turning)
           return `진행 방향(${SIDE[d]})에서 가장 가까운 요청입니다: |${r.cylinder} − ${at}| = ${r.distance}칸.`;
@@ -316,11 +316,15 @@ export function customLesson(
         return `${by.map(name).join("·")}의 선택입니다. ${name(alg)}: ${ALL_RULE_SHORT[alg]}.`;
       return `${eun(cyl(r.cylinder))} ${r.distance}칸입니다. ${name(alg)}의 규칙으로는 ${cyl(right.cylinder)}이 먼저입니다.`;
     };
+    const queue = pending.map((r) => r.cylinder).join(" → ");
     return {
       question: "다음에 어느 실린더로 갈까요?",
-      prompt: tie
-        ? `헤드 ${at}. 남은 요청의 도착 순서는 ${pending.map((r) => r.cylinder).join(" → ")}입니다. SSTF는 가장 가까운 요청을 고릅니다. ${SSTF_TIE}`
-        : `헤드 ${at}${isSweep(alg) ? `, 진행 방향 ${SIDE[d]}` : ""}. ${name(alg)}의 규칙(${ALL_RULE_SHORT[alg]})대로 고르세요. 버튼은 실린더 번호 순서입니다.`,
+      prompt:
+        alg === "fcfs"
+          ? `헤드 ${at}. 남은 요청의 도착 순서는 ${queue}입니다. FCFS는 가장 먼저 도착한 요청부터 처리합니다.`
+          : tie
+            ? `헤드 ${at}. 남은 요청의 도착 순서는 ${queue}입니다. SSTF는 가장 가까운 요청을 고릅니다. ${SSTF_TIE}`
+            : `헤드 ${at}${isSweep(alg) ? `, 진행 방향 ${SIDE[d]}` : ""}. ${name(alg)}의 규칙(${ALL_RULE_SHORT[alg]})대로 고르세요. 버튼은 실린더 번호 순서입니다.`,
       choices: pending
         .filter((r) => chosen.has(r.id))
         .sort((x, y) => x.cylinder - y.cylinder || x.id - y.id)
@@ -394,7 +398,17 @@ export function customLesson(
       choices: labels
         .toSorted((x, y) => x - y)
         .map((c) => {
-          if (tie) return { label: String(c), correct: c === right, why: tie };
+          if (tie) {
+            const distance = Math.abs(c - head);
+            return {
+              label: String(c),
+              correct: c === right,
+              why:
+                distance === Math.abs(right - head)
+                  ? tie
+                  : `${eun(cyl(c))} 헤드에서 ${distance}칸 떨어져 있습니다. ${tie}`,
+            };
+          }
           const who = firstPicks.filter((p) => p.c === c && p.m !== alg).map((p) => name(p.m));
           return c === right
             ? { label: String(c), correct: true, why: `${name(alg)}: ${RULES[alg]}` }
