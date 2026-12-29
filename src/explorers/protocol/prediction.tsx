@@ -7,7 +7,8 @@ import { List } from "@/components/ui/content.tsx";
 import { SheetTitle } from "@/components/ui/sheet.tsx";
 import { Index, Label, Text, Title } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
-import { LABELS } from "@/lib/lesson-kit.ts";
+import { choiceEntries, LABELS } from "@/lib/lesson-kit.ts";
+import { PHONE, useMediaQuery } from "@/lib/use-media-query.ts";
 import type { ProtocolController, QuizSession } from "./controller.ts";
 import { getLessonPackets } from "./packets/encode.ts";
 
@@ -16,22 +17,26 @@ const CHOICE_LETTERS = "ABCDEF";
 export function ProtocolPrediction({
   controller,
   session,
+  onReveal,
 }: {
   controller: ProtocolController;
   session: QuizSession | null;
+  onReveal: () => void;
 }) {
+  const phone = useMediaQuery(PHONE);
   if (!session) return null;
   const { quiz, lesson, picked } = session;
   const total = getLessonPackets(lesson).length;
   const answered = picked !== null;
   const choice = answered ? quiz.choices[picked] : null;
   const correct = quiz.choices.find((c) => c.correct)!;
+  const entries = choiceEntries(quiz.choices, phone ? undefined : `${lesson.id}:${quiz.packet}`);
   return (
     <PredictionSheet
       open
       onOpenChange={(open) => !open && controller.closeQuiz()}
       revealed={answered}
-      onReveal={controller.revealQuiz}
+      onReveal={onReveal}
       initialFocus={() => document.querySelector<HTMLElement>("[data-answer]")}
     >
       <div id="prediction-body" className={cn(answered && "is-answered")}>
@@ -43,7 +48,7 @@ export function ProtocolPrediction({
             {quiz.prompt}
           </SheetTitle>
           <List className="[&>*]:min-h-12">
-            {quiz.choices.map((option, index) => {
+            {entries.map(([index, option], position) => {
               const wrong = picked === index && !option.correct;
               return (
                 <button
@@ -59,7 +64,7 @@ export function ProtocolPrediction({
                     answered && option.correct && "font-semibold",
                   )}
                 >
-                  <Index>{CHOICE_LETTERS[index]}</Index>
+                  <Index>{CHOICE_LETTERS[position]}</Index>
                   <span
                     className={cn(
                       "min-w-0 flex-1 keep-all",

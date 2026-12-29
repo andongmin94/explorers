@@ -8,6 +8,7 @@ import { GlassSurface } from "@/components/liquid-glass/glass-theme.tsx";
 import { Toolbar, ToolbarButton } from "@/components/liquid-glass/toolbar.tsx";
 import { buttonVariants, type ButtonVariants } from "@/components/ui/button-variants.ts";
 import { cn } from "@/lib/cn.ts";
+import { CONSOLE_QUERY, useMediaQuery } from "@/lib/use-media-query.ts";
 
 export type ButtonProps = Omit<
   React.ComponentProps<typeof GlassButton>,
@@ -16,7 +17,7 @@ export type ButtonProps = Omit<
   ButtonVariants & { className?: string };
 
 // Set by <ButtonGroup toolbar>: its keys become the toolbar's items.
-const InToolbar = createContext(false);
+const InToolbar = createContext<"console" | "stacked" | null>(null);
 
 /**
  * A key on the Liquid Glass UI button: glass (chrome), filled (content),
@@ -31,7 +32,7 @@ export function Button({ className, variant, size, disabled, children, ...props 
     return (
       <ToolbarButton
         disabled={disabled}
-        focusableWhenDisabled={false}
+        focusableWhenDisabled={inToolbar === "console"}
         className={cn(
           "h-(--lq-button-size) min-w-0 gap-1.5 rounded-(--lq-button-radius) px-(--lq-button-pad) text-(length:--lq-button-font)",
           classes,
@@ -104,9 +105,10 @@ export function ButtonGroup({
   toolbar,
   ...props
 }: React.ComponentProps<"div"> & { toolbar?: boolean }) {
+  const onConsole = useMediaQuery(CONSOLE_QUERY);
   if (toolbar)
     return (
-      <InToolbar.Provider value>
+      <InToolbar.Provider value={onConsole ? "console" : "stacked"}>
         <Toolbar className={cn(groupClass, className)} {...props} />
       </InToolbar.Provider>
     );

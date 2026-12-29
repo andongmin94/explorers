@@ -29,8 +29,10 @@ import {
   sentences,
   showPage,
   usePagerState,
+  watchLayout,
   type PagerStore,
 } from "@/lib/fit.ts";
+import { CONSOLE_QUERY, useMediaQuery } from "@/lib/use-media-query.ts";
 
 export { usePager } from "@/lib/fit.ts";
 
@@ -76,21 +78,20 @@ export function PagedList({
   }));
   const split = splitState.key === resetKey ? splitState.keys : NONE;
   const lastReset = useRef<unknown>(resetKey);
-  // Re-render (and so re-apply the page) when the pager moves.
-  usePagerState(pager);
 
-  // Measure after every render (cheap: a handful of blocks) and on resize.
+  // Reuse the measured pages when only the page number changes.
   useLayoutEffect(() => {
     const list = ref.current;
     if (!list) return;
-    const layout = () => {
+    let pages: HTMLElement[][] = [];
+    const stop = watchLayout(list, () => {
+      pages = layoutPages(list);
       // A tall plain paragraph becomes one block per sentence (re-renders once).
       const box = list.clientHeight;
       if (box) {
         for (const el of [...list.children] as HTMLElement[]) {
           const key = el.dataset.textKey;
           if (!key || split.has(key)) continue;
-          el.hidden = false;
           if (el.getBoundingClientRect().height < box * 0.35) continue;
           if (sentences(el.textContent ?? "").length < 2) continue;
           setSplitState({ key: resetKey, keys: new Set(split).add(key) });
@@ -98,8 +99,6 @@ export function PagedList({
         }
       }
       // New content starts again on its first page.
-      const want = lastReset.current === resetKey ? pager.page : 0;
-      const pages = layoutPages(list);
       pager.keys.clear();
       pages.forEach((group, i) =>
         group.forEach((el) => {
@@ -108,23 +107,16 @@ export function PagedList({
           if (key && !pager.keys.has(key)) pager.keys.set(key, i);
         }),
       );
+      const want = pager.pageForLayout(lastReset.current !== resetKey);
       const current = Math.max(0, Math.min(want, pages.length - 1));
       showPage(list, pages, current);
       pager.set(current, pages.length);
       lastReset.current = resetKey;
-    };
-    layout();
-    // Showing or hiding the pager resizes this same list. Keep the initial layout
-    // synchronous and process subsequent resizes outside the observer callback.
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(layout);
     });
-    observer.observe(list);
+    const unsubscribe = pager.subscribe(() => showPage(list, pages, pager.page));
     return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
+      stop();
+      unsubscribe();
     };
   });
 
@@ -173,6 +165,12 @@ export function PagedList({
   );
 }
 
+/** A disabled native button drops focus, so the next Space can start playback.
+ * GlassButton suppresses activation for aria-disabled while retaining focus. */
+export function pageButtonState(atLimit: boolean, onConsole: boolean) {
+  return atLimit && onConsole ? { "aria-disabled": true, tabIndex: -1 } : { disabled: atLimit };
+}
+
 /** ‹ 1 / 3 ›: hidden when everything fits on one page. */
 export function Pager({
   pager,
@@ -187,6 +185,7 @@ export function Pager({
   onNavigate?: (page: number) => void;
 }) {
   const { page, count } = usePagerState(pager);
+  const onConsole = useMediaQuery(CONSOLE_QUERY);
   return (
     <div
       data-slot="pager"
@@ -197,7 +196,7 @@ export function Pager({
         variant="filled"
         size="icon-sm"
         aria-label={`이전 ${label}`}
-        disabled={page === 0}
+        {...pageButtonState(page === 0, onConsole)}
         onClick={() => {
           onNavigate?.(page - 1);
           pager.prev();
@@ -215,7 +214,7 @@ export function Pager({
         variant="filled"
         size="icon-sm"
         aria-label={`다음 ${label}`}
-        disabled={page >= count - 1}
+        {...pageButtonState(page >= count - 1, onConsole)}
         onClick={() => {
           onNavigate?.(page + 1);
           pager.next();

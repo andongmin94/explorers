@@ -7,7 +7,7 @@
 import { CircleCheckIcon, CircleIcon, ContrastIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { useRail, useRailButton } from "@/components/shell/page.tsx";
+import { useRail } from "@/components/shell/page.tsx";
 import { GlassLayer } from "@/components/shell/plate.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
@@ -74,7 +74,6 @@ export function ProtocolRail({
   progressVersion: number;
 }) {
   const rail = useRail();
-  const railButton = useRailButton();
   const ref = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState<{ filter: ProtocolEntry["group"] | "all"; lesson: string }>({
     filter: "all",
@@ -135,10 +134,7 @@ export function ProtocolRail({
           aria-label={translate("Close the protocol list")}
           title={translate("Close (Esc)")}
           className="ms-auto rail-column:hidden"
-          onClick={() => {
-            rail.setOpen(false);
-            railButton.current?.focus({ preventScroll: true });
-          }}
+          onClick={() => rail.setOpen(false, true)}
         >
           <XIcon aria-hidden="true" />
         </Button>

@@ -4,7 +4,7 @@
 // src/components/shell; this file wires the lesson's playback, panels and
 // sheets together.
 import { ChartColumnIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { Console, Footer, Kbd, Stage } from "@/components/shell/console.tsx";
 import { LessonRail } from "@/components/shell/lesson-rail.tsx";
@@ -31,6 +31,7 @@ import { GitSide, stepView, type SideTab } from "./side.tsx";
 import { FileWell } from "./well.tsx";
 
 export function App() {
+  const stage = useRef<HTMLElement>(null);
   /* The lesson this page runs (?lesson=…, the bare page opens the first). */
   const lesson = useMemo(() => currentLesson(LESSONS), []);
   const lessonNumber = pad(LESSONS.indexOf(lesson) + 1);
@@ -85,6 +86,7 @@ export function App() {
       playback.show("terminal");
       return;
     }
+    stage.current?.focus({ preventScroll: true });
     void playback.move(q.verify.step, true);
   };
   const openComparison = useCallback(() => {
@@ -146,6 +148,8 @@ export function App() {
           progress={progress}
         />
         <Stage
+          ref={stage}
+          tabIndex={onConsole ? -1 : undefined}
           label="파일과 저장소"
           // The soft right edge falls under the side column, not on the file panel.
           className="console:-me-14 console:pe-14 console:grid console:grid-cols-[minmax(0,1fr)_clamp(250px,27%,340px)] console:grid-rows-[auto_minmax(0,1fr)_auto] console:[&>:first-child]:col-span-full console:[&>:last-child]:col-span-full"

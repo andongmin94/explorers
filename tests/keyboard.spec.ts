@@ -59,6 +59,13 @@ test("transport toolbar: one tab stop, arrows between its keys", async ({ page }
   await page.keyboard.press("ArrowLeft");
   expect(await focused(page)).toBe("play");
   await expect(page.locator("#clock")).toHaveText("0");
+  const back = toolbar.locator('[data-action="back"]');
+  await toolbar.locator('[data-action="step"]').press("Enter");
+  await back.press("Enter");
+  await expect(back).toBeDisabled();
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(toolbar.locator('[data-action="play"]')).toHaveAccessibleName("학습 시작");
 });
 
 test("sheet: focus is trapped, Escape closes it and returns focus @core", async ({ page }) => {
@@ -70,6 +77,7 @@ test("sheet: focus is trapped, Escape closes it and returns focus @core", async 
   await expect(sheet).toBeVisible();
   await expect(sheet).toHaveAttribute("aria-modal", "true");
   await expect(sheet).toHaveAccessibleName(/다음 CPU/);
+  await expect(sheet.locator("[data-answer]").first()).toBeFocused();
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press(i % 3 === 2 ? "Shift+Tab" : "Tab");
     // Base UI's focus guard hands focus back a frame later: poll for it.
@@ -165,6 +173,10 @@ test("protocol: Escape closes the lesson drawer before anything else", async ({ 
   await page.keyboard.press("Shift+Tab");
   await expect(last).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(key).toHaveAttribute("aria-expanded", "false");
+  await expect(key).toBeFocused();
+  await key.click();
+  await page.locator("#lessons [data-lesson=dns]").click();
   await expect(key).toHaveAttribute("aria-expanded", "false");
   await expect(key).toBeFocused();
 });

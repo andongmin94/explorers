@@ -23,7 +23,7 @@ interface RailState {
   open: boolean;
   /** True below 1280px, where the rail is a drawer. */
   drawer: boolean;
-  setOpen: (open: boolean) => void;
+  setOpen: (open: boolean, returnFocus?: boolean) => void;
 }
 
 const RailContext = createContext<RailState | null>(null);
@@ -63,10 +63,10 @@ export function ExplorerPage({ className, children }: { className?: string; chil
   const drawer = useMediaQuery(DRAWER_QUERY);
   const [open, setOpenState] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const setOpen = useCallback(
-    (next: boolean) => setOpenState(next && window.matchMedia(DRAWER_QUERY).matches),
-    [],
-  );
+  const setOpen = useCallback((next: boolean, returnFocus = !matchMedia(PHONE).matches) => {
+    setOpenState(next && window.matchMedia(DRAWER_QUERY).matches);
+    if (!next && returnFocus) button.current?.focus({ preventScroll: true });
+  }, []);
 
   // glisse press warm-up copies must not answer to the app's data-* hooks.
   useEffect(() => watchUnderstudies(), []);
@@ -109,22 +109,19 @@ export function ExplorerPage({ className, children }: { className?: string; chil
 
   // Escape closes the open drawer first: registered on opening, it is the
   // newest Escape shortcut, so it wins over an explorer's own (protocol's).
-  useShortcut(
-    open ? "escape" : null,
-    () => {
-      setOpenState(false);
-      button.current?.focus({ preventScroll: true });
-    },
-    { allowInInput: true, description: "레슨 목록 닫기" },
-  );
+  useShortcut(open ? "escape" : null, () => setOpen(false, true), {
+    allowInInput: true,
+    description: "레슨 목록 닫기",
+  });
 
-  const rail = useMemo(() => ({ open: open && drawer, drawer, setOpen }), [open, drawer, setOpen]);
+  const expanded = open && drawer;
+  const rail = useMemo(() => ({ open: expanded, drawer, setOpen }), [expanded, drawer, setOpen]);
   return (
     <RailButtonContext.Provider value={button}>
       <RailContext.Provider value={rail}>
         <GlassTheme mode={theme} className="explorer-glass">
           <div
-            data-rail-open={rail.open || undefined}
+            data-rail-open={expanded || undefined}
             className={cn(
               "explorer-page backdrop-wash bg-window font-sans text-label [font-synthesis-weight:none]",
               className,
@@ -136,7 +133,7 @@ export function ExplorerPage({ className, children }: { className?: string; chil
               onClick={() => setOpen(false)}
               className={cn(
                 "fixed inset-0 z-[55] bg-black/16 opacity-0 transition-opacity duration-250 motion-reduce:transition-none rail-column:hidden",
-                rail.open ? "pointer-events-auto opacity-100" : "pointer-events-none",
+                expanded ? "pointer-events-auto opacity-100" : "pointer-events-none",
               )}
             />
           </div>

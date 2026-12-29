@@ -160,7 +160,11 @@ export function explanationItems({
                 <span>
                   {frame.running
                     ? `${josa(frame.running, "가")} 다음 사건까지 실행을 이어갑니다.`
-                    : "입출력이 끝나기를 기다립니다."}
+                    : !frame.blocked.length
+                      ? "다음 작업이 도착할 때까지 CPU가 쉽니다."
+                      : result.processes.some((p) => p.arrival > time)
+                        ? "작업이 도착하거나 입출력이 끝날 때까지 CPU가 쉽니다."
+                        : "입출력이 끝나기를 기다립니다."}
                 </span>
               </li>
             )}

@@ -191,6 +191,8 @@ for (const [slug, path, tab, label, last] of [
     await expect(rows.last()).toBeInViewport({ ratio: 1 });
     await expect(previous).toBeEnabled();
     while (await previous.isEnabled()) await previous.click();
+    await expect(previous).toBeFocused();
+    await page.setViewportSize({ width: 1440, height: 900 });
     await expect(rows.first()).toBeInViewport({ ratio: 1 });
     await expect(rows.last()).toBeHidden();
     await expect(seek(page)).toHaveValue(String(last));
@@ -390,7 +392,7 @@ test("protocol: recall opens from scenes and the next lesson starts on its expla
   await expect(recallKey).toBeVisible({ timeout: 15000 });
   await page.locator('[data-tab="steps"]').click();
   await recallKey.click();
-  await expect(page.locator("[data-recall] [data-choice]").first()).toBeVisible();
+  await expect(page.locator("[data-recall] [data-choice]").first()).toBeFocused();
   await page.locator('[data-tab="steps"]').click();
   await page.locator('[data-next-lesson="https"]').click();
   await expect(page).toHaveTitle(/^HTTPS ·/);
@@ -527,7 +529,12 @@ test("protocol: navigation, shared links and reloads preserve the inspected pack
   await expect(earlier).toBeFocused();
   await expect(earlier).toBeInViewport();
   await expect(page).not.toHaveURL(/packet=/);
-  await earlier.press("Enter");
+  await earlier.press("Space");
+  await expect(inspector).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(`tr[data-packet="${index}"]`)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(earlier).toBeFocused();
   await expect(page).toHaveURL(new RegExp(`[?&]packet=${index}(&|$)`));
   const step = await seek(page).inputValue();
   const position = await packet.getAttribute("transform");

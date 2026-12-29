@@ -215,10 +215,10 @@ export function CpuSide({
               }
             }
             pager={nowPager}
-            summary={snap.finished && summary}
+            summary={finished && summary}
             label="해설"
           />
-          {snap.finished && (
+          {finished && (
             <RecapActions
               explorer="cpu"
               pager={nowPager}

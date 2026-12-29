@@ -6,7 +6,13 @@
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { PagedList, Pager, usePager, type PagedItem } from "@/components/learning/pager.tsx";
+import {
+  pageButtonState,
+  PagedList,
+  Pager,
+  usePager,
+  type PagedItem,
+} from "@/components/learning/pager.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { TabsList, TabsTab, Tabs } from "@/components/ui/tabs.tsx";
 import { cn } from "@/lib/cn.ts";
@@ -288,7 +294,7 @@ export function PacketInspector({
             size="icon-sm"
             onKeyDown={packetKey}
             data-ins="prev"
-            disabled={index === visible[0]}
+            {...pageButtonState(index === visible[0], onConsole)}
             aria-label={translate("Previous packet")}
             title={translate("Previous packet (←)")}
             onClick={() => controller.stepInspector(-1)}
@@ -300,7 +306,7 @@ export function PacketInspector({
             size="icon-sm"
             onKeyDown={packetKey}
             data-ins="next"
-            disabled={index === visible.at(-1)}
+            {...pageButtonState(index === visible.at(-1), onConsole)}
             aria-label={translate("Next packet")}
             title={translate("Next packet (→)")}
             onClick={() => controller.stepInspector(1)}

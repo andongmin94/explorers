@@ -25,7 +25,7 @@ import {
 } from "@/lib/lesson-rail.ts";
 import { PHONE, useMediaQuery } from "@/lib/use-media-query.ts";
 import { GlassLayer } from "./plate.tsx";
-import { useRail, useRailButton } from "./page.tsx";
+import { useRail } from "./page.tsx";
 
 const STATUS_TEXT: Record<LessonStatus, string> = {
   new: "시작 전",
@@ -53,7 +53,6 @@ export function LessonRail({
   experiment?: Experiment;
 }) {
   const rail = useRail();
-  const railButton = useRailButton();
   const ref = useRef<HTMLElement>(null);
   const summary = useSyncExternalStore(progress.onChange, progress.summary);
   const phone = useMediaQuery(PHONE);
@@ -112,10 +111,7 @@ export function LessonRail({
           size="icon-sm"
           aria-label="레슨 목록 닫기"
           className="ms-auto rail-column:hidden"
-          onClick={() => {
-            rail.setOpen(false);
-            railButton.current?.focus({ preventScroll: true });
-          }}
+          onClick={() => rail.setOpen(false, true)}
         >
           <XIcon aria-hidden="true" />
         </Button>

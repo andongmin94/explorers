@@ -144,7 +144,11 @@ export function customLesson(
           label = `${route(long)} · 가장 긴 이동 ${long.distance}칸`;
         }
       }
-      if (key) items.set(key.index, { label, preview: isSweep(alg) ? "방향의 끝" : "큰 이동" });
+      if (key)
+        items.set(key.index, {
+          label,
+          preview: key.index === turnOf(run) ? "방향의 끝" : "큰 이동",
+        });
     }
     items.set(N, { label: "결과 · 전체 이동 거리", preview: "결과 · 전체 이동 거리" });
     return [...items.entries()].sort((a, b) => a[0] - b[0]).map(([n, m]) => ({ n, ...m }));

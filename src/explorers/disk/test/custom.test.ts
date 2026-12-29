@@ -32,9 +32,10 @@ test("same request order still compares SCAN's trip to the edge with LOOK", () =
 
 test("comparison and recap describe only the turns taken on this input", () => {
   for (const algs of ["scan,cscan", "look,scan"]) {
-    const lesson = buildLesson("custom", `?head=50&q=55,60,80&dir=up&algs=${algs}`);
+    const lesson = buildLesson("custom", `?head=50&q=55,75,80&dir=up&algs=${algs}`);
     for (const alg of lesson.algorithms) {
       assert.equal(lesson.runs[alg].total, 30);
+      assert.equal(lesson.scenes[alg][2].preview, "큰 이동");
       const story = lesson.compareStory[alg]!;
       assert.match(story, /80번에서 모든 요청을 마쳤습니다/);
       assert.ok(lesson.recapFor(alg).points[0].includes(story));

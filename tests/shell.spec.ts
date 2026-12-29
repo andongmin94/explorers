@@ -316,8 +316,12 @@ test("the end of a lesson shows what is left on its first page", async ({ page }
   const questions = side.locator("[data-recall]");
   await expect(questions.nth(0)).toBeHidden();
   await recall.click();
-  await expect(questions.nth(0)).toBeVisible();
-  await questions.nth(0).locator("[data-choice]").first().click();
+  const option = questions.nth(0).locator("[data-choice]").first();
+  await expect(option).toBeFocused();
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await expect(option).toBeInViewport();
+  await expect(option).toBeFocused();
+  await questions.nth(0).locator('[data-choice="0"]').click();
   await recall.click();
   await expect(questions.nth(1)).toBeVisible();
   await questions.nth(1).locator('[data-choice="1"]').click();

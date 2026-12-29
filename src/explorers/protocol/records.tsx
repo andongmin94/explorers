@@ -38,10 +38,21 @@ export function ProtocolRecords({
   useLayoutEffect(() => {
     const previous = lastInspected.current;
     lastInspected.current = inspected;
-    if (previous !== null && inspected === null && document.activeElement === document.body)
-      box.current
-        ?.querySelector<HTMLElement>(`tr[data-packet="${previous}"]`)
-        ?.focus({ preventScroll: true });
+    if (previous === null) return;
+    const closing = inspected === null && document.activeElement === document.body;
+    const following =
+      inspected !== null &&
+      matchMedia(CONSOLE_QUERY).matches &&
+      box.current?.contains(document.activeElement);
+    if (!closing && !following) return;
+    const row = box.current?.querySelector<HTMLElement>(
+      `tr[data-packet="${inspected ?? previous}"]`,
+    );
+    if (row) {
+      // The next packet can be on a different page. useFollowRows will fit that page below.
+      row.hidden = false;
+      row.focus({ preventScroll: true });
+    }
   }, [inspected]);
   const pager = usePager();
   useFollowRows(box, [lesson.id, shown.length, inspected, pager], {
@@ -154,7 +165,9 @@ export function ProtocolRecords({
                     )}
                     onClick={() => inspect(index)}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") inspect(index);
+                      if (event.key !== "Enter" && event.key !== " ") return;
+                      event.preventDefault();
+                      if (!event.repeat) inspect(index);
                     }}
                   >
                     <Td className="font-mono text-caption">
@@ -171,11 +184,15 @@ export function ProtocolRecords({
                     <Td className="font-mono text-caption">{row.dst}</Td>
                     <Td className="font-medium">{row.proto}</Td>
                     <Td title={info}>
-                      <span>{info}</span>
-                      {status === "lost" && (
-                        <Tag className="ms-2 h-5 bg-[color-mix(in_srgb,var(--pk-lost)_14%,transparent)] text-[var(--pk-lost)]">
-                          {translate("LOST")}
-                        </Tag>
+                      {status === "lost" ? (
+                        <span className="console:flex console:items-center">
+                          <span className="console:truncate">{info}</span>
+                          <Tag className="ms-2 h-5 shrink-0 bg-[color-mix(in_srgb,var(--pk-lost)_14%,transparent)] text-[var(--pk-lost)] console:ms-1 console:px-1.5">
+                            {translate("LOST")}
+                          </Tag>
+                        </span>
+                      ) : (
+                        <span>{info}</span>
                       )}
                     </Td>
                     <Td className="font-mono text-caption">{row.len}</Td>

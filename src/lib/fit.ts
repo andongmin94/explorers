@@ -18,6 +18,8 @@ export class PagerStore {
   count = 1;
   /** Page index of every item key, filled by the list's layout. */
   keys = new Map<string, number>();
+  /** Keep the requested item in view when a resize changes page breaks. */
+  private anchor?: string;
   private listeners = new Set<() => void>();
   private snapshot = { page: 0, count: 1 };
 
@@ -35,13 +37,21 @@ export class PagerStore {
     this.snapshot = { page: p, count };
     for (const fn of this.listeners) fn();
   }
-  show(page: number) {
+  show(page: number, key?: string) {
+    this.anchor = key ?? [...this.keys].find(([, i]) => i === page)?.[0];
     this.set(page, this.count);
+  }
+  pageForLayout(reset: boolean) {
+    if (reset) {
+      this.anchor = undefined;
+      return 0;
+    }
+    return (this.anchor ? this.keys.get(this.anchor) : undefined) ?? this.page;
   }
   /** Show the page that holds the item with this key. */
   showKey(key: string) {
     const page = this.keys.get(key);
-    if (page !== undefined) this.show(page);
+    if (page !== undefined) this.show(page, key);
   }
   prev = () => this.show(this.page - 1);
   next = () => this.show(this.page + 1);
@@ -56,6 +66,32 @@ export function usePager(): PagerStore {
 /** { page, count } of a store, re-rendering on change. */
 export function usePagerState(store: PagerStore) {
   return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+}
+
+/** Lay out once before paint. ResizeObserver also reports the initial size,
+ * so only repeat the work for a real resize or a change in font metrics. */
+export function watchLayout(box: HTMLElement, layout: () => void) {
+  let width = box.clientWidth;
+  let height = box.clientHeight;
+  let frame = 0;
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(layout);
+  };
+  const observer = new ResizeObserver(() => {
+    if (width === box.clientWidth && height === box.clientHeight) return;
+    width = box.clientWidth;
+    height = box.clientHeight;
+    schedule();
+  });
+  layout();
+  observer.observe(box);
+  document.fonts.addEventListener("loadingdone", schedule);
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    document.fonts.removeEventListener("loadingdone", schedule);
+  };
 }
 
 /**
@@ -179,19 +215,23 @@ export function useRowWindow(
     if (!boxEl || !body) return;
     const rows = [...body.rows];
     let fit = 1;
+    let first = 0;
+    let lastPage = 0;
     const showPage = () => {
       const start = (pager?.page ?? 0) * fit;
       rows.forEach((r, i) => (r.hidden = i < start || i >= start + fit));
     };
     pager?.show(0);
     const refresh = () => {
+      if (pager && pager.page !== lastPage) first = pager.page * fit;
       rows.forEach((r) => (r.hidden = false));
       const head = boxEl.querySelector("thead")?.getBoundingClientRect().height ?? 0;
       const room = boxEl.clientHeight - head - 4;
       const rowH = rows[0]?.getBoundingClientRect().height || 1;
       fit = Math.max(1, Math.floor(room / rowH));
       if (pager) {
-        pager.set(pager.page, Math.max(1, Math.ceil(rows.length / fit)));
+        pager.set(Math.floor(first / fit), Math.max(1, Math.ceil(rows.length / fit)));
+        lastPage = pager.page;
         showPage();
         return;
       }
@@ -202,12 +242,10 @@ export function useRowWindow(
       start = Math.min(start, rows.length - fit);
       rows.forEach((r, i) => (r.hidden = i < start || i >= start + fit));
     };
-    refresh();
+    const stop = watchLayout(boxEl, refresh);
     const unsubscribe = pager?.subscribe(showPage);
-    const observer = new ResizeObserver(refresh);
-    observer.observe(boxEl);
     return () => {
-      observer.disconnect();
+      stop();
       unsubscribe?.();
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- callers pass what the rows depend on
@@ -236,6 +274,8 @@ export function useFollowRows(
     if (!boxEl) return;
     const desktop = matchMedia(CONSOLE_QUERY);
     let pages: HTMLTableRowElement[][] = [];
+    let anchor: HTMLTableRowElement | undefined;
+    let lastPage = 0;
     const showLog = () => {
       pages.forEach((page, i) => {
         for (const row of page) row.hidden = i !== pager?.page;
@@ -243,7 +283,11 @@ export function useFollowRows(
     };
     const refresh = () => {
       const tbody = boxEl.querySelector("tbody");
+      // Only a manual page turn changes the anchor. Repeated resizing should
+      // keep the same entry, and fresh playback starts a new effect.
+      if (pager && pager.page !== lastPage) anchor = pages[pager.page]?.at(-1);
       pages = [];
+      lastPage = 0;
       if (!tbody) return pager?.set(0, 1);
       const rows = [...tbody.rows];
       rows.forEach((r) => (r.hidden = false));
@@ -255,25 +299,43 @@ export function useFollowRows(
       )
         return pager?.set(0, 1);
       if (pager) {
-        // Hiding rows changes column widths and wrapping. Fit the actual
-        // visible rows, packing from the newest event back.
-        const active = current?.(tbody);
-        const focused = active === document.activeElement;
-        rows.forEach((row) => (row.hidden = true));
+        const focus = document.activeElement;
+        const focused = focus instanceof HTMLElement && tbody.contains(focus) ? focus : null;
+        const active = focused?.closest("tr") ?? anchor ?? current?.(tbody);
         pages = [[]];
-        for (const row of rows.reverse()) {
-          row.hidden = false;
-          if (pages[0].length && boxEl.scrollHeight > boxEl.clientHeight + 1) {
-            for (const placed of pages[0]) placed.hidden = true;
-            pages.unshift([]);
+        // Fixed columns keep their widths when rows disappear. Measure the
+        // whole table once instead of forcing a layout per packet or command.
+        if (getComputedStyle(tbody.parentElement!).tableLayout === "fixed") {
+          const room =
+            boxEl.clientHeight - boxEl.scrollHeight + tbody.getBoundingClientRect().height;
+          let used = 0;
+          for (const row of rows.reverse()) {
+            const height = row.getBoundingClientRect().height;
+            if (pages[0].length && used + height > room + 0.5) {
+              pages.unshift([]);
+              used = 0;
+            }
+            pages[0].push(row);
+            used += height;
           }
-          pages[0].push(row);
+        } else {
+          // Automatic columns can rewrap. Fit the actual visible rows.
+          rows.forEach((row) => (row.hidden = true));
+          for (const row of rows.reverse()) {
+            row.hidden = false;
+            if (pages[0].length && boxEl.scrollHeight > boxEl.clientHeight + 1) {
+              for (const placed of pages[0]) placed.hidden = true;
+              pages.unshift([]);
+            }
+            pages[0].push(row);
+          }
         }
         const page = active ? pages.findIndex((group) => group.includes(active)) : -1;
         pager.set(page < 0 ? pages.length - 1 : page, pages.length);
+        lastPage = pager.page;
         showLog();
         // Measuring hidden rows can move focus to the document body.
-        if (focused) active?.focus({ preventScroll: true });
+        focused?.focus({ preventScroll: true });
         return;
       }
       const heights = rows.map((r) => r.getBoundingClientRect().height);
@@ -301,23 +363,12 @@ export function useFollowRows(
         else rows[start++].hidden = true;
       }
     };
-    refresh();
+    const stop = watchLayout(boxEl, refresh);
     const unsubscribe = pager?.subscribe(showLog);
-    let frame = 0;
-    const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(refresh);
-    };
-    const observer = new ResizeObserver(schedule);
-    observer.observe(boxEl);
-    // A web font can change how the log wraps without resizing the box.
-    document.fonts.addEventListener("loadingdone", schedule);
     desktop.addEventListener("change", refresh);
     return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+      stop();
       unsubscribe?.();
-      document.fonts.removeEventListener("loadingdone", schedule);
       desktop.removeEventListener("change", refresh);
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- callers pass what the rows depend on

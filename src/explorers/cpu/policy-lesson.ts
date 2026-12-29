@@ -65,7 +65,13 @@ const readyFrom = (frame: Frame, id: string) =>
  * finishes, and the finish. Ids are by position within the active method.
  */
 export function milestones(result: SimResult): Milestone[] {
-  const points: Milestone[] = [{ time: 0, kind: "start", title: "같은 출발선에서 첫 선택" }];
+  const points: Milestone[] = [
+    {
+      time: 0,
+      kind: "start",
+      title: result.frames[0].running ? "같은 출발선에서 첫 선택" : "첫 작업이 도착하기 전",
+    },
+  ];
   const add = (time: number, kind: string, title: string) => {
     if (!points.some((p) => p.time === time)) points.push({ time, kind, title });
   };
@@ -221,7 +227,7 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
       if (!decision) {
         const firstArrival = Math.min(...result.processes.map((p) => p.arrival));
         copy = {
-          title: "누가 먼저 CPU를 받을까",
+          title: point.title,
           body: `CPU는 한 번에 한 작업만 실행합니다. ${RULE[algorithm]} 0 ms에는 아직 도착한 작업이 없어 CPU가 쉬고, 첫 작업은 ${firstArrival} ms에 도착합니다.`,
           key: START_KEY[algorithm],
         };

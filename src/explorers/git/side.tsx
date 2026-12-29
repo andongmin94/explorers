@@ -414,7 +414,7 @@ export function GitSide({
   const scopeItems: PagedItem[] = lesson.scope.map(([term, meaning], i) => ({
     key: `s${i}`,
     element: (
-      <div className="grid gap-0.5 border-b border-separator-soft py-[7px] last:border-b-0 [&:not(:has(~div:not([hidden])))]:border-b-0">
+      <div className="grid gap-0.5 border-separator-soft py-[7px]">
         <dt className="text-body font-[650]">{keepFlags(term)}</dt>
         <dd className="m-0">
           <Text>{keepFlags(meaning)}</Text>
@@ -521,7 +521,7 @@ export function GitSide({
           pager={scopePager}
           resetKey={lesson.id}
           items={scopeItems}
-          className="m-0 flex flex-col"
+          className="m-0 flex flex-col [&>div:not([hidden])+div]:border-t"
         />
         <Pager pager={scopePager} label="범위 쪽" />
       </>

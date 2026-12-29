@@ -2,14 +2,14 @@
 // (?lesson=… opens one directly). The stage shows the network or the
 // sequence view (V), the deck holds playback, the side plate explains the
 // lesson, the records plate holds the packet table and the inspector.
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { Console, Footer, Kbd, Stage } from "@/components/shell/console.tsx";
 import { ExplorerPage } from "@/components/shell/page.tsx";
 import { Led, Readout } from "@/components/ui/content.tsx";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control.tsx";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
-import { PHONE } from "@/lib/use-media-query.ts";
+import { CONSOLE_QUERY, PHONE, useMediaQuery } from "@/lib/use-media-query.ts";
 import { initialLessonId, ProtocolController, useController, type Snapshot } from "./controller.ts";
 import { ProtocolDeck } from "./deck.tsx";
 import { translate } from "./i18n.ts";
@@ -45,6 +45,8 @@ function stageStatus({ playback, lesson, pending }: Snapshot) {
 }
 
 export function App({ lesson: first }: { lesson: Lesson }) {
+  const stage = useRef<HTMLElement>(null);
+  const onConsole = useMediaQuery(CONSOLE_QUERY);
   const [controller] = useState(() => new ProtocolController(first));
   const snap = useController(controller);
   const version = useSyncExternalStore(subscribeProgress, progressVersion, progressVersion);
@@ -149,6 +151,8 @@ export function App({ lesson: first }: { lesson: Lesson }) {
           progressVersion={version}
         />
         <Stage
+          ref={stage}
+          tabIndex={onConsole ? -1 : undefined}
           label="통신 장면"
           className="[&>[data-slot]]:flex-wrap"
           head={
@@ -203,7 +207,14 @@ export function App({ lesson: first }: { lesson: Lesson }) {
         sources={<>교육용 패킷 시나리오 · 실제 통신을 캡처하지 않습니다</>}
       />
       <LoadNotice controller={controller} failed={snap.failed} />
-      <ProtocolPrediction controller={controller} session={snap.quiz} />
+      <ProtocolPrediction
+        controller={controller}
+        session={snap.quiz}
+        onReveal={() => {
+          stage.current?.focus({ preventScroll: true });
+          controller.revealQuiz();
+        }}
+      />
     </ExplorerPage>
   );
 }

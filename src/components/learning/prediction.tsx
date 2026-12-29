@@ -15,6 +15,7 @@ import { Heading, Index, Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { LABELS } from "@/lib/lesson-kit.ts";
 import { useDock } from "@/lib/use-dock.ts";
+import { CONSOLE_QUERY } from "@/lib/use-media-query.ts";
 
 /** The docked sheet: the scene stays in full view beside (or above) it. */
 export function PredictionContent({
@@ -26,6 +27,11 @@ export function PredictionContent({
   return (
     <SheetContent
       aria-labelledby="prediction-title"
+      initialFocus={() =>
+        matchMedia(CONSOLE_QUERY).matches
+          ? document.querySelector<HTMLElement>('[role="dialog"] [data-answer]')
+          : true
+      }
       overlayClassName="bg-transparent backdrop-blur-none"
       className={cn(
         "reading-size @container",

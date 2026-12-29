@@ -10,6 +10,7 @@ import { Label, Text } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { usePagerState, type PagerStore } from "@/lib/fit.ts";
 import {
+  choiceEntries,
   LABELS,
   nextExperiment,
   progressParts,
@@ -19,6 +20,7 @@ import {
   type Misconception,
   type RecallQuestion,
 } from "@/lib/lesson-kit.ts";
+import { CONSOLE_QUERY, PHONE, useMediaQuery } from "@/lib/use-media-query.ts";
 import { MisconceptionNote } from "./misconception.tsx";
 import type { PagedItem } from "./pager.tsx";
 
@@ -69,6 +71,9 @@ export function RecallQuestionBlock({
   picked?: number;
   onPick: (choice: RecallChoice, index: number) => void;
 }) {
+  const phone = useMediaQuery(PHONE);
+  const numeric = question.choices.every((c) => /^\d+칸?$/.test(c.label));
+  const entries = choiceEntries(question.choices, !phone && !numeric ? question.id : undefined);
   return (
     <div data-recall={question.id}>
       <Label>{LABELS.recall}</Label>
@@ -76,13 +81,27 @@ export function RecallQuestionBlock({
         {question.question}
       </Text>
       <div className="grid">
-        {question.choices.map((choice, i) => (
+        {entries.map(([i, choice]) => (
           <button
             key={choice.label}
             type="button"
             data-choice={i}
             aria-pressed={picked === i ? true : undefined}
-            onClick={() => onPick(choice, i)}
+            onClick={(event) => {
+              const option = event.currentTarget;
+              onPick(choice, i);
+              if (!matchMedia(CONSOLE_QUERY).matches) return;
+              // A long verdict may get a page of its own, hiding the pressed option.
+              requestAnimationFrame(() => {
+                const active = document.activeElement;
+                if (!option.closest("[hidden]") || (active !== option && active !== document.body))
+                  return;
+                option
+                  .closest("[data-plate=side]")
+                  ?.querySelector<HTMLElement>("[data-action=recall]")
+                  ?.focus({ preventScroll: true });
+              });
+            }}
             className={cn(
               "relative flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-small border-0 border-b border-separator-soft last:border-b-0 bg-fill-4 py-[7px] pr-7 pl-0.5 text-left text-inherit keep-all",
               "not-first:mt-1 after:absolute after:end-3 after:text-label-3 after:content-['›']",
@@ -108,7 +127,7 @@ export function RecallWhy({
   choice: RecallChoice;
 }) {
   return (
-    <Note as="p" accent={Boolean(choice.correct)} className="mt-2">
+    <Note as="p" aria-live="polite" accent={Boolean(choice.correct)} className="mt-2">
       {recallVerdict(question, choice)}
     </Note>
   );
@@ -199,7 +218,17 @@ export function RecallKey({
       variant={primary ? "primary" : "filled"}
       data-action="recall"
       className="min-w-0 flex-1"
-      onClick={() => onShow(`recall-${question.id}`)}
+      onClick={() => {
+        onShow(`recall-${question.id}`);
+        if (!matchMedia(CONSOLE_QUERY).matches) return;
+        requestAnimationFrame(() => {
+          const block = document.querySelector(`[data-recall="${question.id}"]`);
+          const option =
+            block?.querySelector<HTMLElement>("[aria-pressed=true]") ??
+            block?.querySelector<HTMLElement>("[data-choice]");
+          option?.focus({ preventScroll: true });
+        });
+      }}
     >
       {LABELS.recall} {left ? `${summary.recallRight}/${summary.recallTotal} →` : "✓"}
     </Button>

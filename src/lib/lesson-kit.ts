@@ -348,6 +348,15 @@ export function progressParts(s: ProgressSummary): { parts: string[]; total: num
   return { parts, total, got };
 }
 
+/** Vary the first option by question, preserving the source indices for
+ * grading and the same order on retries, re-renders and shared links. */
+export function choiceEntries<T>(choices: readonly T[], key?: string) {
+  const entries = [...choices.entries()];
+  if (!key) return entries;
+  const offset = [...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % entries.length;
+  return entries.slice(offset).concat(entries.slice(0, offset));
+}
+
 /** A 확인 문제: asked without the scene; every choice says why. */
 export interface RecallChoice {
   label: string;

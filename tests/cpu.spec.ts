@@ -76,7 +76,8 @@ test("the CPU log pages through all completed events without changing the clock"
 });
 
 test("idle gaps between arrivals count even without I/O", async ({ page }) => {
-  await page.goto("/cpu/?lesson=custom&jobs=0:1,5:1&q=2&methods=sjf,fcfs");
+  await page.goto("/cpu/?lesson=custom&jobs=0:1,5:1&q=2&methods=sjf,fcfs&step=3");
+  await expect(page.locator("#current-events")).toContainText("다음 작업이 도착할 때까지");
   await page.getByRole("slider", { name: "시뮬레이션 시각" }).press("End");
   await expect(page.locator('[data-plate="records"]')).toContainText(
     "경과 6 ms · CPU 실행 2 ms · 유휴 4 ms",
