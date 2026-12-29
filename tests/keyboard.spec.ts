@@ -145,6 +145,10 @@ test("playback shortcuts are ignored while typing or on a focused button @core",
   await expect(clock).toHaveText("1", { timeout: 10_000 });
   await page.keyboard.press("Shift+R");
   await expect(page.locator('[data-action="play"]')).toHaveAttribute("aria-label", "학습 시작");
+  await page.keyboard.down("Space");
+  await page.keyboard.down("Space"); // auto-repeat on the same press
+  await page.keyboard.up("Space");
+  await expect(page.locator('[data-plate="deck"]')).toHaveAttribute("data-moving", "true");
 });
 
 test("protocol: Escape closes the lesson drawer before anything else", async ({ page }) => {
@@ -153,6 +157,13 @@ test("protocol: Escape closes the lesson drawer before anything else", async ({ 
   const key = page.locator('button[aria-controls="lessons"]:not([inert])');
   await key.click();
   await expect(key).toHaveAttribute("aria-expanded", "true");
+  const last = page.locator("#lessons button[data-lesson]").last();
+  const close = page.locator("#lessons button").first();
+  await last.focus();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(key).toHaveAttribute("aria-expanded", "false");
   await expect(key).toBeFocused();

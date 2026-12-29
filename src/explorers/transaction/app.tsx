@@ -14,6 +14,7 @@ import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { cn } from "@/lib/cn.ts";
 import { createProgress, LABELS } from "@/lib/lesson-kit.ts";
 import { progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
+import { usePlaybackSession } from "@/lib/playback-session.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { TxDeck } from "./deck.tsx";
 import { EXPLORER, LESSONS, RAIL_TITLE, lessonById, lessonNumber } from "./lessons.ts";
@@ -116,11 +117,7 @@ export function App({ page }: { page: TxPage }) {
     ],
     { enabled: !sheetOpen },
   );
-  useEffect(() => {
-    const onVisibility = () => document.hidden && player.pause();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [player]);
+  usePlaybackSession(player);
 
   const steps = page.runs[snap.mode].steps;
   return (

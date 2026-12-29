@@ -179,7 +179,7 @@ function Lane({ label, run, scale }: { label: string; run: SimResult; scale: num
             key={s.start}
             title={`${s.start}–${s.end} ms · ${s.id || "유휴"}`}
             className={cn(
-              "absolute top-[3px] bottom-[3px] flex min-w-1 items-center justify-center overflow-hidden rounded-full border border-transparent bg-clip-padding",
+              "@container absolute top-[3px] bottom-[3px] flex min-w-1 items-center justify-center overflow-hidden rounded-full border border-transparent bg-clip-padding",
               "font-sans text-caption font-semibold whitespace-nowrap text-(--on-job) tabular-nums @max-[320px]:text-transparent",
               s.id
                 ? "bg-[var(--c)]"
@@ -193,7 +193,11 @@ function Lane({ label, run, scale }: { label: string; run: SimResult; scale: num
               } as React.CSSProperties
             }
           >
-            {s.end - s.start >= 2 ? s.id || "유휴" : ""}
+            {s.end - s.start >= 2 && (
+              <span className={s.id ? "@max-[1.25rem]:hidden" : "@max-[1.75rem]:hidden"}>
+                {s.id || "유휴"}
+              </span>
+            )}
           </span>
         ))}
       </div>

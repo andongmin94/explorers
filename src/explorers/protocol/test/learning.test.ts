@@ -284,6 +284,16 @@ test("실제로 확인 plays through the hold before its own packet, then the ne
     assert.notEqual(state.packets[1], "future");
     assert.equal(state.packets[2], "future", "held again before the ACK");
     assert.equal(state.held, true);
+
+    // Revealing SYN-ACK while SYN is still travelling supersedes a one-event step.
+    player.jump(0, { paused: true, completedEvents: where[0].event });
+    player.step();
+    player.pause();
+    assert.equal(player.flight?.singleEvent, true);
+    player.play({ release: where[1].event });
+    await settle();
+    assert.equal(state.packets[1], "past");
+    assert.equal(state.packets[2], "future");
   } finally {
     restore();
     player.dispose();

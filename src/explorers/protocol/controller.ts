@@ -210,7 +210,12 @@ export class ProtocolController {
   }
 
   private answeredIn(lesson: Lesson) {
-    return this.answered.get(lesson.id) ?? new Set<number>();
+    const answered = this.answered.get(lesson.id) ?? new Set<number>();
+    // A shared reveal can be in progress before the packet leaves. Suppress
+    // its question without recording an answer for the recipient.
+    if (this.reveal?.lesson === lesson && !answered.has(this.reveal.packet))
+      return new Set([...answered, this.reveal.packet]);
+    return answered;
   }
 
   /* ---------- scenes ---------- */
@@ -329,6 +334,7 @@ export class ProtocolController {
       sent: frame ? state.packets.findLastIndex((s) => s !== "future") + 1 : null,
       flight: current.join() || null,
       packet: this.inspected === null ? null : this.inspected + 1,
+      reveal: this.reveal && !this.reveal.wasPlaying ? this.reveal.packet + 1 : null,
       frame: frame ? encodeFrame(this.lesson.id, frame) : null,
     });
   };
@@ -409,6 +415,13 @@ export class ProtocolController {
     }
     this.savedSequence =
       departure && frame?.flight.event === departure.event ? frame.sequence : undefined;
+    // A reveal carries only a stop destination, never the learner's answer.
+    const target = Number(query.get("reveal")) - 1;
+    if (
+      positions[target]?.event >= completedEvents &&
+      getLessonQuizzes(lesson).some((quiz) => quiz.packet === target)
+    )
+      this.reveal = { lesson, packet: target, wasPlaying: false };
     player.jump(step, {
       paused: true,
       completedEvents,
@@ -457,6 +470,7 @@ export class ProtocolController {
       state.playing &&
       state.running &&
       this.stops.midStream.has(upcoming) &&
+      this.reveal?.packet !== upcoming &&
       this.heldInStream !== upcoming
     ) {
       this.heldInStream = upcoming;
@@ -475,11 +489,16 @@ export class ProtocolController {
     const reveal = this.reveal;
     if (reveal) {
       const status = state.packets[reveal.packet];
-      if (reveal.lesson !== lesson || !state.started) this.reveal = null;
+      if (
+        reveal.lesson !== lesson ||
+        !state.started ||
+        (status === "future" && reveal.packet !== upcoming)
+      )
+        this.reveal = null;
       else if (status === "past" || status === "lost") {
         this.reveal = null;
         if (!reveal.wasPlaying && state.playing) this.player?.pause();
-      } else if (!state.playing) this.reveal = null; // paused by hand
+      }
     }
     this.emit();
   }
@@ -525,8 +544,15 @@ export class ProtocolController {
     return this.player;
   }
 
-  toggle = () => this.ready()?.toggle();
-  stepEvent = () => this.ready()?.step();
+  toggle = () => {
+    const player = this.ready();
+    if (this.reveal && !this.playback?.playing) this.playReveal(this.reveal.packet);
+    else player?.toggle();
+  };
+  stepEvent = () => {
+    this.reveal = null;
+    this.ready()?.step();
+  };
   pause = () => this.player?.pause();
 
   jumpToStep(index: number) {
@@ -620,8 +646,12 @@ export class ProtocolController {
     this.emit();
     if (open.lesson !== this.lesson) return;
     this.reveal = { lesson: open.lesson, packet: open.quiz.packet, wasPlaying: open.wasPlaying };
-    this.player?.play({ release: getPacketPositions(open.lesson)[open.quiz.packet].event });
+    this.playReveal(open.quiz.packet);
   };
+
+  private playReveal(packet: number) {
+    this.player?.play({ release: getPacketPositions(this.lesson)[packet].event });
+  }
 
   /** Forget a pending reveal (new lesson, reset, jump). */
   private cancelQuiz() {

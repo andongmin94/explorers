@@ -5,6 +5,7 @@
 // is driven imperatively (attachScene).
 import { useSyncExternalStore } from "react";
 
+import type { MotionFrame } from "@/lib/playback-session.ts";
 import type { Progress } from "@/lib/lesson-kit.ts";
 import type { Lesson } from "./lesson-model.ts";
 import type { GitScene, ScenePhase } from "./scene.ts";
@@ -137,7 +138,7 @@ export class Playback {
     this.render();
     void scene.update(this.run.steps[0]);
     const startAt = Number(query.get("step"));
-    if (Number.isInteger(startAt) && startAt > 0) {
+    if (Number.isInteger(startAt) && startAt > 0 && startAt <= this.lastIndex()) {
       if (query.has("animate"))
         void this.move(startAt - 1, false).then(() => this.move(startAt, true));
       else void this.move(startAt, false);
@@ -145,6 +146,24 @@ export class Playback {
   }
   detachScene(scene: GitScene) {
     if (this.scene === scene) this.scene = null;
+  }
+
+  motionFrame() {
+    const times = this.scene?.motionTimes();
+    if (times)
+      return {
+        target: this.index,
+        times,
+        speed: this.speed,
+        guided: this.guided,
+        autoAdvance: this.resumeAutomatically,
+      };
+  }
+  restoreMotion(frame: MotionFrame) {
+    if (frame.target <= 0 || frame.target > this.lastIndex()) return;
+    this.speed = frame.speed;
+    this.guided = frame.guided;
+    void this.move(frame.target, true, frame);
   }
 
   /** The vanilla render(): everything on screen follows the current step. */
@@ -175,7 +194,7 @@ export class Playback {
     if (this.playing && !this.busy && this.index < this.lastIndex())
       this.timer = setTimeout(() => void this.move(this.index + 1, true), 560 / this.speed);
   }
-  async move(next: number, motion = false) {
+  async move(next: number, motion = false, frame?: MotionFrame) {
     const lesson = this.lesson;
     let target = Math.max(0, Math.min(this.lastIndex(), next));
     const needsResolution = lesson.gate && target > this.gate && !this.choice;
@@ -190,11 +209,15 @@ export class Playback {
     this.index = target;
     if (!motion) this.completed = target;
     this.busy = motion;
-    this.resumeAutomatically = this.playing;
-    this.paused = false;
+    this.resumeAutomatically = frame?.autoAdvance ?? this.playing;
+    this.paused = !!frame;
     this.phase = null;
     this.render();
-    await this.scene?.update(this.run.steps[this.index], { animate: motion, speed: this.speed });
+    await this.scene?.update(this.run.steps[this.index], {
+      animate: motion,
+      speed: this.speed,
+      times: frame?.times,
+    });
     if (token !== this.revision) return;
     const index = this.index;
     this.completed = index;

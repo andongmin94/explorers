@@ -565,6 +565,7 @@ const isEdge = (c: number) => c === 0 || c === MAXC;
 export interface SceneUpdate {
   motion?: boolean;
   speed?: number;
+  times?: number[];
   route?: RoutePoint[];
 }
 
@@ -575,6 +576,7 @@ export interface DiskScene {
    * arrive; the seek follows step.path (an edge, or a C-SCAN return).
    */
   update(step: Step, options?: SceneUpdate): Promise<void>;
+  motionTimes(): number[] | undefined;
   setSpeed(speed: number): void;
   pause(): void;
   resume(): void;
@@ -585,6 +587,9 @@ interface Motion {
   cancelled: boolean;
   paused: boolean;
   speed: number;
+  times: number[];
+  restored?: number[];
+  wake?: () => void;
 }
 
 /** Route points while a step is drawn mid-seek (the tip of a C-SCAN return is marked). */
@@ -751,7 +756,10 @@ export function createDiskScene(
   }
 
   function cancel() {
-    if (active) active.cancelled = true;
+    if (active) {
+      active.cancelled = true;
+      active.wake?.();
+    }
     active = null;
     host.dataset.moving = "false";
   }
@@ -760,8 +768,15 @@ export function createDiskScene(
   // frame rather than transformed. Timer-driven so it keeps time even where
   // animation frames are throttled.
   function tween(run: Motion, duration: number, onFrame?: (p: number) => void) {
+    const index = run.times.length;
+    const saved = run.restored?.[index];
+    if (saved === -1) {
+      run.times.push(-1);
+      onFrame?.(1);
+      return Promise.resolve(true);
+    }
     return new Promise<boolean>((resolve) => {
-      let t = 0;
+      let t = saved ?? 0;
       let last = performance.now();
       const tick = () => {
         if (run.cancelled) return resolve(false);
@@ -769,9 +784,18 @@ export function createDiskScene(
         if (!run.paused) t += (now - last) * run.speed;
         last = now;
         const p = Math.min(1, t / duration);
+        run.times[index] = p === 1 ? -1 : t;
         onFrame?.(p);
         if (p >= 1) return resolve(true);
-        setTimeout(tick, 16);
+        // A restored arm may stay at rest indefinitely. Draw it once and
+        // exclude all the time spent waiting from the next movement.
+        if (run.paused) {
+          run.wake = () => {
+            run.wake = undefined;
+            last = performance.now();
+            tick();
+          };
+        } else setTimeout(tick, 16);
       };
       tick();
     });
@@ -797,7 +821,7 @@ export function createDiskScene(
 
   async function update(
     step: Step,
-    { motion = false, speed = 1, route = [[HEAD0, 0]] }: SceneUpdate = {},
+    { motion = false, speed = 1, times, route = [[HEAD0, 0]] }: SceneUpdate = {},
   ) {
     cancel();
     shown = [step, route];
@@ -806,7 +830,7 @@ export function createDiskScene(
       onPhase?.(step.index ? "done" : "idle", step);
       return;
     }
-    const run: Motion = { cancelled: false, paused: false, speed };
+    const run: Motion = { cancelled: false, paused: !!times, speed, times: [], restored: times };
     active = run;
     host.dataset.moving = "true";
     const request = step.request!;
@@ -898,6 +922,7 @@ export function createDiskScene(
 
   return {
     update,
+    motionTimes: () => active?.times,
     setSpeed(speed) {
       if (active) active.speed = speed;
     },
@@ -905,7 +930,9 @@ export function createDiskScene(
       if (active) active.paused = true;
     },
     resume() {
-      if (active) active.paused = false;
+      if (!active) return;
+      active.paused = false;
+      active.wake?.();
     },
     destroy() {
       destroyed = true;

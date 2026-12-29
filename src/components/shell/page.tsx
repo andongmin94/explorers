@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn.ts";
 import { useShortcut } from "@/lib/shortcuts.ts";
 import { useThemeValue } from "@/lib/theme.ts";
 import { watchUnderstudies } from "@/lib/understudy.ts";
-import { useMediaQuery } from "@/lib/use-media-query.ts";
+import { PHONE, useMediaQuery } from "@/lib/use-media-query.ts";
 
 interface RailState {
   open: boolean;
@@ -78,6 +78,34 @@ export function ExplorerPage({ className, children }: { className?: string; chil
     list.addEventListener("change", close);
     return () => list.removeEventListener("change", close);
   }, []);
+
+  // Both lesson drawers cover controls that would otherwise still take Tab.
+  useEffect(() => {
+    if (!open || matchMedia(PHONE).matches) return;
+    const list = document.getElementById("lessons")!;
+    const keepFocus = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Tab" ||
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey
+      )
+        return;
+      const keys = [
+        ...list.querySelectorAll<HTMLElement>("button:enabled, a[href], [tabindex]"),
+      ].filter((el) => el.tabIndex >= 0 && !el.closest("[inert]") && el.getClientRects().length);
+      const first = keys[0];
+      const last = keys.at(-1);
+      const current = document.activeElement;
+      if (!list.contains(current) || current === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    };
+    document.addEventListener("keydown", keepFocus);
+    return () => document.removeEventListener("keydown", keepFocus);
+  }, [open]);
 
   // Escape closes the open drawer first: registered on opening, it is the
   // newest Escape shortcut, so it wins over an explorer's own (protocol's).

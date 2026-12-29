@@ -36,18 +36,36 @@ test(
 );
 
 test.describe("CPU lesson", () => {
-  test("steps, plays a move and pauses at a guided stop @core", async ({ page }) => {
+  test("resumes a move after reload and pauses at a guided stop @core", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/cpu/");
     const clock = page.locator("#clock");
+    const play = page.locator('[data-action="play"]');
     await expect(clock).toHaveText("0");
+    await page.locator('[data-speed="0.5"]').click();
     await page.locator('[data-action="step"]').click();
     // The arrival moves P1 to the queue, then to the CPU.
+    const mover = page.locator(".cpu-token.is-moving");
+    await expect(mover).toBeVisible();
+    await play.click();
+    const position = () => mover.evaluate((el) => getComputedStyle(el).transform);
+    await page.waitForFunction(() =>
+      document
+        .querySelector(".cpu-token.is-moving")
+        ?.getAnimations()
+        .some((a) => a.playState === "paused" && !a.pending),
+    );
+    const held = await position();
+    await page.reload();
+    await expect(mover).toBeVisible();
+    await expect.poll(position).toBe(held);
+    await expect(play).toHaveAttribute("aria-label", "이어서 재생");
+    await page.locator('[data-speed="2"]').click();
+    await play.click();
     await expect(page.locator("#status-text")).toHaveText(/P1 실행 중/, { timeout: 10_000 });
     await page.locator('[data-action="step"]').click();
     await expect(clock).toHaveText("1");
     // Play (once the move has landed): the guided switch stops at the next 핵심 장면 (2 ms).
-    const play = page.locator('[data-action="play"]');
     await expect(play).toHaveAttribute("aria-label", "이어서 재생", { timeout: 10_000 });
     await play.click();
     await expect(clock).toHaveText("2", { timeout: 15_000 });

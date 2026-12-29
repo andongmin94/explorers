@@ -304,16 +304,20 @@ export function useFollowRows(
     refresh();
     const unsubscribe = pager?.subscribe(showLog);
     let frame = 0;
-    const observer = new ResizeObserver(() => {
+    const schedule = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(refresh);
-    });
+    };
+    const observer = new ResizeObserver(schedule);
     observer.observe(boxEl);
+    // A web font can change how the log wraps without resizing the box.
+    document.fonts.addEventListener("loadingdone", schedule);
     desktop.addEventListener("change", refresh);
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       unsubscribe?.();
+      document.fonts.removeEventListener("loadingdone", schedule);
       desktop.removeEventListener("change", refresh);
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- callers pass what the rows depend on

@@ -11,6 +11,7 @@ import { Toolbar, ToolbarKey } from "@/components/shell/toolbar.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { LABELS } from "@/lib/lesson-kit.ts";
 import { currentLesson, replaceLessonQuery } from "@/lib/lesson-rail.ts";
+import { usePlaybackSession } from "@/lib/playback-session.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { CpuComparison } from "./comparison.tsx";
 import { customQuery, parseCustom, type CustomConfig } from "./custom.ts";
@@ -163,11 +164,7 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
     ],
     { enabled: !sheetOpen },
   );
-  useEffect(() => {
-    const onVisibility = () => document.hidden && playback.pause();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [playback]);
+  usePlaybackSession(playback);
 
   return (
     <ExplorerPage>

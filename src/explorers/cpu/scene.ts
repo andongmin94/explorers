@@ -8,6 +8,7 @@
 // spreader and LEDs on the board count the quantum left), the I/O drive
 // (blocked processes sit on it) and the done bin. P1–P3 are tokens that travel
 // along the cables; the cable in use lights up.
+import { SceneMotion } from "@/lib/scene-motion.ts";
 import {
   LABEL,
   MAT,
@@ -487,6 +488,7 @@ function staticSvg(
 const CHIP_SUB: Record<Algorithm, string> = { rr: "RR", fcfs: "FCFS", sjf: "SJF", srtf: "SRTF" };
 
 export interface SceneUpdate {
+  times?: number[];
   animate?: boolean;
   speed?: number;
   /** The RR quantum, or null without one (the quantum LEDs hide). */
@@ -498,6 +500,7 @@ export interface SceneUpdate {
 
 /** What the page drives: one update per frame, WAAPI playback controls, selection. */
 export interface SchedulerScene {
+  motionTimes(): number[] | undefined;
   update(frame: Frame, previous?: Frame | null, options?: SceneUpdate): Promise<void>;
   setSpeed(speed: number): void;
   setProgress(value: number): void;
@@ -505,13 +508,6 @@ export interface SchedulerScene {
   resume(): void;
   select(id: string | null): void;
   destroy(): void;
-}
-
-interface Run {
-  speed: number;
-  animations: Set<Animation>;
-  paused: boolean;
-  cancelled: boolean;
 }
 
 /**
@@ -547,7 +543,7 @@ export function createSchedulerScene(
   let view: SceneView | null = null;
   let currentFrame: Frame | null = null;
   let quantum: number | null = 2;
-  let activeRun: Run | null = null;
+  let activeRun: SceneMotion | null = null;
   let progress = 0;
   let selected: string | null = null;
 
@@ -712,14 +708,7 @@ export function createSchedulerScene(
     paintDevices();
   }
 
-  function track(run: Run, animation: Animation, waits: Promise<unknown>[]) {
-    run.animations.add(animation);
-    animation.playbackRate = run.speed;
-    if (run.paused) animation.pause();
-    waits.push(animation.finished.catch(() => {}).then(() => run.animations.delete(animation)));
-  }
-
-  async function animateEvent(event: MoveEvent, run: Run, before: SceneView) {
+  async function animateEvent(event: MoveEvent, run: SceneMotion, before: SceneView) {
     lightRoutes(new Set([event.type]));
     paintDevices();
     const from = slotFor(event.id, before);
@@ -742,10 +731,8 @@ export function createSchedulerScene(
     seat(event.id, null);
     tokenLayer.append(mover);
     mover.style.transform = translate(to);
-    track(
-      run,
-      mover.animate(keyframes, { duration, easing: "cubic-bezier(.45,.05,.35,1)" }),
-      waits,
+    waits.push(
+      run.track(mover.animate(keyframes, { duration, easing: "cubic-bezier(.45,.05,.35,1)" })),
     );
     // Everyone else who changes slot (the queue moving up) slides into place.
     for (const [id, g] of tokens) {
@@ -755,15 +742,15 @@ export function createSchedulerScene(
       if (a.every((v, i) => v === b[i])) continue;
       seat(id, null);
       g.style.transform = translate(b);
-      track(
-        run,
-        g.animate([{ transform: translate(a) }, { transform: translate(b) }], {
-          duration: duration * 0.5,
-          delay: duration * 0.35,
-          easing: "cubic-bezier(.2,.8,.2,1)",
-          fill: "backwards",
-        }),
-        waits,
+      waits.push(
+        run.track(
+          g.animate([{ transform: translate(a) }, { transform: translate(b) }], {
+            duration: duration * 0.5,
+            delay: duration * 0.35,
+            easing: "cubic-bezier(.2,.8,.2,1)",
+            fill: "backwards",
+          }),
+        ),
       );
     }
     await Promise.all(waits);
@@ -773,9 +760,7 @@ export function createSchedulerScene(
   }
 
   function cancelRun() {
-    if (!activeRun) return;
-    activeRun.cancelled = true;
-    for (const animation of activeRun.animations) animation.cancel();
+    activeRun?.cancel();
     activeRun = null;
   }
 
@@ -785,6 +770,7 @@ export function createSchedulerScene(
     {
       animate = true,
       speed = 1,
+      times,
       quantum: configured,
       algorithm,
       cpuNote,
@@ -810,7 +796,7 @@ export function createSchedulerScene(
       settle(frame_);
       return Promise.resolve();
     }
-    const run: Run = { speed, animations: new Set(), paused: false, cancelled: false };
+    const run = new SceneMotion(speed, times);
     activeRun = run;
     view = copyView(previousFrame, processes);
     snap();
@@ -842,7 +828,7 @@ export function createSchedulerScene(
     }
     const run = activeRun;
     build(pick());
-    if (run) for (const animation of run.animations) animation.finish();
+    run?.finish();
     if (currentFrame && view) {
       snap();
       lightRoutes(new Set());
@@ -854,24 +840,13 @@ export function createSchedulerScene(
 
   return {
     update,
-    setSpeed(speed) {
-      if (!activeRun) return;
-      activeRun.speed = speed;
-      for (const animation of activeRun.animations) animation.updatePlaybackRate(speed);
-    },
+    motionTimes: () => activeRun?.times,
+    setSpeed: (speed) => activeRun?.setSpeed(speed),
+    pause: () => activeRun?.pause(),
+    resume: () => activeRun?.resume(),
     setProgress(value) {
       progress = Math.max(0, Math.min(1, value));
       if (!activeRun && currentFrame) paintDevices();
-    },
-    pause() {
-      if (!activeRun) return;
-      activeRun.paused = true;
-      for (const animation of activeRun.animations) animation.pause();
-    },
-    resume() {
-      if (!activeRun) return;
-      activeRun.paused = false;
-      for (const animation of activeRun.animations) animation.play();
     },
     select(id) {
       selected = id;

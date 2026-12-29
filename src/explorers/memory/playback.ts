@@ -7,6 +7,7 @@
 // last one that finished. While an access plays (`busy`) index = committed + 1.
 import { useSyncExternalStore } from "react";
 
+import type { MotionFrame } from "@/lib/playback-session.ts";
 import type { Progress } from "@/lib/lesson-kit.ts";
 import { extrasFor, runsFor } from "./lessons.ts";
 import type { MemoryScene, Phase } from "./scene.ts";
@@ -129,6 +130,25 @@ export class Playback {
     if (this.scene === scene) this.scene = null;
   }
 
+  motionFrame() {
+    const times = this.scene?.motionTimes();
+    if (times)
+      return {
+        target: this.index,
+        times,
+        speed: this.speed,
+        guided: this.guided,
+        autoAdvance: this.resumeAutomatically,
+      };
+  }
+  restoreMotion(frame: MotionFrame) {
+    if (frame.target !== this.committed + 1 || frame.target > this.total) return;
+    this.speed = frame.speed;
+    this.guided = frame.guided;
+    this.resumeAutomatically = frame.autoAdvance;
+    void this.navigate(frame.target, true, true, frame.times);
+  }
+
   /** Next-victim marks in the scene (hidden while a victim prediction is pending). */
   setHints(on: boolean) {
     this.hints = on;
@@ -159,7 +179,7 @@ export class Playback {
     return stop;
   }
 
-  async navigate(target: number, animate = false, startPaused = false) {
+  async navigate(target: number, animate = false, startPaused = false, times?: number[]) {
     clearTimeout(this.timer);
     const token = ++this.revision;
     const previous = this.run().steps[this.committed];
@@ -175,6 +195,7 @@ export class Playback {
       animate: sequential,
       speed: this.speed,
       paused: startPaused,
+      times,
       algorithm: this.mode().algorithm,
     }) ?? Promise.resolve());
     if (token !== this.revision) return;

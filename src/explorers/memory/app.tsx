@@ -13,6 +13,7 @@ import { VisuallyHidden } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
 import { createProgress, LABELS, type Progress } from "@/lib/lesson-kit.ts";
 import { currentLesson, progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
+import { usePlaybackSession } from "@/lib/playback-session.ts";
 import { PHONE } from "@/lib/use-media-query.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { MemoryComparison } from "./comparison.tsx";
@@ -158,11 +159,7 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
     ],
     { enabled: !sheetOpen },
   );
-  useEffect(() => {
-    const onVisibility = () => document.hidden && playback.pause();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [playback]);
+  usePlaybackSession(playback);
 
   const step = run.steps[snap.committed];
   return (

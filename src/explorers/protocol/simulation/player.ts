@@ -265,7 +265,8 @@ function createLessonPlayer(
   function play({ release }: { release?: number } = {}) {
     if (nextEventIndex >= events.length && runningEventIndex === -1) reset();
     if (release !== undefined) heldBefore = release;
-    if (runningEventIndex === -1) singleEvent = false;
+    // An explicit quiz destination can be beyond the current single event.
+    if (runningEventIndex === -1 || release !== undefined) singleEvent = false;
     playing = true;
     playbackClock.resume();
     notifyStateChange();

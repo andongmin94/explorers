@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/typography.tsx";
 import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { createProgress, LABELS } from "@/lib/lesson-kit.ts";
 import { currentLesson, progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
+import { usePlaybackSession } from "@/lib/playback-session.ts";
 import { useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { PHONE } from "@/lib/use-media-query.ts";
 import { DiskComparison } from "./comparison.tsx";
@@ -124,11 +125,7 @@ export function App() {
     ],
     { enabled: !sheetOpen },
   );
-  useEffect(() => {
-    const onVisibility = () => document.hidden && playback.pause();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [playback]);
+  usePlaybackSession(playback);
 
   const names = lesson.names;
   return (

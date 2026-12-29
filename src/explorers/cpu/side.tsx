@@ -127,10 +127,7 @@ export function CpuSide({
 
   /* ----- 장면 ----- */
   const milestones = lesson.content.milestones(result);
-  const active = Math.max(
-    0,
-    milestones.findLastIndex((m) => m.time <= time),
-  );
+  const active = milestones.findLastIndex((m) => m.time <= time);
   const nextNo = snap.finished ? -1 : milestones.findIndex((m) => m.time > time);
   const next = milestones[nextNo];
   const milestoneItems: PagedItem[] = milestones.map((m, i) => ({
@@ -160,7 +157,7 @@ export function CpuSide({
   }));
   const milestoneKey = `${snap.algorithm}:${snap.quantum}:${tab}`;
   useEffect(() => {
-    scenePager.showKey(`m${active}`);
+    scenePager.showKey(`m${Math.max(0, active)}`);
   }, [active, milestoneKey, scenePager]);
 
   /* ----- 작업 ----- */
@@ -264,9 +261,7 @@ export function CpuSide({
         <TabsPanel value="scenes" className={bodyClass}>
           <Label className="mb-1.5">
             {LABELS.jumpToScene}{" "}
-            <Muted>
-              · {active + 1} / {milestones.length}
-            </Muted>
+            <Muted>· {active < 0 ? "시작 전" : `${active + 1} / ${milestones.length}`}</Muted>
           </Label>
           <PagedList
             as="nav"

@@ -179,7 +179,11 @@ export function createIsolationScene(
   async function update(
     step: IsoStep,
     previous: IsoStep | null = null,
-    { animate = true, speed = 1 }: { animate?: boolean; speed?: number } = {},
+    {
+      animate = true,
+      speed = 1,
+      times,
+    }: { animate?: boolean; speed?: number; times?: number[] } = {},
   ) {
     runner.cancel();
     moves.reset();
@@ -189,7 +193,7 @@ export function createIsolationScene(
       return;
     }
     if (mobile.matches) host.scrollIntoView({ block: "nearest", behavior: "instant" });
-    runner.start(speed);
+    runner.start(speed, times);
     const id = step.client!;
     const c = step.state.clients[id];
     const { action } = step;
@@ -314,6 +318,7 @@ export function createIsolationScene(
 
   return {
     update: update as TxScene["update"],
+    motionTimes: runner.motionTimes,
     pause: runner.pause,
     resume: runner.resume,
     setSpeed: runner.setSpeed,

@@ -6,6 +6,7 @@
 // last event whose motion finished.
 import { useSyncExternalStore } from "react";
 
+import type { MotionFrame } from "@/lib/playback-session.ts";
 import type { TxScene } from "./stage.ts";
 
 /** What the player needs of a step. */
@@ -128,6 +129,19 @@ export class Player {
     this.scene = null;
   }
 
+  motionFrame() {
+    const times = this.scene?.motionTimes();
+    const { index, speed, guided, autoAdvance, revealingResult } = this.s;
+    if (times) return { target: index, times, speed, guided, autoAdvance, revealingResult };
+  }
+  restoreMotion(frame: MotionFrame) {
+    if (frame.target !== this.s.done + 1 || frame.target > this.last()) return;
+    this.s.speed = frame.speed;
+    this.s.guided = frame.guided;
+    this.s.revealingResult = !!frame.revealingResult;
+    void this.move(frame.target, true, frame);
+  }
+
   /** The scene reports each phase of the event it plays. */
   onPhase = ({ title, body, snapshot }: { title: string; body: string; snapshot: unknown }) => {
     this.status = title;
@@ -139,11 +153,12 @@ export class Player {
     for (const fn of this.listeners) fn();
   };
 
-  private update(step: number, previous: number | null, animate: boolean) {
+  private update(step: number, previous: number | null, animate: boolean, times?: number[]) {
     return (
       this.scene?.update(this.steps()[step], previous === null ? null : this.steps()[previous], {
         animate,
         speed: this.s.speed,
+        times,
       }) ?? Promise.resolve()
     );
   }
@@ -170,17 +185,17 @@ export class Player {
     if (s.playing && !s.busy && s.index < this.last())
       s.timer = setTimeout(() => void this.move(s.index + 1, true), 520 / s.speed);
   }
-  private move = async (next: number, motion = false) => {
+  private move = async (next: number, motion = false, frame?: MotionFrame) => {
     const s = this.s;
     const token = ++s.revision;
     if (s.timer) clearTimeout(s.timer);
     s.index = Math.max(0, Math.min(this.last(), next));
     s.busy = motion;
-    s.autoAdvance = s.playing;
-    s.paused = false;
+    s.autoAdvance = frame?.autoAdvance ?? s.playing;
+    s.paused = !!frame;
     this.phaseState = null;
     this.render();
-    await this.update(s.index, s.done, motion);
+    await this.update(s.index, s.done, motion, frame?.times);
     if (token !== s.revision) return;
     s.done = s.index;
     s.busy = false;

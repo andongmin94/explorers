@@ -95,6 +95,10 @@ test("SSTF explains equal distances in arrival order, including after a reversal
   const lesson = buildLesson("custom", "?head=53&q=50,60,40&algs=sstf,fcfs");
   assert.match(lesson.takeawayAt("sstf", 2), /먼저 도착/);
   assert.match(lesson.lessonAt("sstf", 2).body, /먼저 도착한 60번/);
+  const atHead = buildLesson("custom", "?head=50&q=50,49,48&dir=down&algs=sstf,fcfs");
+  assert.doesNotMatch(atHead.takeawayAt("sstf", 2), /방향이 바뀌/);
+  const reversal = buildLesson("custom", "?head=50&q=49,52,45&algs=sstf,fcfs");
+  assert.match(reversal.takeawayAt("sstf", 2), /방향이 바뀌/);
 });
 
 test("at either boundary a C-SCAN return and a SCAN reversal need no intermediate cylinder", () => {

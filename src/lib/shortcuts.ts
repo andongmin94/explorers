@@ -96,7 +96,7 @@ export interface KeyBinding {
   /** Keys, like "arrowright". Shift with the same key runs it too. */
   keys: string;
   run: () => void;
-  /** Run again while the key is held (the default), or once per press. */
+  /** Repeat by default, except for the play/pause toggle. */
   repeat?: boolean;
   description?: string;
 }
@@ -118,7 +118,7 @@ export function useExplorerShortcuts(
     latest.current = { bindings, enabled, ignore };
   });
   const signature = bindings
-    .map((b) => `${b.keys}:${b.repeat !== false}:${b.description ?? ""}`)
+    .map((b) => `${b.keys}:${b.repeat ?? ""}:${b.description ?? ""}`)
     .join("|");
   useEffect(() => {
     const when = () => {
@@ -127,14 +127,14 @@ export function useExplorerShortcuts(
       return (
         on &&
         !document.activeElement?.closest(ignore) &&
-        !document.querySelector('[role="dialog"][aria-modal="true"]')
+        !document.querySelector('[data-rail-open], [role="dialog"][aria-modal="true"]')
       );
     };
     const offs = latest.current.bindings.flatMap((binding, i) => {
       const run = () => latest.current.bindings[i]?.run();
       const options = {
         when,
-        repeat: binding.repeat !== false,
+        repeat: binding.repeat ?? binding.keys !== "space",
         description: binding.description,
       };
       return [

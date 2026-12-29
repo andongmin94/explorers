@@ -277,9 +277,7 @@ export function TxSide({
         <TabsPanel value="scenes" className={bodyClass}>
           <Label className="mb-1.5">
             {LABELS.jumpToScene}{" "}
-            <Muted>
-              · {Math.max(0, active) + 1} / {milestones.length}
-            </Muted>
+            <Muted>· {active < 0 ? "시작 전" : `${active + 1} / ${milestones.length}`}</Muted>
           </Label>
           <PagedList
             as="nav"

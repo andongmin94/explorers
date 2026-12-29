@@ -62,16 +62,25 @@ test("custom recap distinguishes different victims from different hits", () => {
 
 /* ---------- Engine: OPT, Clock, frame counts ---------- */
 
-test("OPT accepts every never-used-again page and explains the simulated tie-break", () => {
-  for (const [refs, valid] of [
-    ["ABCDA", "BC"],
-    ["ABCD", "ABC"],
-  ]) {
+test("OPT explains ties and asks at the first replacement with a wrong choice", () => {
+  for (const [refs, at] of [
+    ["ABCDA", 4],
+    ["ABCDEDE", 5],
+    ["ABCD", null],
+  ] as const) {
     const lesson = customLesson({ refs: [...refs], frames: 3, policies: ["opt", "fifo"] });
     const run = runsFor(lesson).opt;
-    const quiz = lesson.predict(run.steps[4], run, lesson.modes[0])!;
+    if (at !== 4) {
+      assert.equal(lesson.predict(run.steps[4], run, lesson.modes[0]), null);
+      assert.match(lesson.describe(run.steps[4], run, lesson.modes[0]).key, /먼저 적재된 페이지 A/);
+      assert.equal(run.steps[4].victim, "A");
+    }
+    if (at === null) continue;
+    const quiz = lesson.predict(run.steps[at], run, lesson.modes[0])!;
+    assert.ok(lesson.milestones(runsFor(lesson)).some((scene) => scene.index === at - 1));
+    const valid = "BC";
     assert.equal(quiz.correctId, valid[0]);
-    assert.equal(run.steps[4].victim, valid[0]);
+    assert.equal(run.steps[at].victim, valid[0]);
     assert.deepEqual(
       quiz.choices.filter((c) => c.correct).map((c) => c.id),
       [...valid],

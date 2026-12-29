@@ -277,13 +277,25 @@ test("git: the scene link restores the new resolution and result after compariso
   await expect(page.locator('[data-plate="records"]')).toContainText("feature/title 문장 선택");
 });
 
-test("disk and git: fractional step links open safely at the start", async ({ page }) => {
+test("disk and git: invalid step links open at the start without awarding a scene", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/disk/?step=1.5");
-  await expect(seek(page)).toHaveValue("0");
-  await page.goto("/git/?lesson=conflict&step=2.5");
-  await expect(page.locator("#step-count")).toHaveText("00");
+  for (const step of [1.5, 999]) {
+    await page.goto(`/disk/?step=${step}`);
+    await expect(seek(page)).toHaveValue("0");
+    await expect(page.locator('[data-lesson="fcfs-sstf"] [data-status]')).toHaveAttribute(
+      "data-status",
+      "new",
+    );
+    await page.goto(`/git/?lesson=conflict&step=${step}`);
+    await expect(page.locator("#step-count")).toHaveText("00");
+    await expect(page.locator('[data-lesson="conflict"] [data-status]')).toHaveAttribute(
+      "data-status",
+      "new",
+    );
+  }
   expect(errors).toEqual([]);
 });
 

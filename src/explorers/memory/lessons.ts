@@ -944,7 +944,7 @@ const CLOCK = scripted({
  * comparison and generic text as lessons 02–04. Every sentence is built from
  * the two runs, so it stays true for any reference string, frame count and
  * pair of policies. Scenes: the start, the first access, the access before
- * the first replacement (a victim prediction follows it), the first access at
+ * the first replacement, a later prediction if OPT has no wrong choice yet, the first access at
  * which the two policies evict different pages, and the end.
  */
 export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
@@ -990,6 +990,21 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
       title: "두 정책이 갈리는 접근",
       heading: "두 정책이 다른 페이지를 내보냅니다",
     });
+  // A tie is valid in OPT. Ask only when at least one choice would be wrong.
+  const quizzes: Record<string, QuizSpec[]> = {};
+  for (const mode of modes) {
+    if (frames === 1 || first === null) continue;
+    const at =
+      mode.algorithm === "opt"
+        ? runs[mode.id].steps.find(
+            (step) => step.victim !== null && step.before.some((frame) => frame.nextUseAt !== null),
+          )?.index
+        : first;
+    if (at === undefined) continue;
+    quizzes[mode.id] = [{ at, kind: "victim" }];
+    if (at !== first)
+      add({ index: at - 1, title: "다음 교체 직전", heading: "다음 접근에서 무엇을 내보낼까요?" });
+  }
   scenes.sort((x, y) => x.index - y.index);
   scenes.push({ index: total, title: "결과 비교와 정리", heading: "같은 입력, 두 정책의 결과" });
   const names = `${josa(POLICY[a], "와/과")} ${POLICY[b]}`;
@@ -1015,12 +1030,7 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
     goal: "학습 목표: 직접 고른 접근 순서로 두 교체 정책을 돌려 보고, 부재 횟수가 정책·접근 순서·프레임 수에 따라 어떻게 달라지는지 설명할 수 있다.",
     endTitle: "같은 입력, 두 정책의 결과",
     scenes,
-    quizzes: Object.fromEntries(
-      modes.map((m) => [
-        m.id,
-        first !== null && frames > 1 ? [{ at: first, kind: "victim" as const }] : [],
-      ]),
-    ),
+    quizzes,
     keys: {
       all: {
         0: "직접 고른 입력에도 규칙은 같습니다. 빈 프레임이 없을 때만 교체하고, 처음 참조하는 페이지는 강제 부재입니다.",
@@ -1032,6 +1042,12 @@ export function customLesson(config: CustomConfig = DEFAULT_CUSTOM): Lesson {
         return `${eun(step.page)} RAM에 남아 있어 저장장치를 읽지 않았습니다. 지금까지 적중 ${step.hits}회, 부재 ${step.faults}회입니다.`;
       if (step.victim === null)
         return `빈 프레임이 있어 교체 없이 적재했습니다. 지금까지 부재 ${step.faults}회, 교체 ${step.replacements}회입니다.`;
+      if (
+        run.algorithm === "opt" &&
+        frames > 1 &&
+        step.before.every((frame) => frame.nextUseAt === null)
+      )
+        return `RAM에 있던 페이지가 모두 다시 쓰이지 않아 어느 쪽을 내보내도 됩니다. 이 실험에서는 먼저 적재된 ${eul(pageName(step.victim))} 내보냈습니다.`;
       const other = otherOf(run);
       const theirs = other.steps[step.index].victim;
       const same =

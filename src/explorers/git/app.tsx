@@ -14,6 +14,7 @@ import { Led, Readout, Tag } from "@/components/ui/content.tsx";
 import { Muted } from "@/components/ui/typography.tsx";
 import { createProgress } from "@/lib/lesson-kit.ts";
 import { currentLesson, progressIdFor, replaceLessonQuery } from "@/lib/lesson-rail.ts";
+import { usePlaybackSession } from "@/lib/playback-session.ts";
 import { CONTROLS, useExplorerShortcuts } from "@/lib/shortcuts.ts";
 import { CONSOLE_QUERY, useMediaQuery } from "@/lib/use-media-query.ts";
 import { GitComparison } from "./comparison.tsx";
@@ -111,15 +112,11 @@ export function App() {
       { keys: "r", run: () => playback.reset(), description: "처음으로" },
     ],
     {
-      enabled: () => !sheetOpen && !document.querySelector("[data-rail-open]"),
+      enabled: !sheetOpen,
       ignore: `${CONTROLS},tr[data-time]`,
     },
   );
-  useEffect(() => {
-    const onVisibility = () => document.hidden && playback.pause();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [playback]);
+  usePlaybackSession(playback);
   useEffect(() => () => playback.dispose(), [playback]);
 
   const last = snap.run.steps.length - 1;

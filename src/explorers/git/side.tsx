@@ -58,7 +58,23 @@ export function stepView(lesson: Lesson, snap: PlaybackSnapshot) {
   const step = run.steps[index];
   const pendingAt = (i: number) => lesson.hasPrediction(i, choice) && !snap.settled.has(i);
   const pending = pendingAt(index);
-  const text = lesson.describeStep(step, { pending, variant: choice });
+  const finishedText = lesson.describeStep(step, { pending, variant: choice });
+  // During a command the facts follow the scene. Its terminal output, details
+  // and takeaway belong to the completed event, including when paused.
+  const text = busy
+    ? {
+        eyebrow: `${index}번째 사건 · 처리 중`,
+        title:
+          snap.phase?.kind === "apply"
+            ? "변경 사항 반영 중"
+            : step.command
+              ? `${step.command.split(" ").slice(0, 2).join(" ")} 실행 중`
+              : "작업 트리 편집 중",
+        body: snap.phase?.body || "저장소의 변화가 장면과 함께 표시됩니다.",
+        focus: finishedText.focus,
+        details: [],
+      }
+    : finishedText;
   const ended = index === last && !busy && completed === last;
   const prediction = pending ? lesson.predictionAt(index, choice) : null;
   return { last, step, pending, pendingAt, text, ended, prediction };
@@ -414,7 +430,7 @@ export function GitSide({
           id="now-pages"
           aria-label="이번 사건 해설"
           pager={nowPager}
-          resetKey={index}
+          resetKey={`${index}:${busy}`}
           items={items}
           className="paged-blocks"
         />
@@ -489,7 +505,7 @@ export function GitSide({
           id="change-pages"
           aria-label="직전과 현재 비교"
           pager={changePager}
-          resetKey={index}
+          resetKey={`${index}:${busy}`}
           items={changeItems}
           className="paged-blocks"
         />

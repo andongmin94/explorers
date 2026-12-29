@@ -178,7 +178,7 @@ export function customLesson(
       runnerUp &&
       index > 1 &&
       runnerUp.distance - step.distance <= 2 &&
-      moveSign(step) !== moveSign(run.steps[index - 1])
+      moveSign(step) * moveSign(run.steps[index - 1]) < 0
     )
       return `${step.distance}칸 대 ${runnerUp.distance}칸, ${runnerUp.distance - step.distance}칸 차이로 방향이 바뀌었습니다. SSTF는 지금 위치만 보고 고릅니다.`;
     const farPending = step.state.pending.some((r) => r.id === farId);

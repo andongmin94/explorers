@@ -202,7 +202,11 @@ export function createDeadlockScene(
   async function update(
     step: DeadlockStep,
     previous: DeadlockStep | null = null,
-    { animate = true, speed = 1 }: { animate?: boolean; speed?: number } = {},
+    {
+      animate = true,
+      speed = 1,
+      times,
+    }: { animate?: boolean; speed?: number; times?: number[] } = {},
   ) {
     runner.cancel();
     moves.reset();
@@ -212,7 +216,7 @@ export function createDeadlockScene(
       return;
     }
     if (mobile.matches) host.scrollIntoView({ block: "nearest", behavior: "instant" });
-    runner.start(speed);
+    runner.start(speed, times);
     const id = step.client!;
     const { action } = step;
     const row = step.row!;
@@ -345,6 +349,7 @@ export function createDeadlockScene(
 
   return {
     update: update as TxScene["update"],
+    motionTimes: runner.motionTimes,
     pause: runner.pause,
     resume: runner.resume,
     setSpeed: runner.setSpeed,

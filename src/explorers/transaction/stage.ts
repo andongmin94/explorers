@@ -5,6 +5,7 @@
 // Everything is drawn with the iso kit; this file fixes the layout, frames it
 // to the stage (fitScene + labelScale) and adds the moving SQL tokens and a
 // pausable motion runner that honours the explorer's speed and pause controls.
+import { SceneMotion } from "@/lib/scene-motion.ts";
 import {
   MAT,
   box,
@@ -463,13 +464,6 @@ function resample(route: Point[], step = 0.5) {
 }
 const length = (route: Point[]) => route.slice(1).reduce((sum, p, i) => sum + dist(route[i], p), 0);
 
-interface Run {
-  animations: Set<Animation>;
-  cancelled: boolean;
-  paused: boolean;
-  speed: number;
-}
-
 export type Runner = ReturnType<typeof createRunner>;
 
 /**
@@ -479,33 +473,27 @@ export type Runner = ReturnType<typeof createRunner>;
 export function createRunner(svg: SVGSVGElement) {
   const holder = svg.querySelector<SVGGElement>(".tx-hold")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let run: Run | null = null;
+  let run: SceneMotion | null = null;
   const track = async (animation: Animation) => {
     const current = run;
     if (!current || current.cancelled) {
       animation.cancel();
       return false;
     }
-    animation.playbackRate = current.speed;
-    if (current.paused) animation.pause();
-    current.animations.add(animation);
-    await animation.finished.catch(() => {});
-    current.animations.delete(animation);
+    await current.track(animation);
     return !current.cancelled;
   };
   const api = {
     get reduced() {
       return reduced.matches;
     },
-    start(speed: number) {
+    start(speed: number, times?: number[]) {
       api.cancel();
-      run = { animations: new Set(), cancelled: false, paused: false, speed };
+      run = new SceneMotion(speed, times);
       return run;
     },
     cancel() {
-      if (!run) return;
-      run.cancelled = true;
-      for (const a of run.animations) a.cancel();
+      run?.cancel();
       run = null;
     },
     end() {
@@ -514,21 +502,10 @@ export function createRunner(svg: SVGSVGElement) {
     get alive() {
       return Boolean(run && !run.cancelled);
     },
-    pause() {
-      if (!run) return;
-      run.paused = true;
-      run.animations.forEach((a) => a.pause());
-    },
-    resume() {
-      if (!run) return;
-      run.paused = false;
-      run.animations.forEach((a) => a.play());
-    },
-    setSpeed(speed: number) {
-      if (!run) return;
-      run.speed = speed;
-      run.animations.forEach((a) => a.updatePlaybackRate(speed));
-    },
+    motionTimes: () => run?.times,
+    pause: () => run?.pause(),
+    resume: () => run?.resume(),
+    setSpeed: (speed: number) => run?.setSpeed(speed),
     /** Move a token along world points; duration grows with distance. */
     glide(
       el: SVGGElement,
@@ -705,10 +682,11 @@ export function createMoves(svg: SVGSVGElement, runner: Runner) {
 
 /** What a lesson scene gives the player. */
 export interface TxScene {
+  motionTimes(): number[] | undefined;
   update(
     step: { index: number },
     previous: unknown,
-    options?: { animate?: boolean; speed?: number },
+    options?: { animate?: boolean; speed?: number; times?: number[] },
   ): Promise<void>;
   pause(): void;
   resume(): void;

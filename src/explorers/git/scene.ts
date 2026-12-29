@@ -9,6 +9,7 @@
 // the cable it uses lights up.
 // The commit graph's layout comes from the lesson (lessons.ts → layout.nodes:
 // [column, lane], lane 0 = main, lane 1 = feature).
+import { SceneMotion } from "@/lib/scene-motion.ts";
 import {
   MAT,
   cable,
@@ -209,15 +210,12 @@ interface Note {
   anchor?: "start" | "middle" | "end";
 }
 
-interface Run {
-  speed: number;
-  cancelled: boolean;
-  paused: boolean;
-  animations: Set<Animation>;
-}
-
 export interface GitScene {
-  update(step: Step, options?: { animate?: boolean; speed?: number }): Promise<void>;
+  motionTimes(): number[] | undefined;
+  update(
+    step: Step,
+    options?: { animate?: boolean; speed?: number; times?: number[] },
+  ): Promise<void>;
   cancel(): void;
   kindOf(content: string | null | undefined): ContentKind;
   setSpeed(speed: number): void;
@@ -396,7 +394,7 @@ export function createGitScene(
   const svg = $<SVGSVGElement>("svg");
   const commitEl = (id: string) => $$("[data-commit]").find((el) => el.dataset.commit === id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let active: Run | null = null;
+  let active: SceneMotion | null = null;
   let lastState: GitState | null = null;
   let destroyed = false;
   /** labelScale's factor, mirrored here so ref tags and their framing follow it. */
@@ -602,25 +600,17 @@ export function createGitScene(
   /* ---------- motion ---------- */
 
   function animate(
-    run: Run,
+    run: SceneMotion,
     el: Element,
     frames: Keyframe[],
     options: KeyframeAnimationOptions,
   ): Promise<void> {
-    const animation = el.animate(frames, options);
-    animation.playbackRate = run.speed;
-    run.animations.add(animation);
-    if (run.paused) animation.pause();
-    return animation.finished
-      .catch(() => {})
-      .then(() => {
-        run.animations.delete(animation);
-      });
+    return run.track(el.animate(frames, options));
   }
 
   /** Move a mover token along world points at an even screen speed. */
   async function travel(
-    run: Run,
+    run: SceneMotion,
     mover: string,
     route: Point[],
     { label, color, scale = 1 }: { label: string; color: string; scale?: number },
@@ -659,7 +649,7 @@ export function createGitScene(
   }
 
   /** Slide refs and HEAD from where they were to where they are now. */
-  function flipRefs(run: Run, before: GitState, after: GitState) {
+  function flipRefs(run: SceneMotion, before: GitState, after: GitState) {
     const moves: Promise<void>[] = [];
     for (const branch of ["main", "feature/title"]) {
       const from = refPoint(branch, before);
@@ -693,10 +683,7 @@ export function createGitScene(
   }
 
   function cancel() {
-    if (active) {
-      active.cancelled = true;
-      for (const animation of active.animations) animation.cancel();
-    }
+    active?.cancel();
     active = null;
     for (const el of $$(".git-mover")) hideMover(el);
   }
@@ -723,7 +710,11 @@ export function createGitScene(
 
   async function update(
     step: Step,
-    { animate: motion = false, speed = 1 }: { animate?: boolean; speed?: number } = {},
+    {
+      animate: motion = false,
+      speed = 1,
+      times,
+    }: { animate?: boolean; speed?: number; times?: number[] } = {},
   ) {
     cancel();
     host.dataset.action = step.action;
@@ -732,7 +723,7 @@ export function createGitScene(
       phase("complete", step.title, "", step.state);
       return;
     }
-    const run: Run = { speed, cancelled: false, paused: false, animations: new Set() };
+    const run = new SceneMotion(speed, times);
     active = run;
     const { before, state } = step;
     const branch = state.currentBranch;
@@ -907,21 +898,10 @@ export function createGitScene(
     update,
     cancel,
     kindOf,
-    setSpeed(speed) {
-      if (!active) return;
-      active.speed = speed;
-      active.animations.forEach((animation) => animation.updatePlaybackRate(speed));
-    },
-    pause() {
-      if (!active) return;
-      active.paused = true;
-      active.animations.forEach((animation) => animation.pause());
-    },
-    resume() {
-      if (!active) return;
-      active.paused = false;
-      active.animations.forEach((animation) => animation.play());
-    },
+    motionTimes: () => active?.times,
+    setSpeed: (speed) => active?.setSpeed(speed),
+    pause: () => active?.pause(),
+    resume: () => active?.resume(),
     destroy() {
       destroyed = true;
       cancel();

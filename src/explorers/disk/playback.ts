@@ -5,6 +5,7 @@
 // (attachScene) and reports its stage (onPhase) and head (onHead) back.
 import { useSyncExternalStore } from "react";
 
+import type { MotionFrame } from "@/lib/playback-session.ts";
 import type { Progress } from "@/lib/lesson-kit.ts";
 import { routePoints } from "./engine.ts";
 import type { Lesson } from "./lessons.ts";
@@ -81,7 +82,7 @@ export class Playback {
         ? (algo as Algorithm)
         : lesson.algorithms[0];
     const step = Number(q.get("step"));
-    this.index = this.committed = Number.isInteger(step) ? Math.max(0, Math.min(this.n, step)) : 0;
+    this.index = this.committed = Number.isInteger(step) && step > 0 && step <= this.n ? step : 0;
     this.phaseStep = this.current();
     this.head = this.phaseStep.state.head;
     this.shownTotal = this.phaseStep.state.total;
@@ -162,6 +163,24 @@ export class Playback {
     if (this.scene === scene) this.scene = null;
   }
 
+  motionFrame() {
+    const times = this.scene?.motionTimes();
+    if (times)
+      return {
+        target: this.index,
+        times,
+        speed: this.speed,
+        guided: this.guided,
+        autoAdvance: this.resumeAutomatically,
+      };
+  }
+  restoreMotion(frame: MotionFrame) {
+    if (frame.target !== this.committed + 1 || frame.target > this.n) return;
+    this.speed = frame.speed;
+    this.guided = frame.guided;
+    void this.move(frame.target, true, frame);
+  }
+
   /* ---------- the run ---------- */
 
   run(alg: Algorithm = this.algorithm): Run {
@@ -199,17 +218,18 @@ export class Playback {
       this.timer = setTimeout(() => void this.move(this.index + 1, true), 480 / this.speed);
   }
 
-  private async move(next: number, motion = false) {
+  private async move(next: number, motion = false, frame?: MotionFrame) {
     const token = ++this.revision;
     clearTimeout(this.timer);
     this.index = Math.max(0, Math.min(this.n, next));
     this.busy = motion;
-    this.paused = false;
-    this.resumeAutomatically = this.playing;
+    this.paused = !!frame;
+    this.resumeAutomatically = frame?.autoAdvance ?? this.playing;
     if (motion) this.render();
     await this.scene?.update(this.run().steps[this.index], {
       motion,
       speed: this.speed,
+      times: frame?.times,
       route: this.route(this.index),
     });
     if (token !== this.revision) return;

@@ -4,6 +4,7 @@
 // is driven imperatively (attachScene). Times are ms; -1 is the start screen.
 import { useSyncExternalStore } from "react";
 
+import type { MotionFrame } from "@/lib/playback-session.ts";
 import { createProgress, type Progress } from "@/lib/lesson-kit.ts";
 import { progressIdFor } from "@/lib/lesson-rail.ts";
 import { MAX_QUANTUM, MIN_QUANTUM } from "./custom.ts";
@@ -49,6 +50,7 @@ export class Playback {
   speed = 1;
   time = -1;
   private moveFrom = -1;
+  private previousTime = -1;
   playing = false;
   guided = true;
   transitioning = false;
@@ -134,6 +136,33 @@ export class Playback {
   detachScene(scene: SchedulerScene) {
     if (this.scene === scene) this.scene = null;
   }
+  motionFrame() {
+    const { speed, guided, time: target } = this;
+    const times = this.scene?.motionTimes();
+    if (times)
+      return {
+        target,
+        speed,
+        guided,
+        times,
+        previousTime: this.previousTime,
+        autoAdvance: this.resumeAutomatically,
+      };
+    // Between events the quantum LED and the remaining time to the next tick
+    // are driven by the simulation clock, not by a Web Animation.
+    if (this.accumulator > 0 && target >= 0 && target < this.result.stats.makespan)
+      return { target, speed, guided, times: [], tick: this.accumulator, autoAdvance: true };
+  }
+  restoreMotion(frame: MotionFrame) {
+    if (frame.target < 0 || frame.target > this.result.stats.makespan) return;
+    this.speed = frame.speed;
+    this.guided = frame.guided;
+    if (frame.tick !== undefined) {
+      this.accumulator = frame.tick;
+      this.scene?.setProgress(this.accumulator / STEP_DURATION);
+      this.emit();
+    } else if (frame.target > this.time) this.moveTo(frame.target, true, frame);
+  }
   select(id: string | null) {
     this.scene?.select(id);
   }
@@ -169,7 +198,7 @@ export class Playback {
     });
   }
 
-  private render(animate = false, previous: Frame | null = null): Promise<void> {
+  private render(animate = false, previous: Frame | null = null, times?: number[]): Promise<void> {
     const frame = this.frameOf(this.time);
     this.movingEvent = null;
     const method = METHODS[this.algorithm];
@@ -177,6 +206,7 @@ export class Playback {
       this.scene?.update(frame, previous, {
         animate: animate && !this.reducedMotion?.matches,
         speed: this.speed,
+        times,
         quantum: this.algorithm === "rr" ? this.quantum : null,
         algorithm: this.algorithm,
         cpuNote: method.cpu(this.quantum),
@@ -217,22 +247,24 @@ export class Playback {
     this.emit();
   }
 
-  private moveTo(next: number, animate: boolean) {
-    const previous = this.frameOf(this.time);
-    const autoAdvance = this.playing;
+  private moveTo(next: number, animate: boolean, frame?: MotionFrame) {
+    this.previousTime = frame?.previousTime ?? this.time;
+    const previous = this.frameOf(this.previousTime);
+    const autoAdvance = frame?.autoAdvance ?? this.playing;
     this.resumeAutomatically = autoAdvance;
     const token = ++this.transitionId;
     if (!this.transitioning) this.moveFrom = this.time;
     this.time = next;
     this.accumulator = 0;
     this.transitioning = animate && !this.reducedMotion?.matches;
-    this.motionPaused = false;
-    const motion = this.render(this.transitioning, previous);
+    this.motionPaused = !!frame;
+    const motion = this.render(this.transitioning, previous, frame?.times);
     this.scene?.setProgress(0);
-    this.scene?.resume();
+    if (!frame) this.scene?.resume();
     void motion.then(() => {
       if (token !== this.transitionId) return;
       this.transitioning = false;
+      this.motionPaused = false;
       if (this.movingEvent) this.presentFrame(this.frameOf(this.time));
       this.lastTick = performance.now();
       const atStop =

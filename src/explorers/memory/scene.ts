@@ -7,6 +7,7 @@
 // copies, and one access moves them along the cables. The RAM has 3 or 4
 // frames (lesson 03 compares both); under Clock every frame shows its
 // reference-bit LED and a hand on the floor points at one frame.
+import { SceneMotion } from "@/lib/scene-motion.ts";
 import { josa } from "@/lib/josa.ts";
 import {
   MAT,
@@ -486,6 +487,7 @@ export interface Phase {
 }
 
 export interface UpdateOptions {
+  times?: number[];
   animate?: boolean;
   speed?: number;
   paused?: boolean;
@@ -493,20 +495,13 @@ export interface UpdateOptions {
 }
 
 export interface MemoryScene {
+  motionTimes(): number[] | undefined;
   update(next: Step, previous?: Step | null, options?: UpdateOptions): Promise<void>;
   setHints(on: boolean): void;
   setSpeed(speed: number): void;
   pause(): void;
   resume(): void;
   destroy(): void;
-}
-
-interface ActiveRun {
-  revision: number;
-  speed: number;
-  animations: Set<Animation>;
-  paused: boolean;
-  cancelled: boolean;
 }
 
 export function createMemoryScene(
@@ -601,8 +596,7 @@ export function createMemoryScene(
   let frames = emptyFrames();
   // Clock's hand: the frame it points at (null outside Clock).
   let hand: number | null = null;
-  let run: ActiveRun | null = null;
-  let revision = 0;
+  let run: SceneMotion | null = null;
   // Next-victim marks (#1, its LED, the callout) hide while a victim prediction is pending.
   let hints = true;
 
@@ -745,15 +739,9 @@ export function createMemoryScene(
 
   /* ---------- Motion ---------- */
 
-  const alive = (active: ActiveRun) => !active.cancelled && active.revision === revision;
-  function track(animation: Animation, active: ActiveRun) {
-    animation.playbackRate = active.speed;
-    active.animations.add(animation);
-    if (active.paused) animation.pause();
-    return animation.finished.catch(() => {}).then(() => active.animations.delete(animation));
-  }
-  const hold = (ms: number, active: ActiveRun) =>
-    track(host.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }), active);
+  const alive = (active: SceneMotion) => active === run;
+  const hold = (ms: number, active: SceneMotion) =>
+    active.track(host.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }));
 
   function mover(page: string, { size = TOKEN, text = page } = {}) {
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -763,19 +751,18 @@ export function createMemoryScene(
     return g;
   }
 
-  function move(el: SVGGElement, route: Point[], duration: number, active: ActiveRun) {
+  function move(el: SVGGElement, route: Point[], duration: number, active: SceneMotion) {
     const animation = kitTravel(el, route, { duration, easing: "cubic-bezier(.45,.05,.3,1)" });
-    return track(animation, active);
+    return active.track(animation);
   }
 
-  function fade(el: SVGGElement, duration: number, active: ActiveRun) {
-    return track(
+  function fade(el: SVGGElement, duration: number, active: SceneMotion) {
+    return active.track(
       el.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration,
         easing: "ease-in",
         fill: "forwards",
       }),
-      active,
     );
   }
 
@@ -789,7 +776,7 @@ export function createMemoryScene(
     entryPoint(page),
   ];
 
-  async function animateStep(active: ActiveRun, step: Step) {
+  async function animateStep(active: SceneMotion, step: Step) {
     const page = step.page;
     const slot = step.frameIndex;
 
@@ -974,11 +961,8 @@ export function createMemoryScene(
   }
 
   function cancel() {
-    if (run) {
-      run.cancelled = true;
-      run.animations.forEach((animation) => animation.cancel());
-      run = null;
-    }
+    run?.cancel();
+    run = null;
     movers.replaceChildren();
     emphasis();
   }
@@ -990,10 +974,10 @@ export function createMemoryScene(
       animate = true,
       speed = 1,
       paused = false,
+      times,
       algorithm: policy = algorithm,
     }: UpdateOptions = {},
   ) {
-    revision++;
     cancel();
     step = next;
     algorithm = policy;
@@ -1016,7 +1000,8 @@ export function createMemoryScene(
       finalPhase();
       return Promise.resolve();
     }
-    const active: ActiveRun = { revision, speed, animations: new Set(), paused, cancelled: false };
+    const active = new SceneMotion(speed, times);
+    if (paused) active.pause();
     run = active;
     return animateStep(active, next);
   }
@@ -1028,23 +1013,11 @@ export function createMemoryScene(
       hints = on;
       paintFrames();
     },
-    setSpeed(speed) {
-      if (!run) return;
-      run.speed = speed;
-      run.animations.forEach((animation) => animation.updatePlaybackRate(speed));
-    },
-    pause() {
-      if (!run) return;
-      run.paused = true;
-      run.animations.forEach((animation) => animation.pause());
-    },
-    resume() {
-      if (!run) return;
-      run.paused = false;
-      run.animations.forEach((animation) => animation.play());
-    },
+    motionTimes: () => run?.times,
+    setSpeed: (speed) => run?.setSpeed(speed),
+    pause: () => run?.pause(),
+    resume: () => run?.resume(),
     destroy() {
-      revision++;
       cancel();
       observer?.disconnect();
       narrow.removeEventListener("change", onNarrow);
