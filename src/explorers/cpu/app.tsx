@@ -50,6 +50,9 @@ export function App() {
     history.replaceState(null, "", `?${customQuery(config)}`);
     setCustom({ config, errors: [], runId: custom.runId + 1 });
   };
+  useEffect(() => {
+    if (custom.runId && !isPhone()) document.getElementById("scene")?.focus();
+  }, [custom.runId]);
   return (
     <LessonView key={custom.runId} lesson={lesson} custom={isCustom ? { ...custom, run } : null} />
   );
@@ -323,7 +326,8 @@ function LessonView({ lesson: initial, custom }: { lesson: Lesson; custom: Custo
 
 /** The scene's accessible summary of the moment on screen. */
 function sceneLabel({ time, move, frame, algorithm }: PlaybackSnapshot) {
-  return `${time}밀리초. ${move ? `${eventLabel(move, algorithm)} 이동 중` : `CPU ${frame.running || "대기"}`}. 준비 큐 ${frame.ready.join(", ") || "없음"}. 입출력 ${frame.blocked.map((b) => b.id).join(", ") || "없음"}. 완료 ${frame.completed.join(", ") || "없음"}. 작업을 선택하면 상세 정보를 볼 수 있습니다.`;
+  const clock = time < 0 ? "시작 전, 0밀리초" : `${time}밀리초`;
+  return `${clock}. ${move ? `${eventLabel(move, algorithm)} 이동 중` : `CPU ${frame.running || "대기"}`}. 준비 큐 ${frame.ready.join(", ") || "없음"}. 입출력 ${frame.blocked.map((b) => b.id).join(", ") || "없음"}. 완료 ${frame.completed.join(", ") || "없음"}. 작업을 선택하면 상세 정보를 볼 수 있습니다.`;
 }
 
 /** The stage foot: one short status line (who runs and until when). */

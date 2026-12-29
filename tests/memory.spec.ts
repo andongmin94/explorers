@@ -146,6 +146,9 @@ test("lesson 01: the outcome prediction masks what is in RAM", async ({ page }) 
   await page.getByRole("dialog").locator('[data-answer="fault-first"]').click();
   await expect(page.getByRole("dialog")).toContainText("맞았습니다.");
   await expect(page.locator("#memory-scene")).not.toHaveAttribute("data-masked", "true");
+  await page.keyboard.press("Escape");
+  await page.locator('[data-action="predict"]').click();
+  await expect(page.locator("#memory-scene .mem-tokens")).toBeHidden();
 });
 
 test("comparison: same numbers, replays a condition, returns to the fork", async ({ page }) => {
@@ -210,6 +213,7 @@ test("직접 실험: runs the learner's input and keeps it in the URL @core", as
   await sheet.locator('[data-custom="policy-1"] [data-policy="opt"]').click();
   await sheet.locator('[data-action="custom-run"]').click();
   await expect(page).toHaveURL(/refs=ABCDHGAB/);
+  await expect(page.locator("#memory-scene")).toBeFocused();
   await expect(page).toHaveURL(/policies=fifo%2Copt|policies=fifo,opt/);
   await expect(page.locator("#lcd-step")).toContainText("8");
   await expect(page.locator('[data-mode="opt"]')).toBeAttached();

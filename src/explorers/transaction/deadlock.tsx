@@ -114,9 +114,9 @@ function Timeline({ mode, snap, steps, onSeek }: RecordProps) {
   };
   const groups = GROUPS[mode as Order];
   return (
-    <div ref={box} id="record-timeline" className={recordBodyClass}>
+    <div ref={box} id="record-timeline" className={cn(recordBodyClass, "wide:max-h-none")}>
       <Table className={cn(tableClass, "console:table-fixed")}>
-        {timelineCols([9, 15, 15, 30.5, 30.5])}
+        {timelineCols([8, 14, 17, 30.5, 30.5])}
         <thead>
           <tr>
             <Th>사건</Th>
@@ -134,7 +134,9 @@ function Timeline({ mode, snap, steps, onSeek }: RecordProps) {
             const actor = (id: ClientId) => (
               <Td
                 className={cn(
-                  "truncate",
+                  "truncate console:whitespace-normal",
+                  step.state.clients[id].status === "aborted" &&
+                    "console:pe-1 console:text-caption console:leading-tight",
                   blocked(step, id) ? alertText : step.client === id ? "" : quietText,
                 )}
               >

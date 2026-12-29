@@ -394,6 +394,10 @@
 .seq-step.is-masked .seq-step-text {
   visibility: hidden;
 }
+.seq-arrow[aria-hidden="true"],
+.seq-note[aria-hidden="true"] {
+  pointer-events: none;
+}
 .seq-arrow {
   --c: var(--pk-slate);
   opacity: 0;

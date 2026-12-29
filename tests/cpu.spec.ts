@@ -78,7 +78,11 @@ test("the CPU log pages through all completed events without changing the clock"
 test("idle gaps between arrivals count even without I/O", async ({ page }) => {
   await page.goto("/cpu/?lesson=custom&jobs=0:1,5:1&q=2&methods=sjf,fcfs&step=3");
   await expect(page.locator("#current-events")).toContainText("다음 작업이 도착할 때까지");
-  await page.getByRole("slider", { name: "시뮬레이션 시각" }).press("End");
+  const clock = page.getByRole("slider", { name: "시뮬레이션 시각" });
+  await clock.press("ArrowRight");
+  await clock.press("ArrowRight");
+  await expect(page.locator("#explanation")).toContainText("P2 실행 중");
+  await clock.press("End");
   await expect(page.locator('[data-plate="records"]')).toContainText(
     "경과 6 ms · CPU 실행 2 ms · 유휴 4 ms",
   );
@@ -144,6 +148,8 @@ test("직접 실험: edit jobs, validate, run and share @core", async ({ page })
   await sheet.locator('[data-action="custom-add-job"]').click();
   await sheet.locator('[data-action="custom-run"]').click();
   await expect(page).toHaveURL(/jobs=0%3A4-2-1/);
+  await expect(page.locator("#scene")).toBeFocused();
+  await expect(page.locator("#scene")).toHaveAccessibleName(/^시작 전, 0밀리초/);
   await expect(page.locator('[role="radio"][data-algorithm="fcfs"]')).toBeAttached();
   await expect(page.locator('#scene [data-process="P5"]')).toBeAttached();
   expect(errors).toEqual([]);

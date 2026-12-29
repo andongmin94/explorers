@@ -159,10 +159,14 @@ test("playback shortcuts are ignored while typing or on a focused button @core",
   await expect(page.locator('[data-plate="deck"]')).toHaveAttribute("data-moving", "true");
 });
 
-test("protocol: Escape closes the lesson drawer before anything else", async ({ page }) => {
+test("protocol: the lesson drawer restores focus on resize and Escape", async ({ page }) => {
+  await page.goto("/protocol/?lesson=tls&view=sequence&step=2&event=6");
+  await page.locator('#lessons [data-lesson="tls"]').focus();
   await page.setViewportSize({ width: 1200, height: 800 });
-  await page.goto("/protocol/");
   const key = page.locator('button[aria-controls="lessons"]:not([inert])');
+  await expect(key).toBeFocused();
+  await expect(page.locator(".seq-step.is-active")).toHaveClass(/is-masked/);
+  await expect(page.locator('.seq-arrow[data-packet="4"]')).toHaveAttribute("aria-hidden", "true");
   await key.click();
   await expect(key).toHaveAttribute("aria-expanded", "true");
   const last = page.locator("#lessons button[data-lesson]").last();

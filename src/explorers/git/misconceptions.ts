@@ -136,7 +136,7 @@ export function misconceptionsFor(lesson: Lesson): GitMisconception[] {
         scene: sceneOf(lesson, merge.index),
         wrong: "두 브랜치가 같은 파일을 고치면 파일 전체가 충돌한다.",
         right:
-          "충돌은 같은 부분을 양쪽이 다르게 바꾼 곳에만 생깁니다. 같은 파일의 다른 줄은 Git이 알아서 합칩니다.",
+          "같은 파일에서도 변경이 떨어져 있는 부분은 Git이 자동으로 합칠 수 있습니다. 같은 줄을 다르게 고치거나 서로 맞닿은 줄을 고치면 충돌할 수 있습니다.",
         check: `${FILE_NAME}에서 충돌 표시 ${markers}줄은 제목 줄만 감쌌고, 같은 파일의 ‘${button}’ 줄은 main 쪽 변경으로 자동 병합됐습니다.`,
       },
       {

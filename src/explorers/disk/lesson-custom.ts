@@ -5,7 +5,14 @@
 // Sources: OSTEP 37.5, Silberschatz 10th ed. 11.2.
 import { josa } from "@/lib/josa.ts";
 import { LABELS, type RecallQuestion } from "@/lib/lesson-kit.ts";
-import { ALGORITHMS, passedOver, pick, shortestTotal, worstWait } from "./engine.ts";
+import {
+  ALGORITHMS,
+  firstDifferentMove,
+  passedOver,
+  pick,
+  shortestTotal,
+  worstWait,
+} from "./engine.ts";
 import type {
   Algorithm,
   Candidate,
@@ -357,8 +364,9 @@ export function customLesson(
     if (alg === "scan") return `디스크 끝(${edge})에서 방향을 바꿨습니다.`;
     return `디스크 끝(${edge})에서 반대쪽 끝 ${toOther} 복귀했습니다.`;
   }
-  const fork = runs[A].steps.findIndex(
-    (s, i) => i > 0 && s.request!.id !== runs[B].steps[i].request!.id,
+  const fork = firstDifferentMove(runs[A], runs[B]);
+  const sameOrder = runs[A].steps.every(
+    (step, i) => step.request?.id === runs[B].steps[i].request?.id,
   );
   const forkName = fork === 1 ? "첫" : `${fork}번째`;
   const ta = runs[A].total;
@@ -367,12 +375,12 @@ export function customLesson(
     ta === tb
       ? `합계는 둘 다 ${ta}칸입니다.`
       : `${name(A)} ${ta}칸, ${name(B)} ${tb}칸으로 ${nj(name(ta < tb ? A : B), "이/가")} ${Math.abs(ta - tb)}칸 덜 움직입니다.`;
-  const sameOrder = `요청 처리 순서는 같습니다. ${totals}`;
+  const forkText =
+    fork < 0
+      ? "두 방식의 이동 경로가 같습니다."
+      : `갈림길은 ${forkName} 이동입니다. ${nj(name(A), "은/는")} ${route(runs[A].steps[fork])} 경로로, ${nj(name(B), "은/는")} ${route(runs[B].steps[fork])} 경로로 움직입니다.`;
+  const comparison = `${forkText} ${sameOrder ? "요청 처리 순서는 같습니다. " : ""}${totals}`;
   function compareNote() {
-    const comparison =
-      fork < 0
-        ? sameOrder
-        : `갈림길은 ${forkName} 선택입니다. ${nj(name(A), "은/는")} ${cyl(runs[A].steps[fork].request!.cylinder)}, ${nj(name(B), "은/는")} ${cyl(runs[B].steps[fork].request!.cylinder)}으로 갑니다. ${totals}`;
     return `${comparison} 이 입력의 최소 이동은 ${best}칸(${bestRoute})입니다.`;
   }
 
@@ -450,9 +458,7 @@ export function customLesson(
       points: [
         `${name(alg)}: ${isSweep(alg) ? story(alg) : RULES[alg]} 이 입력에서 ${run.total}칸(최소 ${best}칸).`,
         `처음 헤드에서 가장 먼 ${eun(cyl(far))} ${farPos}번째로 처리됐고 대기는 ${waitOf(alg, farId)}칸이었습니다.`,
-        fork < 0
-          ? sameOrder
-          : `두 방식은 ${forkName} 선택에서 갈립니다. 결과 비교에서 두 경로를 나란히 보세요.`,
+        comparison,
       ],
       recall: N === 1 ? [lessQuestion] : [firstQuestion(alg), lessQuestion],
     };

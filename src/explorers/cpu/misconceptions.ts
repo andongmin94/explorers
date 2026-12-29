@@ -155,8 +155,9 @@ export function rrFcfs(result: SimResult, milestones: Milestone[], runs: Runs): 
     {
       id: "rr-turnaround",
       wrong: "라운드 로빈은 차례를 공평하게 나누니 평균 반환 시간도 언제나 짧다.",
-      right:
-        "라운드 로빈은 최초 응답을 줄이지만, 작업을 잘게 나눠 번갈아 실행하므로 각 작업의 완료가 뒤로 밀립니다. 반환 시간으로 재면 FCFS보다 나쁜 경우가 많습니다.",
+      right: rr.segments.some((s) => s.reason === "quantum")
+        ? "차례를 나누면 처음 CPU를 받기까지의 시간은 짧아질 수 있습니다. 완료는 작업마다 빨라지거나 늦어질 수 있어 평균 반환 시간도 따로 비교해야 합니다."
+        : "모든 CPU 구간이 할당량 안에 끝나 선점이 없습니다. 이때는 FCFS와 실행 순서가 같아 최초 응답과 반환 시간도 같습니다.",
       check: `할당량 ${rr.quantum} ms에서 평균 최초 응답은 라운드 로빈 ${fmt(rr.stats.averageResponse)} ms, FCFS ${fmt(fcfs.stats.averageResponse)} ms이고, 평균 반환 시간은 라운드 로빈 ${fmt(rr.stats.averageTurnaround)} ms, FCFS ${fmt(fcfs.stats.averageTurnaround)} ms입니다.`,
       scene: milestones.length,
     },

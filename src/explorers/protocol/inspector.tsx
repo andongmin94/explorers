@@ -97,6 +97,13 @@ export function PacketInspector({
   const { page: bytePage, count: bytePages } = usePagerState(bytePager);
   const [rowsPerPage, setRowsPerPage] = useState(1);
   const pageSize = rowsPerPage * 16;
+  // Track a byte, not a page number. A resize can change how many rows fit.
+  const byteAnchor = useRef(0);
+  const showByte = (offset: number) => {
+    if (!onConsole) return;
+    byteAnchor.current = offset;
+    bytePager.show(Math.floor(offset / pageSize));
+  };
   const hexRef = useRef<HTMLDivElement>(null);
   const resetKey = `${lesson.id}:${index}`;
 
@@ -114,6 +121,7 @@ export function PacketInspector({
 
   // Fields overlap (a header contains smaller fields); a byte lights the tightest one.
   const lightByte = (offset: number) => {
+    byteAnchor.current = offset;
     const match = frame.fields
       .map((field, i) => [field, i] as const)
       .filter(([field]) => offset >= field.from && offset < field.to)
@@ -154,7 +162,7 @@ export function PacketInspector({
         const fieldNote = field.note ? translate(field.note) : "";
         const lightField = () => {
           setLit({ from: field.from, to: field.to, field: i });
-          if (onConsole && field.to > field.from) bytePager.show(Math.floor(field.from / pageSize));
+          if (field.to > field.from) showByte(field.from);
         };
         return {
           key: `f${i}`,
@@ -252,11 +260,14 @@ export function PacketInspector({
     const first = frame.fields.find(
       (field, i) => field.to > field.from && pager.keys.get(`f${i}`) === page,
     );
-    if (first) bytePager.show(Math.floor(first.from / pageSize));
+    if (first) showByte(first.from);
   }
   useLayoutEffect(() => {
+    byteAnchor.current = 0;
+  }, [frame]);
+  useLayoutEffect(() => {
     if (!onConsole) return;
-    bytePager.set(0, Math.ceil(length / pageSize));
+    bytePager.set(Math.floor(byteAnchor.current / pageSize), Math.ceil(length / pageSize));
   }, [onConsole, frame, length, pageSize, bytePager]);
 
   const isLit = (offset: number) => Boolean(lit && offset >= lit.from && offset < lit.to);
@@ -348,7 +359,7 @@ export function PacketInspector({
                 setLit(null);
                 setTab("tree");
                 pager.showKey(`l-${layer.id}-${layer.from}`);
-                if (onConsole) bytePager.show(Math.floor(layer.from / pageSize));
+                showByte(layer.from);
               }}
             >
               <b className="truncate font-semibold">
@@ -422,7 +433,10 @@ export function PacketInspector({
                 pager={bytePager}
                 label="바이트 쪽"
                 className="ms-auto pt-0"
-                onNavigate={() => setLit(null)}
+                onNavigate={(page) => {
+                  byteAnchor.current = page * pageSize;
+                  setLit(null);
+                }}
               />
             )}
           </div>

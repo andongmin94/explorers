@@ -177,6 +177,11 @@ export function simulate(
   };
 }
 
+/** The first move whose path differs, including an edge visited on the way. */
+export function firstDifferentMove(a: Run, b: Run) {
+  return a.steps.findIndex((step, i) => i > 0 && step.path.join() !== b.steps[i].path.join());
+}
+
 /** A head position for the route graph: [cylinder, k] (+ "return" while a C-SCAN return is drawn). */
 export type RoutePoint = [number, number] | [number, number, "return"];
 

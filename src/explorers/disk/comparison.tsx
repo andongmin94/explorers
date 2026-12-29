@@ -5,7 +5,7 @@ import { ComparisonSheet, SheetSection } from "@/components/learning/comparison.
 import { Readout } from "@/components/ui/content.tsx";
 import { Index, Label, Text } from "@/components/ui/typography.tsx";
 import { LABELS } from "@/lib/lesson-kit.ts";
-import { routePoints, ticksFor } from "./engine.ts";
+import { firstDifferentMove, routePoints, ticksFor } from "./engine.ts";
 import { fix, ro } from "./format.ts";
 import { nj } from "./lesson-custom.ts";
 import type { Lesson } from "./lessons.ts";
@@ -27,7 +27,7 @@ export function DiskComparison({
   onJump: (index: number) => void;
 }) {
   const other = lesson.algorithms.find((a) => a !== algorithm)!;
-  const fork = forkIndex(lesson);
+  const fork = firstDifferentMove(lesson.runs[algorithm], lesson.runs[other]);
   return (
     <ComparisonSheet
       open={open}
@@ -37,7 +37,7 @@ export function DiskComparison({
       conclusion={open && fix(conclusionOf(lesson))}
       otherLabel={`${fix(ro(lesson.names[other]!))} 다시 보기`}
       onTryOther={() => onTryOther(other)}
-      onFork={fork === null ? undefined : () => onJump(fork)}
+      onFork={fork < 0 ? undefined : () => onJump(fork - 1)}
     >
       {open && (
         <>
@@ -59,14 +59,6 @@ export function DiskComparison({
       )}
     </ComparisonSheet>
   );
-}
-
-/** The last step both heads share: from there they pick (or travel) differently. */
-function forkIndex(lesson: Lesson) {
-  const [a, b] = lesson.algorithms.map((name) => lesson.runs[name].steps);
-  const route = (s: Run["steps"][number]) => [...(s.via ?? []), s.request?.cylinder].join();
-  const parts = a.findIndex((s, i) => i > 0 && route(s) !== route(b[i]));
-  return parts < 0 ? null : parts - 1;
 }
 
 /** Which head moved less, with both totals. */

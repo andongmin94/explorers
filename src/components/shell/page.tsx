@@ -74,10 +74,13 @@ export function ExplorerPage({ className, children }: { className?: string; chil
   // The drawer closes when the window crosses the breakpoint either way.
   useEffect(() => {
     const list = window.matchMedia(DRAWER_QUERY);
-    const close = () => setOpenState(false);
+    const close = () => {
+      const inRail = document.activeElement?.closest("#lessons");
+      setOpen(false, list.matches && !matchMedia(PHONE).matches && !!inRail);
+    };
     list.addEventListener("change", close);
     return () => list.removeEventListener("change", close);
-  }, []);
+  }, [setOpen]);
 
   // Both lesson drawers cover controls that would otherwise still take Tab.
   useEffect(() => {

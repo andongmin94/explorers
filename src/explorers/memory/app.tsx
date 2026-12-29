@@ -2,7 +2,7 @@
 // (toolbar, rail, console, footer) comes from src/components/shell; this file
 // wires the lesson's playback, panels and sheets together.
 import { ChartColumnIcon, SlidersHorizontalIcon } from "lucide-react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { Console, Footer, Kbd, Stage } from "@/components/shell/console.tsx";
 import { LessonRail } from "@/components/shell/lesson-rail.tsx";
@@ -59,6 +59,10 @@ export function App() {
     history.replaceState(null, "", `?${customQuery(config)}`);
     setCustom({ config, errors: [], runId: custom.runId + 1 });
   };
+  useEffect(() => {
+    if (custom.runId && !matchMedia(PHONE).matches)
+      document.getElementById("memory-scene")?.focus();
+  }, [custom.runId]);
   return (
     <LessonView
       key={custom.runId}
@@ -113,13 +117,18 @@ function LessonView({ lesson, custom }: { lesson: Lesson; custom: CustomState | 
     answered: asked ? answered.has(asked.id) : false,
     busy,
   });
-  useEffect(() => playback.setHints(hints), [playback, hints]);
+  useLayoutEffect(() => playback.setHints(hints), [playback, hints]);
   // While the result of an access is asked, what is in RAM would answer it.
   const masked = quiz?.kind === "outcome" && !answered.has(quiz.id);
 
   const openPrediction = () => {
     if (!nextQuiz) return;
     playback.pause();
+    if (!matchMedia(PHONE).matches && answered.has(nextQuiz.id)) {
+      const previous = new Set(answered);
+      previous.delete(nextQuiz.id);
+      setAnswered(previous);
+    }
     setQuiz(nextQuiz);
   };
   const answer = (shown: Quiz, correct: boolean) => {

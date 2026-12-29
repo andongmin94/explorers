@@ -507,27 +507,19 @@ export class ProtocolController {
     const panel = this.sequence;
     if (!panel) return;
     const lesson = this.lesson;
-    updateSequenceDiagram(panel, state, lesson, this.savedSequence);
-    this.savedSequence = undefined;
     // The sequence's step label would name the pending answer (e.g. "Server Hello").
     const pending = getHoldingQuiz(lesson, state, this.answeredIn(lesson));
-    panel
-      .querySelectorAll<SVGGElement>(".seq-step")
-      .forEach((label) =>
-        label.classList.toggle(
-          "is-masked",
-          Boolean(pending) &&
-            Number(label.dataset.step) === pending!.step &&
-            state.steps[pending!.step] !== "done",
-        ),
-      );
-    this.markInspected();
+    panel._maskedStep = pending && state.steps[pending.step] !== "done" ? pending.step : undefined;
+    panel._inspected = this.inspected;
+    updateSequenceDiagram(panel, state, lesson, this.savedSequence);
+    this.savedSequence = undefined;
   }
 
   /** The inspected packet's arrow in the sequence view. */
   private markInspected() {
     const panel = this.sequence;
     if (!panel) return;
+    panel._inspected = this.inspected;
     for (const arrow of panel.querySelectorAll<SVGGElement>(".seq-arrow")) {
       arrow.classList.toggle("is-inspected", Number(arrow.dataset.packet) === this.inspected);
     }
@@ -616,6 +608,9 @@ export class ProtocolController {
     const wasPlaying = state.playing;
     if (state.playing) this.player?.pause();
     this.quiz = { quiz, lesson, wasPlaying, picked: null };
+    // A retry hides clues again. The saved first answer stays in progress.
+    if (!matchMedia(PHONE).matches && this.answered.get(lesson.id)?.delete(quiz.packet))
+      this.updateSequence(state);
     this.emit();
   };
 

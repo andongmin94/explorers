@@ -201,4 +201,9 @@ test("SCAN shows direct candidate distances separately from the trip to the edge
   await expect(last).toContainText("직선거리");
   await expect(last.locator("b + span")).toHaveText(["50칸", "70칸", "130칸"]);
   await expect(last).toContainText("실제 이동 50 → 0 → 100 · 150칸");
+  await page.locator('[data-action="compare"]').first().click();
+  const comparison = page.getByRole("dialog");
+  await expect(comparison).toContainText("갈림길은 첫 이동");
+  await comparison.locator('[data-action="fork"]').click();
+  await expect(page).not.toHaveURL(/step=/);
 });

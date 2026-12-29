@@ -464,6 +464,11 @@ test("protocol: layer names fit and fields, bytes and packets share one selectio
     expect(start).toBeGreaterThan(0);
     await inspector.getByRole("button", { name: "다음 바이트 쪽" }).click();
     await expect(cells.first()).toHaveAttribute("data-i", String(after));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(cells.first()).not.toHaveAttribute("data-i", String(after));
+    await expect(inspector.locator(`.pe-hx[data-i="${after}"]`)).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(cells.first()).toHaveAttribute("data-i", String(after));
     await cells.first().hover();
     await inspector.getByRole("button", { name: "이전 바이트 쪽" }).click();
     await expect(cells.first()).toHaveAttribute("data-i", String(start));

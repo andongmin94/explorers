@@ -28,6 +28,9 @@ export type SequencePanel = HTMLElement & {
   _width?: number;
   _want?: string;
   _state?: PlaybackState;
+  // Redraws on resize and after the lesson transition also need these marks.
+  _maskedStep?: number;
+  _inspected?: number | null;
 };
 const SEQUENCE_SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const SEQUENCE_LEFT_PADDING = 78;
@@ -587,6 +590,7 @@ function applySequenceState(
   }
   const newlyVisible: WireData[] = [];
   let fadeIndex = 0;
+  const desktop = !matchMedia(PHONE).matches;
   svg.querySelectorAll(".seq-arrow").forEach((arrow: WireData) => {
     const packetIndex = Number(arrow.dataset.packet);
     const packetState = state.packets[packetIndex];
@@ -595,6 +599,8 @@ function applySequenceState(
     // Before playback nothing is drawn yet: no result before it happens.
     const visible = state.started && packetState !== "future";
     const current = state.started && packetState === "current";
+    arrow.ariaHidden = desktop && !visible ? "true" : null;
+    arrow.classList.toggle("is-inspected", packetIndex === panel._inspected);
     if (visible && !arrow.classList.contains("is-shown")) {
       newlyVisible.push({
         element: arrow,
@@ -638,6 +644,7 @@ function applySequenceState(
   });
   svg.querySelectorAll(".seq-note").forEach((note: WireData) => {
     const visible = state.started && state.notes[Number(note.dataset.note)] !== "future";
+    note.ariaHidden = desktop && !visible ? "true" : null;
     if (visible && !note.classList.contains("is-shown")) {
       if (drawing) note.classList.add("is-shown");
       else revealSequenceElement(note, "fade", 0);
@@ -650,14 +657,11 @@ function applySequenceState(
       hideSequenceElement(note);
     }
   });
-  svg
-    .querySelectorAll(".seq-step")
-    .forEach((step: WireData) =>
-      step.classList.toggle(
-        "is-active",
-        state.started && !state.done && Number(step.dataset.step) === state.activeStep,
-      ),
-    );
+  svg.querySelectorAll(".seq-step").forEach((step: WireData) => {
+    const index = Number(step.dataset.step);
+    step.classList.toggle("is-active", state.started && !state.done && index === state.activeStep);
+    step.classList.toggle("is-masked", index === panel._maskedStep);
+  });
   if (drawing) return;
   const scrollArea = q(panel, ".seq-scroll");
   if (!state.started) {

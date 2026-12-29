@@ -207,7 +207,7 @@ function pickReason(result: SimResult, d: Decision): string {
   }
 }
 
-/** The explanation shown at a 핵심 장면, stable until the next one. */
+/** Keep the scene's explanation until the next one, except across idle gaps. */
 export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}): Chapter {
   const points = (spec.scenes ?? milestones)(result);
   const index = Math.max(
@@ -217,8 +217,29 @@ export function chapter(frame: Frame, result: SimResult, spec: PolicySpec = {}):
   const point = points[index];
   const t = point.time;
   const at = result.frames[t];
-  const eyebrow = `핵심 장면 ${index + 1}/${points.length} · ${t} ms`;
+  const scene = `핵심 장면 ${index + 1}/${points.length}`;
+  const eyebrow = `${scene} · ${t} ms`;
   const algorithm = result.algorithm;
+  // A custom run can omit a stop at either end of an idle interval.
+  // Follow the current dispatch without adding stops to the learner's progress.
+  const gap = result.segments.findLast((s) => !s.id && s.start <= frame.t && s.end > t);
+  if (gap && frame.running) {
+    const dispatch = result.decisions.findLast((d) => d.time <= frame.t && d.cause !== "keep")!;
+    return {
+      eyebrow: `${scene} · 현재 ${frame.t} ms`,
+      title: `${frame.running} 실행 중`,
+      body: pickReason(result, dispatch),
+      key: RULE[algorithm],
+    };
+  }
+  if (gap && gap.start > t) {
+    return {
+      eyebrow: `${scene} · 현재 ${frame.t} ms`,
+      title: "CPU가 쉽니다",
+      body: `${gap.start} ms부터 준비 큐가 비어 있습니다. 작업이 도착하거나 입출력을 마치면 다시 실행할 수 있습니다.`,
+      key: "실행할 수 있는 작업이 없어서 쉬는 시간은 준비 큐 대기 시간에 포함되지 않습니다.",
+    };
+  }
   const decision = result.decisions.find((d) => d.time === t)!;
   const event = (type: string) => at.events.find((e) => e.type === type)!;
   let copy: Omit<Chapter, "eyebrow">;
