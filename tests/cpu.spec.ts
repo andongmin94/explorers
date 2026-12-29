@@ -1,15 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { watchErrors } from "./watch-errors.ts";
 
 // The CPU explorer: 오개념 바로잡기, 직접 실험 and the reorganised deck.
-
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
-  return errors;
-}
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -135,7 +127,7 @@ test("the deck: primary transport, quiet speed and seek", async ({ page }) => {
   await expect(page.locator('[data-deck="secondary"] #seek')).toBeAttached();
 });
 
-test("직접 실험: edit jobs, validate, run and share", async ({ page }) => {
+test("직접 실험: edit jobs, validate, run and share @core", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/cpu/?lesson=custom");
   await page.locator('header [data-action="custom"]').click();

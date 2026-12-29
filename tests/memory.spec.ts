@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { watchErrors } from "./watch-errors.ts";
 
 // The memory explorer's learning flows (React port of memory/).
 
@@ -8,15 +9,6 @@ const LESSONS = [
   "/memory/?lesson=belady",
   "/memory/?lesson=clock",
 ];
-
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
-  return errors;
-}
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -33,7 +25,7 @@ for (const path of LESSONS) {
   });
 }
 
-test("OPT marks both pages with no future use correct, then plays the tie-break", async ({
+test("OPT marks both pages with no future use correct, then plays the tie-break @core", async ({
   page,
 }) => {
   await page.goto("/memory/?lesson=custom&refs=ABCDA&frames=3&policies=opt,fifo");
@@ -205,7 +197,7 @@ test("오개념 바로잡기: the note shows at its 핵심 장면 and again in �
   await expect(page.locator("#now-pages [data-misconception]")).toHaveCount(0);
 });
 
-test("직접 실험: runs the learner's input and keeps it in the URL", async ({ page }) => {
+test("직접 실험: runs the learner's input and keeps it in the URL @core", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/memory/?lesson=custom");
   await page.locator('header [data-action="custom"]').click();

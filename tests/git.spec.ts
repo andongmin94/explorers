@@ -1,14 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-/** Collect page errors and console errors while the test runs. */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
-  return errors;
-}
+import { expect, test } from "@playwright/test";
+import { watchErrors } from "./watch-errors.ts";
 
 for (const path of [
   "/git/",
@@ -30,19 +21,39 @@ for (const path of [
 }
 
 test.describe("Git lessons", () => {
-  test("commit history follows the deck when changing between stacked and desktop views", async ({
+  test("commit history follows the deck when changing between stacked and desktop views @core", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 680 });
     await page.goto("/git/?lesson=conflict&step=12&choice=both&record=commits");
-    const rows = page.locator("#commit-rows tr");
-    await expect(rows.last()).toBeVisible();
-    for (const height of [720, 680, 720]) {
-      await page.setViewportSize({ width: 1280, height });
-      if (height === 720) {
-        await expect(rows.first()).toBeVisible();
-        await expect(rows.last()).toBeInViewport({ ratio: 1 });
-      } else await expect(page.locator('[data-plate="deck"]')).toBeVisible();
+    const history = page.locator("#record-commits");
+    await expect(history.locator("tbody tr")).toHaveCount(4);
+    for (const [width, height] of [
+      [1280, 720],
+      [1100, 700],
+      [1280, 700],
+    ]) {
+      await page.setViewportSize({ width, height });
+      // A row can be on screen but clipped by the records panel.
+      await expect
+        .poll(
+          () =>
+            history.evaluate((panel) => {
+              const box = panel.getBoundingClientRect();
+              return [...panel.querySelectorAll("tbody tr")].filter((row) => {
+                const r = row.getBoundingClientRect();
+                return (
+                  r.height > 0 &&
+                  r.top >= Math.max(0, box.top) &&
+                  r.bottom <= Math.min(innerHeight, box.bottom) &&
+                  r.left >= Math.max(0, box.left) &&
+                  r.right <= Math.min(innerWidth, box.right)
+                );
+              }).length;
+            }),
+          { message: `${width}×${height}` },
+        )
+        .toBe(4);
     }
   });
 
@@ -64,13 +75,6 @@ test.describe("Git lessons", () => {
       "main · feature/title",
     ]);
     await expect(rows.last()).toBeInViewport({ ratio: 1 });
-    await page.goto("/git/?lesson=conflict&choice=both&step=12");
-    await page.locator('[data-record="commits"]').click();
-    for (const width of [1100, 1280]) {
-      await page.setViewportSize({ width, height: 700 });
-      await expect(rows.last()).toBeInViewport({ ratio: 1 });
-      await expect(rows.first()).toBeVisible();
-    }
   });
 
   test("each conflict comparison action names its resolution", async ({ page }) => {
@@ -158,7 +162,9 @@ test.describe("Git lessons", () => {
     }
   });
 
-  test("the conflict waits for a resolution, then shows git status @phone", async ({ page }) => {
+  test("the conflict waits for a resolution, then shows git status @phone @core", async ({
+    page,
+  }) => {
     await page.goto("/git/?lesson=conflict&step=9");
     const play = page.locator('[data-action="play"]');
     await expect(play).toHaveAttribute("aria-label", "해결안 선택");

@@ -11,7 +11,8 @@
     "format": "oxlint --fix --no-error-on-unmatched-pattern src scripts tests vite.config.ts playwright.config.ts && oxfmt --write --no-error-on-unmatched-pattern src scripts tests vite.config.ts playwright.config.ts tsconfig.json package.json wrangler.jsonc .oxlintrc.json .oxfmtrc.json",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"src/**/*.test.ts\"",
-    "test:browser": "playwright test",
+    "test:browser": "playwright test --project=desktop --grep @core --trace=on-first-retry",
+    "test:browser:full": "playwright test",
     "check:scroll": "node scripts/check-scroll.mjs",
     "deploy:cloudflare": "wrangler deploy"
   },

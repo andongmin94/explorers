@@ -35,7 +35,7 @@ for (const [slug, input, other, algorithm, condition] of [
   ["memory", "refs=FGHFGH&frames=3&policies=clock,opt", "clock", "opt", "refs"],
   ["disk", "head=50&max=199&q=55,60,80&dir=up&algs=scan,cscan", "cscan", "cscan", "q"],
 ]) {
-  test(`${slug}: the rail resumes the most recent input, progress, method and position`, async ({
+  test(`${slug}: the rail resumes the most recent input, progress, method and position @core`, async ({
     page,
   }) => {
     await page.goto(`/${slug}/?lesson=custom&${input}`);
@@ -112,7 +112,7 @@ test("memory: running the same conditions restarts playback and keeps saved answ
   await expect(progress(page)).toContainText("확인 문제 1/2");
 });
 
-test("memory: a new frame count gets its own verdict and the old input keeps its answers", async ({
+test("memory: a new frame count gets its own verdict and the old input keeps its answers @core", async ({
   page,
 }) => {
   await page.goto("/memory/?lesson=custom");
@@ -148,7 +148,7 @@ test("disk: switching algorithms never carries answers into another queue compar
   await expect(progress(page)).toContainText("확인 문제 1/3");
 });
 
-test("disk: each logged distance includes the path through the edges", async ({ page }) => {
+test("disk: each logged distance includes the path through the edges @core", async ({ page }) => {
   for (const [algo, path, distance] of [
     ["scan", "40 → 0 → 60", "100칸"],
     ["cscan", "40 → 0 → 199 → 60", "378칸"],
@@ -179,7 +179,9 @@ for (const [slug, path, tab, label, last] of [
     16,
   ],
 ] as const) {
-  test(`${slug}: paging older records leaves the current scene in place`, async ({ page }) => {
+  test(`${slug}: paging older records leaves the current scene in place @core`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(`/${slug}/${path}&step=${last}`);
     await page.locator(`[data-record="${tab}"]`).click();
@@ -198,7 +200,7 @@ for (const [slug, path, tab, label, last] of [
   });
 }
 
-test("transaction: reloading keeps the lock order, completed event, log and progress", async ({
+test("transaction: reloading keeps the lock order, completed event, log and progress @core", async ({
   page,
 }) => {
   await page.goto("/transaction/deadlock.html");
@@ -219,10 +221,13 @@ test("transaction: reloading keeps the lock order, completed event, log and prog
   await expect(page).not.toHaveURL(/mode=|step=/);
 });
 
-test("disk: a link to the last request agrees with its progress line on first paint", async ({
+test("disk: a link to the last request agrees with its progress line on first paint @core", async ({
   page,
 }) => {
   await page.goto("/disk/?algo=sstf&step=8");
+  await expect(page.locator("#eyebrow")).toContainText("정리");
+  await expect(page.locator("#lesson-title")).toHaveText("모든 요청 완료 · 236칸");
+  await expect(page.locator('[data-action="compare"][data-conclusion]')).toBeVisible();
   await expect(page.locator("#eyebrow")).toContainText("FCFS 0/4 · SSTF 2/5");
   await expect(progress(page)).toContainText("핵심 장면 2/9");
   await expect(page.locator('a[aria-current="page"]')).toContainText("15%");
@@ -244,7 +249,7 @@ test("disk: the scene link restores the algorithm, queue and last request after 
   await expect(page.locator("#lcd-total")).toHaveText(/^30/);
 });
 
-test("git: the scene link restores the new resolution and result after comparison", async ({
+test("git: the scene link restores the new resolution and result after comparison @core", async ({
   page,
 }) => {
   await page.goto("/git/?lesson=conflict&step=12&choice=ours");
@@ -269,7 +274,7 @@ test("disk and git: fractional step links open safely at the start", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("cpu: SRTF gives the arrival and scores the numeric follow-up separately", async ({
+test("cpu: SRTF gives the arrival and scores the numeric follow-up separately @core", async ({
   page,
 }) => {
   await page.goto("/cpu/?lesson=custom&jobs=0:6,1:7,2:1&q=2&methods=srtf,sjf");
@@ -347,7 +352,7 @@ test("git: replay keeps the selected merge and credits its four scenes", async (
   await expect(progress(page)).toContainText("핵심 장면 4/4");
 });
 
-test("protocol: recall opens from scenes and the next lesson starts on its explanation", async ({
+test("protocol: recall opens from scenes and the next lesson starts on its explanation @core", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -366,7 +371,7 @@ test("protocol: recall opens from scenes and the next lesson starts on its expla
   await expect(page.locator('[data-tab="lesson"]')).toHaveAttribute("aria-selected", "true");
 });
 
-test("protocol: layer names fit and fields, bytes and packets share one selection", async ({
+test("protocol: layer names fit and fields, bytes and packets share one selection @core", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -418,45 +423,31 @@ test("protocol: layer names fit and fields, bytes and packets share one selectio
   await field.focus();
   await expect(note).toContainText("TTL");
   await expect(inspector.locator('[data-i="24"][data-lit]').first()).toBeAttached();
+  await test.step("HTTP byte paging preserves the selected field page", async () => {
+    await inspector.getByRole("button", { name: /^HTTP/ }).click();
+    while (await next.isEnabled()) await next.click();
+    const length = inspector.locator("[data-field]").filter({ hasText: "Content-Length" });
+    await expect(length).toBeVisible();
+    await length.hover();
+    await inspector.locator('[data-tab="hex"]').click();
+    const cells = inspector.locator(".pe-hx");
+    const start = Number(await cells.first().getAttribute("data-i"));
+    const after = Number(await cells.last().getAttribute("data-i")) + 1;
+    expect(start).toBeGreaterThan(0);
+    await inspector.getByRole("button", { name: "다음 바이트 쪽" }).click();
+    await expect(cells.first()).toHaveAttribute("data-i", String(after));
+    await cells.first().hover();
+    await inspector.getByRole("button", { name: "이전 바이트 쪽" }).click();
+    await expect(cells.first()).toHaveAttribute("data-i", String(start));
+    await inspector.locator('[data-tab="tree"]').click();
+    await expect(length).toBeVisible();
+    await expect(next).toBeDisabled();
+  });
   const prev = inspector.locator('[data-ins="prev"]');
   await prev.click();
   await expect(prev).toBeFocused();
   await expect(note).not.toContainText("TTL");
   await expect(inspector.locator("[data-lit]")).toHaveCount(0);
-});
-
-test("protocol: byte pages follow HTTP fields and keep the field page on return", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/protocol/");
-  await page.locator('[data-speed="2"]').click();
-  await page.locator('[data-action="guided"]').click();
-  await seek(page).press("End");
-  await page
-    .locator("tr[data-packet]")
-    .filter({ hasText: "HTTP/1.1 200 OK" })
-    .click({ timeout: 15000 });
-  const inspector = page.locator(".pe-inspector");
-  await inspector.getByRole("button", { name: /^HTTP/ }).click();
-  const next = inspector.getByRole("button", { name: "다음 필드 쪽" });
-  while (await next.isEnabled()) await next.click();
-  const length = inspector.locator("[data-field]").filter({ hasText: "Content-Length" });
-  await expect(length).toBeVisible();
-  await length.hover();
-  await inspector.locator('[data-tab="hex"]').click();
-  const cells = inspector.locator(".pe-hx");
-  const start = Number(await cells.first().getAttribute("data-i"));
-  const after = Number(await cells.last().getAttribute("data-i")) + 1;
-  expect(start).toBeGreaterThan(0);
-  await inspector.getByRole("button", { name: "다음 바이트 쪽" }).click();
-  await expect(cells.first()).toHaveAttribute("data-i", String(after));
-  await cells.first().hover();
-  await inspector.getByRole("button", { name: "이전 바이트 쪽" }).click();
-  await expect(cells.first()).toHaveAttribute("data-i", String(start));
-  await inspector.locator('[data-tab="tree"]').click();
-  await expect(length).toBeVisible();
-  await expect(next).toBeDisabled();
 });
 
 test("protocol: back and forward restore lessons and the packet buttons keep their shortcuts", async ({

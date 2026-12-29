@@ -1,34 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
-
-// Every other page loads (and plays through) in its explorer's own spec.
-const PAGES = ["/protocol/"];
-
-/** Collect page errors and console errors while the test runs. */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
-  return errors;
-}
-
-for (const path of PAGES) {
-  test(`${path} loads without errors`, { tag: "@phone" }, async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(path);
-    await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator("main").first()).toBeVisible();
-    await page.waitForTimeout(500);
-    expect(errors).toEqual([]);
-  });
-}
+import { expect, test } from "@playwright/test";
+import { watchErrors } from "./watch-errors.ts";
 
 test(
   "protocol: the start screen shows the lesson's network at rest, and reset returns to it",
-  { tag: "@phone" },
+  { tag: ["@core", "@phone"] },
   async ({ page }) => {
+    const errors = watchErrors(page);
     await page.goto("/protocol/");
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator("main").first()).toBeVisible();
     const shown = () =>
       page.evaluate(() =>
         [...document.querySelectorAll<SVGGElement>("svg.network .node")]
@@ -51,11 +31,12 @@ test(
     await page.locator('[data-action="reset"]').click();
     await expect.poll(shown, { timeout: 5_000 }).toEqual(lesson);
     await expect.poll(cables).toBeGreaterThanOrEqual(4);
+    expect(errors).toEqual([]);
   },
 );
 
 test.describe("CPU lesson", () => {
-  test("steps, plays a move and pauses at a guided stop", async ({ page }) => {
+  test("steps, plays a move and pauses at a guided stop @core", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/cpu/");
     const clock = page.locator("#clock");

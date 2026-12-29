@@ -34,6 +34,6 @@ jobs:
       - name: Browser smoke tests
         run: |
           npx playwright install --with-deps chromium
-          npm run test:browser
+          npm run ${{ github.event_name == 'workflow_dispatch' && 'test:browser:full' || 'test:browser' }}
         env:
           CI: "1"

@@ -22,10 +22,11 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
+      // These checks already force the phone layout. Run them once in the phone project.
+      grepInvert: /@phone-only/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
-    // The phone runs what depends on the layout: every page loads and plays
-    // through (tests tagged @phone). Behaviour is the same at any size.
+    // The full suite also exercises the cases tagged @phone or @phone-only.
     {
       name: "phone",
       grep: /@phone/,

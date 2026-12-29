@@ -61,7 +61,7 @@ test("transport toolbar: one tab stop, arrows between its keys", async ({ page }
   await expect(page.locator("#clock")).toHaveText("0");
 });
 
-test("sheet: focus is trapped, Escape closes it and returns focus", async ({ page }) => {
+test("sheet: focus is trapped, Escape closes it and returns focus @core", async ({ page }) => {
   await page.goto("/cpu/");
   const opener = page.locator('[data-action="predict"]').first();
   await opener.focus();
@@ -116,7 +116,9 @@ test("switcher menu: opens, typeahead, Escape returns to the trigger", async ({ 
   await expect(page.locator("#stage-step")).toHaveText("0/5");
 });
 
-test("playback shortcuts are ignored while typing or on a focused button", async ({ page }) => {
+test("playback shortcuts are ignored while typing or on a focused button @core", async ({
+  page,
+}) => {
   await page.goto("/cpu/");
   const clock = page.locator("#clock");
   await page.evaluate(() => {

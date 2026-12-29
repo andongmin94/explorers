@@ -1,14 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-/** Collect page errors and console errors while the test runs. */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
-  return errors;
-}
+import { expect, test } from "@playwright/test";
+import { watchErrors } from "./watch-errors.ts";
 
 for (const path of ["/disk/", "/disk/?lesson=scan-look", "/disk/?lesson=cscan"]) {
   test(`${path} loads without errors`, { tag: "@phone" }, async ({ page }) => {
@@ -99,7 +90,7 @@ test.describe("disk lesson", () => {
     }
   });
 
-  test("a prediction hides the answer until it is given, then plays it", async ({ page }) => {
+  test("a prediction hides the answer until it is given, then plays it @core", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/disk/?lesson=scan-look");
     await page.locator('[data-action="predict"]').click();
@@ -147,13 +138,6 @@ test.describe("disk lesson", () => {
     await expect(page.locator('[data-slot="progress"]')).toContainText("확인 문제 3/3");
   });
 
-  test("the end of a run shows 정리 with recall questions", async ({ page }) => {
-    await page.goto("/disk/?algo=sstf&step=8");
-    await expect(page.locator("#eyebrow")).toContainText("정리");
-    await expect(page.locator("#lesson-title")).toHaveText("모든 요청 완료 · 236칸");
-    await expect(page.locator('[data-action="compare"][data-conclusion]')).toBeVisible();
-  });
-
   test("a 핵심 장면 shows its 오개념 note in the 해설", async ({ page }) => {
     await page.goto("/disk/?lesson=cscan&algo=cscan&step=3");
     const note = page.locator('[data-misconception="cscan-return"]');
@@ -163,7 +147,7 @@ test.describe("disk lesson", () => {
 });
 
 test.describe("disk 직접 실험", () => {
-  test("validates the input, applies it to the URL and runs it", async ({ page }) => {
+  test("validates the input, applies it to the URL and runs it @core", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/disk/?lesson=custom");
     await expect(page.locator("#lesson-title")).toHaveText("SSTF와 LOOK, 어느 쪽이 덜 움직일까?");

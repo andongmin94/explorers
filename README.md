@@ -31,12 +31,15 @@ npm run typecheck               # tsc --noEmit
 npm test                        # tsx --test: src/**/*.test.ts
 npm run build                   # dist/에 통합본
 npm run preview                 # dist/를 http://127.0.0.1:4173/에서 열기
-npm run test:browser            # Playwright 브라우저 검사(tests/*.spec.ts, 설치된 Chrome)
+npm run test:browser            # 여섯 탐색기 데스크톱 핵심 검사
+npm run test:browser:full       # 데스크톱과 휴대폰 전체 브라우저 검사
 npm run check:scroll -- cpu/    # 데스크톱 콘솔에 스크롤이 없는지(개발 서버 필요)
 npm run deploy:cloudflare       # dist/를 Cloudflare Workers에 직접 배포(wrangler deploy)
 ```
 
-`npm test`는 여섯 탐색기와 공통 도구의 검사를 모두 실행합니다. `npm run test:browser`는 자체 개발 서버(5199번 포트)를 띄워 데스크톱(1440×900)과 휴대폰(390×844) 크기에서 확인합니다. `check:scroll`은 `--sizes=1100x700,1280x720,…`, `--steps=N`, `--base=http://127.0.0.1:<포트>`를 받습니다.
+`npm test`는 여섯 탐색기와 공통 도구의 단위 검사를 모두 실행합니다. 브라우저 검사는 자체 개발 서버(5199번 포트)와 설치된 Chrome을 사용합니다. 기본 명령은 `@core`로 표시한 재생·예측·기록·진도 검사를 실행하고 CI에서 재시도할 때만 추적 파일을 남깁니다. 특정 탐색기의 전체 데스크톱 검사와 실패 추적이 필요하면 `npm run test:browser:full -- --project=desktop tests/git.spec.ts`처럼 파일을 지정할 수 있습니다.
+
+`check:scroll`은 `--sizes=1100x700,1280x720,…`, `--steps=N`, `--base=http://127.0.0.1:<포트>`를 받습니다.
 
 ## 구조
 
@@ -62,4 +65,4 @@ npm run deploy:cloudflare       # dist/를 Cloudflare Workers에 직접 배포(w
 
 - `wrangler.jsonc`: 자산 폴더 `./dist`, `html_handling: "auto-trailing-slash"`(`/cpu` → `/cpu/`), `not_found_handling: "404-page"`(`404.html`), 사용자 지정 도메인 경로
 - 직접 배포할 때는 `npm run build && npm run deploy:cloudflare`
-- `.github/workflows/ci.yml`은 배포하지 않고 push와 pull request마다 lint, typecheck, test, build, 브라우저 검사를 실행합니다.
+- GitHub Actions의 Verify는 main 푸시와 풀 리퀘스트에서 린트, 타입 검사, 단위 검사, 빌드와 핵심 브라우저 검사를 실행합니다. Verify를 수동으로 실행하면 휴대폰을 포함한 전체 브라우저 검사를 돌립니다.

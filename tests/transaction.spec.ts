@@ -1,17 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { watchErrors } from "./watch-errors.ts";
 
 // The transaction explorer's flows (React port): stepping, the guided stops,
 // the predictions that hide their answers, the comparison and the keyboard.
-
-/** Collect page errors and console errors while the test runs. */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
-  return errors;
-}
 
 /** Click 다음 사건 until the event counter reads `index`. */
 async function stepTo(page: Page, index: number) {
@@ -51,7 +42,9 @@ for (const path of [
   });
 }
 
-test("non-SQL actions omit the empty event heading and keep the explanation", async ({ page }) => {
+test("non-SQL actions omit the empty event heading and keep the explanation @core", async ({
+  page,
+}) => {
   await page.goto("/transaction/");
   await stepTo(page, 5);
   await expect(page.locator("#lesson-title")).toContainText("10 − 1 = 9");
@@ -183,7 +176,7 @@ test.describe("transaction lessons", () => {
     );
   });
 
-  test("deadlock: rollback, then T1's B is 19; same order commits both", async ({ page }) => {
+  test("deadlock: rollback, then T1's B is 19; same order commits both @core", async ({ page }) => {
     await page.goto("/transaction/deadlock.html");
     await stepTo(page, 8);
     await page.locator('[data-action="predict"]').click();
@@ -202,7 +195,7 @@ test.describe("transaction lessons", () => {
     await expect(page.locator("#step-count")).toHaveText("00");
   });
 
-  test("repeatable read: the waiting UPDATE fails with 40001", async ({ page }) => {
+  test("repeatable read: the waiting UPDATE fails with 40001 @core", async ({ page }) => {
     await page.goto("/transaction/?lesson=repeatable-read");
     await page.locator('[data-mode="rr"]').click();
     await expect(page.locator("#stage-tag")).toHaveText("REPEATABLE READ");

@@ -2,7 +2,17 @@
 // not arrive, one-line play rows and the next-scene foot.
 import { expect, test } from "@playwright/test";
 
-const pages = ["protocol", "cpu", "memory", "transaction", "disk", "git"];
+import { watchErrors } from "./watch-errors.ts";
+
+const EXPLORERS = {
+  protocol: "HTTP · 프로토콜 탐색기",
+  cpu: "RR과 FCFS · CPU 스케줄링 탐색기",
+  memory: "FIFO와 LRU · 메모리 탐색기",
+  transaction: "갱신 유실 · 트랜잭션 탐색기",
+  disk: "FCFS와 SSTF · 디스크 스케줄링 탐색기",
+  git: "Fast-forward · Git 탐색기",
+};
+const pages = Object.keys(EXPLORERS);
 
 test("a lesson that cannot be fetched at first leaves a message and a retry @phone", async ({
   page,
@@ -29,20 +39,42 @@ test("a lesson that cannot be fetched on a switch says so and can be retried", a
   await expect(notice).toHaveCount(0);
 });
 
-for (const slug of pages) {
-  test(`${slug}: the play row stays on one line`, async ({ page }) => {
+for (const [slug, title] of Object.entries(EXPLORERS)) {
+  test(`${slug}: a new lesson has its title, play controls and empty progress @core`, async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await page.goto(`/${slug}/`);
+    await expect(page).toHaveTitle(title);
+    const key = page.locator('[data-action="play"], [data-action="toggle"]').first();
+    await expect(key).toHaveText(/학습 시작/);
+    await expect(key).toHaveCSS("color", "rgb(255, 255, 255)");
     for (const width of [1100, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(`/${slug}/`);
+      await expect(key).toBeInViewport({ ratio: 1 });
       const guided = await page.locator('[data-action="guided"]').boundingBox();
       const speed = await page.locator('[data-action="speed"]').boundingBox();
       expect(speed!.y, `${width}px`).toBeLessThan(guided!.y + guided!.height);
     }
+    const seen = await page.evaluate(() =>
+      Object.values(
+        JSON.parse(localStorage.getItem("explorers:progress:v1") ?? "{}") as Record<
+          string,
+          { scenes: string[] }
+        >,
+      ).flatMap((lesson) => lesson.scenes),
+    );
+    expect(seen, slug).toEqual([]);
+    await key.click();
+    await expect(key).not.toHaveCSS("color", "rgb(255, 255, 255)");
+    expect(errors).toEqual([]);
   });
 }
 
 for (const slug of pages.slice(1)) {
-  test(`${slug}: the next scene is always in view and keeps the keyboard`, async ({ page }) => {
+  test(`${slug}: the next scene is always in view and keeps the keyboard @core`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${slug}/`);
     const next = page.locator('[data-action="next-scene"]');
@@ -106,21 +138,12 @@ test("protocol: nothing is animated while the lesson waits", async ({ page }) =>
     .toBe(0);
 });
 
-const EXPLORERS = {
-  protocol: "HTTP · 프로토콜 탐색기",
-  cpu: "RR과 FCFS · CPU 스케줄링 탐색기",
-  memory: "FIFO와 LRU · 메모리 탐색기",
-  transaction: "갱신 유실 · 트랜잭션 탐색기",
-  disk: "FCFS와 SSTF · 디스크 스케줄링 탐색기",
-  git: "Fast-forward · Git 탐색기",
-};
-for (const [slug, title] of Object.entries(EXPLORERS)) {
-  test(`${slug}: the play key is on the first screen, and the tab names the lesson`, async ({
+for (const slug of pages) {
+  test(`${slug}: the play key is on the first screen in short and narrow windows`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${slug}/`);
-    await expect(page).toHaveTitle(title);
     const play = page.locator('[data-plate="deck"] button').filter({ hasText: "학습 시작" });
     for (const [width, height] of [
       [375, 553],
@@ -178,69 +201,63 @@ test("the sitemap at the root lists every page", async ({ request }) => {
 });
 
 // The learner reads the answer's evidence in the scene: the sheet never covers it.
-// Give each viewport its own setup and timeout (nine events before the transaction quiz).
-for (const [slug, steps] of [
+// Open each prediction once per project, then check both sizes on that same scene.
+for (const [slug, step] of [
   ["cpu", 0],
   ["memory", 4],
   ["disk", 0],
   ["git", 3],
   ["transaction", 9],
 ] as const)
-  for (const [width, height] of [
-    [1440, 900],
-    [1280, 720],
-    [844, 390],
-    [390, 844],
-  ])
-    test(`${slug}: prediction beside the scene at ${width}×${height}`, async ({ page }) => {
+  test(
+    `${slug}: prediction beside the scene`,
+    { tag: ["@core", "@phone"] },
+    async ({ page, isMobile }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.setViewportSize({ width, height });
-      await page.goto(`/${slug}/`);
-      for (let i = 0; i < steps; i++) await page.locator('[data-action="next"]').click();
+      // Only custom memory experiments accept a step in the URL.
+      if (slug === "memory") {
+        await page.goto("/memory/");
+        const next = page.locator('[data-action="next"]');
+        for (let i = 0; i < step; i++) await next.click();
+      } else {
+        await page.goto(`/${slug}/?step=${step}`);
+      }
       await page
         .getByRole("button", { name: /맞혀보기/ })
         .first()
         .click();
       const sheet = page.getByRole("dialog");
       await expect(sheet).toBeVisible();
-      await expect
-        .poll(async () => {
-          const a = (await sheet.boundingBox())!;
-          const b = (await page
-            .locator('[data-plate="stage"] :is(svg[role="img"], .cpu-scene-svg)')
-            .first()
-            .boundingBox())!;
-          const x = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-          const y = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-          const inside = a.x >= 0 && a.y >= 0 && a.y + a.height <= height + 1;
-          return inside && b.y > -60 && Math.min(x, y) <= 24;
-        })
-        .toBe(true);
-    });
-
-test("a new lesson starts at 0% with its start key lit; the key turns plain once it runs", async ({
-  page,
-}) => {
-  for (const slug of ["protocol", "cpu", "memory", "transaction", "disk", "git"]) {
-    await page.goto(`/${slug}/`);
-    const play = page.locator('[data-plate="deck"]').getByText("학습 시작");
-    await expect(play).toBeVisible();
-    const key = page.locator('[data-action="play"], [data-action="toggle"]').first();
-    await expect(key).toHaveCSS("color", "rgb(255, 255, 255)");
-    const seen = await page.evaluate(() =>
-      Object.values(
-        JSON.parse(localStorage.getItem("explorers:progress:v1") ?? "{}") as Record<
-          string,
-          { scenes: string[] }
-        >,
-      ).flatMap((lesson) => lesson.scenes),
-    );
-    expect(seen, slug).toEqual([]);
-    await key.click();
-    await expect(key).not.toHaveCSS("color", "rgb(255, 255, 255)");
-    await page.evaluate(() => localStorage.clear());
-  }
-});
+      const sizes = isMobile
+        ? [
+            [390, 844],
+            [844, 390],
+          ]
+        : [
+            [1440, 900],
+            [1280, 720],
+          ];
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await expect
+          .poll(
+            async () => {
+              const a = (await sheet.boundingBox())!;
+              const b = (await page
+                .locator('[data-plate="stage"] :is(svg[role="img"], .cpu-scene-svg)')
+                .first()
+                .boundingBox())!;
+              const x = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+              const y = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+              const inside = a.x >= 0 && a.y >= 0 && a.y + a.height <= height + 1;
+              return inside && b.y > -60 && Math.min(x, y) <= 24;
+            },
+            { message: `${width}×${height}` },
+          )
+          .toBe(true);
+      }
+    },
+  );
 
 test("the stock scene says what was lost, and that locking loses nothing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -477,7 +494,7 @@ test("protocol: progress counts the key scenes and the question, and the end sho
   }
 });
 
-test("protocol: the next lesson starts at the top on a phone @phone", async ({ page }) => {
+test("protocol: the next lesson starts at the top on a phone @phone-only", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/protocol/");
   await page.locator('[data-speed="2"]').click();
@@ -489,7 +506,7 @@ test("protocol: the next lesson starts at the top on a phone @phone", async ({ p
   await expect(page.locator('[data-plate="stage"]')).toBeInViewport({ ratio: 1 });
 });
 
-test("each phone prediction shows its explanation above the verify button @phone", async ({
+test("each phone prediction shows its explanation above the verify button @phone-only", async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -521,7 +538,9 @@ test("each phone prediction shows its explanation above the verify button @phone
   }
 });
 
-test("git and protocol: the lesson column has tabs on a phone too @phone", async ({ page }) => {
+test("git and protocol: the lesson column has tabs on a phone too @phone-only", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [slug, tabs] of [
     ["git", 4],
@@ -536,7 +555,9 @@ test("git and protocol: the lesson column has tabs on a phone too @phone", async
   }
 });
 
-test("transaction: the words on the devices are readable on a phone @phone", async ({ page }) => {
+test("transaction: the words on the devices are readable on a phone @phone-only", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const url of ["/transaction/", "/transaction/deadlock.html"]) {
     await page.goto(url);
