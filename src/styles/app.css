@@ -152,11 +152,11 @@
    ExplorerPage gives <GlassTheme>; GlassTheme puts the same class on its
    portal host, so sheets and menus read them too. Light and dark follow
    <html data-theme> through our tokens (GlassTheme's mode is bound to the
-   same toggle). Keep the shared action colour separate from scene colours. */
+   same toggle). */
 .explorer-glass {
-  --lg-accent: #18b882;
-  --lg-accent-foreground: #fff;
-  --lg-focus: var(--sys-blue);
+  --lg-accent: var(--control-accent);
+  --lg-accent-foreground: var(--on-control-accent);
+  --lg-focus: var(--control-accent);
   --lg-bg: var(--window);
   --lg-surface: #ffffff;
   --lg-foreground: var(--vlabel);
@@ -314,7 +314,7 @@
 }
 .explorer-glass .lq-button-primary,
 .explorer-glass [data-slot="toggle-group"] > [data-slot="toggle"][data-pressed] {
-  text-shadow: 0 1px 2px #05634873;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 35%);
 }
 /* Keep keyboard focus visible within the glass button. */
 .explorer-glass .lq-button.lq-button-primary.lg-button[data-lq][data-slot]:focus-visible {
@@ -334,16 +334,12 @@
   height: 24px;
 }
 
-/* Keep the 13px switcher name legible on light glass. */
+/* Tint the gradient for legibility on light and dark glass. */
 @utility explorer-title {
   @media (forced-colors: none) and (prefers-contrast: no-preference) {
-    background-image: linear-gradient(90deg, #29c77d, #00966a);
+    background-image: var(--title-gradient);
     background-clip: text;
-    color: rgb(0 0 0 / 40%);
-
-    @variant dark {
-      color: transparent;
-    }
+    color: var(--title-ink);
   }
 }
 

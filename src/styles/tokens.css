@@ -261,44 +261,57 @@
   --on-accent: #fff;
   --accent-text: var(--accent);
   --accent-fill: color-mix(in srgb, var(--accent) 12%, transparent);
-  /* System controls (switches, slider fill, default buttons, menu highlight,
-     focus rings) take the system accent, as in macOS; the explorer's own
-     colour (--accent) tints its icon, scene and notes only. */
-  --control-accent: var(--sys-blue);
+  --title-ink: rgb(0 0 0 / 40%);
+  --control-accent: var(--accent);
   --on-control-accent: #fff;
 
   background: var(--window);
   color: var(--label);
 }
 
-/* One Apple system colour per explorer (light / dark values from the kit). */
+/* Keep the system colour for each scene and tune its controls for white labels. */
 :root[data-explorer="protocol"] {
   --accent: var(--sys-blue);
+  --control-accent: #107df4;
+  --title-gradient: linear-gradient(90deg, #43bcff, #367aff);
 }
 :root[data-explorer="cpu"] {
   --accent: var(--sys-orange);
   --accent-text: #d96a00;
+  --control-accent: #ff741c;
+  --title-gradient: linear-gradient(90deg, #ffab3d, #ff6326);
+  --title-ink: rgb(113 0 0 / 53%);
 }
 :root[data-explorer="memory"] {
   --accent: var(--sys-green);
   --accent-text: #1e9a3f;
+  --control-accent: #17ad54;
+  --title-gradient: linear-gradient(90deg, #53d85e, #08af68);
 }
 :root[data-explorer="transaction"] {
   --accent: var(--sys-pink);
+  --control-accent: #fa3565;
+  --title-gradient: linear-gradient(90deg, #ff749b, #ff365e);
 }
 :root[data-explorer="disk"] {
   --accent: var(--sys-yellow);
   --on-accent: rgb(0 0 0 / 0.85);
   --accent-text: #a67c00;
+  --control-accent: #ffb611;
+  --title-gradient: linear-gradient(90deg, #ffd62e, #ffa611);
+  --title-ink: rgb(110 44 0 / 46%);
 }
 :root[data-explorer="git"] {
   --accent: var(--sys-purple);
+  --control-accent: #b146e5;
+  --title-gradient: linear-gradient(90deg, #e66aff, #9d72ff);
 }
 
 /* Dark: the same layers on a dark window. */
 :root[data-theme="dark"],
 :root.dark {
   color-scheme: dark;
+  --title-ink: rgb(255 255 255 / 15%);
 
   --label: rgb(255 255 255 / 0.85);
   --label-2: rgb(255 255 255 / 0.62);
@@ -456,6 +469,7 @@
   :root[data-theme] {
     --separator: var(--label-3);
     --label-2: rgb(0 0 0 / 0.7);
+    --control-accent: color-mix(in srgb, var(--accent) 56%, black);
   }
   :root[data-theme="dark"],
   :root.dark {
