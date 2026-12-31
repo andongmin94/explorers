@@ -331,6 +331,19 @@
   height: 24px;
 }
 
+/* Keep the 13px switcher name legible on light glass. */
+@utility explorer-title {
+  @media (forced-colors: none) and (prefers-contrast: no-preference) {
+    background-image: linear-gradient(90deg, #29c77d, #00966a);
+    background-clip: text;
+    color: rgb(0 0 0 / 40%);
+
+    @variant dark {
+      color: transparent;
+    }
+  }
+}
+
 /* A readout or status chip floating over the scene: the library's glass
    material, without Glisse's refraction. */
 @utility glass-chip {

@@ -166,7 +166,7 @@ export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; 
             <AppIcon aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
           </span>
           <span className="grid min-w-0 flex-1 gap-0 text-start">
-            <span className="truncate font-display text-control leading-4 font-bold">
+            <span className="explorer-title w-fit max-w-full truncate font-display text-control leading-4 font-bold">
               {entry.label}
             </span>
             <span
