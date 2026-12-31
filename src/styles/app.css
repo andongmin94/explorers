@@ -152,10 +152,9 @@
    ExplorerPage gives <GlassTheme>; GlassTheme puts the same class on its
    portal host, so sheets and menus read them too. Light and dark follow
    <html data-theme> through our tokens (GlassTheme's mode is bound to the
-   same toggle). Accent: the macOS system blue, as before. */
+   same toggle). Keep the shared action colour separate from scene colours. */
 .explorer-glass {
-  /* A shade under the system blue: white text on it reads at 4.7 : 1. */
-  --lg-accent: #0071e3;
+  --lg-accent: #18b882;
   --lg-accent-foreground: #fff;
   --lg-focus: var(--sys-blue);
   --lg-bg: var(--window);
@@ -313,7 +312,11 @@
 .explorer-glass .lq-button.lq-button-primary.lg-button[data-lq][data-slot]::after {
   display: none;
 }
-/* Its focus ring is the same blue as the fill: draw it white, inside. */
+.explorer-glass .lq-button-primary,
+.explorer-glass [data-slot="toggle-group"] > [data-slot="toggle"][data-pressed] {
+  text-shadow: 0 1px 2px #05634873;
+}
+/* Keep keyboard focus visible within the glass button. */
 .explorer-glass .lq-button.lq-button-primary.lg-button[data-lq][data-slot]:focus-visible {
   outline: 2px solid white;
   outline-offset: -4px;

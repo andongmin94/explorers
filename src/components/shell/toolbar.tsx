@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Menu, MenuContent, MenuLinkItem, MenuTrigger } from "@/components/ui/menu.tsx";
 import { Index, Label } from "@/components/ui/typography.tsx";
 import { cn } from "@/lib/cn.ts";
-import { explorers, type ExplorerSlug } from "@/lib/explorers.ts";
+import { explorers, type Explorer, type ExplorerSlug } from "@/lib/explorers.ts";
 import { useTheme } from "@/lib/theme.ts";
 import { useRail, useRailButton } from "./page.tsx";
 
@@ -127,6 +127,10 @@ export function ThemeToggle({ explorer }: { explorer: string }) {
   );
 }
 
+function switcherTint(entry: Explorer) {
+  return entry.slug === "protocol" ? "var(--lg-accent)" : `var(--sys-${entry.tint})`;
+}
+
 /** The explorer switcher: a glass key (the library's button) with the app icon that opens the menu. */
 export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; caption: string }) {
   const entry = explorers.find((e) => e.slug === current)!;
@@ -156,6 +160,7 @@ export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; 
           }
         >
           <span
+            style={{ "--accent": switcherTint(entry) } as React.CSSProperties}
             className={cn(
               "relative grid size-8 flex-none place-items-center rounded-full text-on-accent",
               "[background:linear-gradient(160deg,rgb(255_255_255/0.28),rgb(255_255_255/0)_55%),var(--accent)]",
@@ -193,7 +198,7 @@ export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; 
                 href={here ? undefined : `/${explorer.slug}/`}
                 aria-current={here ? "page" : undefined}
                 className="group/item"
-                style={{ "--item-accent": `var(--sys-${explorer.tint})` } as React.CSSProperties}
+                style={{ "--item-accent": switcherTint(explorer) } as React.CSSProperties}
               >
                 <span className="grid w-3.5 flex-none place-items-center" aria-hidden="true">
                   <CheckIcon
