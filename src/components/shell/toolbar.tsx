@@ -157,7 +157,7 @@ export function ExplorerSwitcher({ current, caption }: { current: ExplorerSlug; 
         >
           <span
             className={cn(
-              "relative grid size-8 flex-none place-items-center rounded-full text-on-accent",
+              "relative grid size-8 flex-none place-items-center rounded-full text-on-control-accent",
               "[background:linear-gradient(160deg,rgb(255_255_255/0.28),rgb(255_255_255/0)_55%),var(--accent)]",
               "shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.3),0_1px_3px_color-mix(in_srgb,var(--accent)_40%,transparent)]",
               "console-short:size-[30px] phone:size-[34px]",
